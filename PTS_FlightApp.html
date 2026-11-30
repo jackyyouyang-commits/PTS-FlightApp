@@ -3587,7 +3587,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var stdTotalMins = stdHours * 60 + stdMins;
       var delayMins = etdTotalMins - stdTotalMins;
       
-      var sign = delayMins < 0 ? '-' : '';
+      var sign = delayMins < 0 ? '-' : '+';
       delayMins = Math.abs(delayMins);
       var delayHours = Math.floor(delayMins / 60);
       var delayRemMins = delayMins % 60;
