@@ -6534,7 +6534,9 @@ function renderPaxLoadTable() {
 
         if (diffSec < 0) {
           var overdueCountdownHtml = '<br><span style="font-size:0.75em;opacity:0.9;color:#fff;">ETD +' + fmtFromSec(Math.abs(diffSec)) + '</span>';
-          var disruptionStr = '<br><span style="font-size:0.75em;opacity:0.9;">Disruption: Delay</span>';
+          var delayField = document.getElementById('f-dep_delay');
+          var delayValue = delayField ? delayField.value : '';
+          var disruptionStr = '<br><span style="font-size:0.75em;opacity:0.9;">Disruption: Delay ' + delayValue + '</span>';
           el.innerHTML = departureTimeHtml + overdueCountdownHtml + disruptionStr + etaLine;
           el.style.color = '#fff';
           return;
@@ -6553,7 +6555,9 @@ function renderPaxLoadTable() {
         // compression shift already measures how far the schedule pushed out (handles
         // post-midnight ATD), and the field ETD > STD covers manual delays.
         if (atdLateBy !== null) {
-          delayStr = '<br><span style="font-size:0.75em;opacity:0.9;">Disruption: Delay</span>';
+          var delayField = document.getElementById('f-dep_delay');
+          var delayValue = delayField ? delayField.value : '';
+          delayStr = '<br><span style="font-size:0.75em;opacity:0.9;">Disruption: Delay ' + delayValue + '</span>';
           el.style.color = '#FCA5A5';
         } else {
           el.style.color = '#fff';
