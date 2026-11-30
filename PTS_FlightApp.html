@@ -3758,8 +3758,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       state.dep_etd = fmtMin(newEtdMin);
       var etdField = document.getElementById('f-dep_etd');
       if (etdField) etdField.value = state.dep_etd;
-      var delayField = document.getElementById('f-dep_delay');
-      if (delayField) delayField.value = '';
+      autoCalculateDepDelay();
       if (modal) modal.style.display = 'none';
       renderActivities();
       refreshSummarySpans();
@@ -3776,13 +3775,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var field = document.querySelector('[data-key="' + key + '"]');
         if (field) field.value = original.fields[key];
       });
-      var delayField = document.getElementById('f-dep_delay');
-      if (delayField) delayField.value = '';
       state._etdResetShift = original.shift || 0;
       state._etdResetOriginal = null;
       Object.keys(_autoDepTimes).forEach(function(key) {
         _autoDepTimes[key] = original.autoTimes[key] == null ? null : original.autoTimes[key];
       });
+      autoCalculateDepDelay();
       renderActivities();
       refreshSummarySpans();
       refreshFinalLoading();
