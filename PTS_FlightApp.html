@@ -3682,7 +3682,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       // otherwise roll the target forward merely because ATA has passed it.
       if (targetAtdAbs < ataMin - 720) targetAtdAbs += 1440;
       var requiredAtdAbs = ataAbs + 95;
-      return requiredAtdAbs > targetAtdAbs ? (requiredAtdAbs - targetAtdAbs) : 0;
+      var shift = requiredAtdAbs > targetAtdAbs ? (requiredAtdAbs - targetAtdAbs) : 0;
+      if (window._debugBoardingUpdate) console.log('computeDepTurnaroundShift:', { ataMin, targetAtdMin, requiredAtdAbs, targetAtdAbs, shift, arrActual0: arrActual[0] });
+      return shift;
     }
 
     // Track last auto-computed values so manual user edits are not overwritten
@@ -3833,6 +3835,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       syncBaggageAutoFields();
       syncDepAutoTimeFields(depTargets, depShift);
       autoCalculateDepDelay();
+      if (window._debugBoardingUpdate) console.log('renderActivities:', { depShift, depTargets_13: depTargets ? depTargets[13] : 'null' });
       if (typeof updateETDCountdown === 'function') updateETDCountdown();
     }
 
@@ -6612,6 +6615,7 @@ function renderPaxLoadTable() {
       var depShiftNow = computeDepTurnaroundShift();
       var depTargetsNow = computeActivityTargets(depActivities, 'dep_std', depShiftNow, depActual);
       var anchorMin = depTargetsNow ? depTargetsNow[13] : null;
+      if (window._debugBoardingUpdate) console.log('boarding update:', { depShiftNow, anchorMin, anchorMinStr: anchorMin !== null ? fmtMin(anchorMin) : 'null', arrActual0: arrActual[0], depStd: state.dep_std });
       var gctMin2 = depTargetsNow && depTargetsNow[25] !== null && depTargetsNow[25] !== undefined ? (depTargetsNow[25] - 15) : null;
       var anchorTargetMs = null, gctTargetMs = null;
       if (anchorMin != null) {
