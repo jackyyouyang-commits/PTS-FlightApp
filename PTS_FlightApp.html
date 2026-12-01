@@ -98,6 +98,7 @@
       }
       .oir-unit-cargo { background-color: #bbf7d0; }
       .oir-unit-baggage { background-color: #fef08a; }
+      .oir-baggage-code { background-color: #bfdbfe; }
       .oir-report-heading { background-color: #fef08a; color: #dc2626; }
       .oir-door-marker { background-color: #fef08a; color: #dc2626; font-weight: bold; }
       .oir-offload-position.is-checked[data-offload-primary="true"][data-offload-time]::before {
@@ -4676,46 +4677,58 @@ function renderPaxLoadTable() {
 
     function getOirOffloadHighlights(text) {
       var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
-      var highlights = {};
+      var highlights = {}, baggageCodes = [];
       var separators = /[|│\t]/;
-      var unitPattern = /\b(?:(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+|52)\b/gi;
+      var unitPattern = /\b(?:(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+|5[12])\b/gi;
       lines.forEach(function(line, lineIndex) {
         var units = [], match;
         unitPattern.lastIndex = 0;
         while ((match = unitPattern.exec(line))) {
-          if (match[0] === '52' && !isOirBulkPositionCell(line, match.index, unitPattern.lastIndex, '52')) continue;
+          if (/^5[12]$/.test(match[0]) && !isOirBulkPositionCell(line, match.index, unitPattern.lastIndex, match[0])) continue;
           var prefix = line.slice(0, match.index).match(/\b\d{2}[A-Z]\s*$/i);
           units.push({
             code: match[0].toUpperCase(),
             start: prefix ? match.index - prefix[0].length : match.index,
-            cell: (line.slice(0, match.index).match(/[|│\t]/g) || []).length
+            cell: (line.slice(0, match.index).match(/[|│\t]/g) || []).length,
+            hasPosition: !!prefix || /^5[12]$/.test(match[0])
           });
         }
         units.forEach(function(unit, unitIndex) {
-          if (unit.code !== '52' && unit.code.indexOf('AKE') !== 0) return;
           var nextUnit = units[unitIndex + 1];
           var end = nextUnit ? nextUnit.start : unit.start + 32;
-          var category = '';
+          var category = '', isAke = unit.code.indexOf('AKE') === 0;
           for (var i = lineIndex + 1; i < lines.length; i++) {
             var detailLine = lines[i];
-            var detail;
+            var detail, detailStart;
             if (separators.test(line) && separators.test(detailLine)) {
               var detailCells = detailLine.split(separators);
               if (unit.cell >= detailCells.length) break;
               detail = detailCells[unit.cell];
+              detailStart = detailCells.slice(0, unit.cell).reduce(function(total, cell) { return total + cell.length + 1; }, 0);
             } else {
               detail = detailLine.slice(unit.start, end);
+              detailStart = unit.start;
             }
             if (/^\s*[-=]+\s*$/.test(detail) || /\b(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+\b/i.test(detail)) break;
-            if (unit.code === '52' && /^\s*(?:\d{2}[A-Z]|5[12])(?:\s+[DOR])?\s*$/i.test(detail)) break;
+            if (/^5[12]$/.test(unit.code) && /^\s*(?:\d{2}[A-Z]|5[12])(?:\s+[DOR])?\s*$/i.test(detail)) break;
             if (!separators.test(detailLine) && !detailLine.trim()) break;
-            if ((unit.code === '52' ? /\/(?:C|M|Q)\//i : /\/(?:C|M)\//i).test(detail)) { category = 'oir-unit-cargo'; break; }
-            if (unit.code !== '52' && /\/(?:(?:BY|BP|BT)\*?|ED)\//i.test(detail)) category = 'oir-unit-baggage';
+            if (unit.hasPosition) {
+              var baggagePattern = /(?=(\/(?:BY\*?|BP\*?|BT\*{0,2}|ED)\/))/gi, baggageMatch;
+              while ((baggageMatch = baggagePattern.exec(detail))) {
+                baggageCodes.push({ row: i, start: detailStart + baggageMatch.index, end: detailStart + baggageMatch.index + baggageMatch[1].length });
+                baggagePattern.lastIndex++;
+              }
+            }
+            if ((isAke || unit.code === '52') && (unit.code === '52' ? /\/(?:C|M|Q)\//i : /\/(?:C|M)\//i).test(detail)) {
+              category = 'oir-unit-cargo';
+            } else if (isAke && category !== 'oir-unit-cargo' && /\/(?:(?:BY|BP|BT)\*?|ED)\//i.test(detail)) {
+              category = 'oir-unit-baggage';
+            }
           }
           if (category) highlights[unit.code] = category;
         });
       });
-      return highlights;
+      return { units: highlights, baggageCodes: baggageCodes };
     }
 
     function getOirPositionContainer(root, text, end) {
@@ -4771,9 +4784,11 @@ function renderPaxLoadTable() {
     }
 
     function highlightOirOffloadUnits(preview, textarea) {
-      var offloadHighlights = getOirOffloadHighlights(textarea.value);
+      var offloadAnalysis = getOirOffloadHighlights(textarea.value);
+      var offloadHighlights = offloadAnalysis.units;
       var plainDoorMarkers = getOirDoorMarkers(textarea.value);
       var tableDoorMarkers = new WeakMap();
+      var tableOffloadAnalysis = new WeakMap();
       var roots = [];
       preview.querySelectorAll('pre').forEach(function(pre) {
         var rows = pre.querySelectorAll('[data-pasted-row]');
@@ -4818,10 +4833,11 @@ function renderPaxLoadTable() {
           }
           if (className) matches.push({ start: match.index, end: pattern.lastIndex, className: className });
         }
-        var doorMarkers = [], rowIndex, cellIndex = 0;
+        var doorMarkers = [], baggageRanges = [], rowIndex, cellIndex = 0;
         if (root.nodeType === Node.ELEMENT_NODE && root.hasAttribute('data-pasted-row')) {
           rowIndex = Number(root.getAttribute('data-pasted-row'));
           doorMarkers = plainDoorMarkers.filter(function(item) { return item.row === rowIndex && item.cell === 0; });
+          baggageRanges = offloadAnalysis.baggageCodes.filter(function(item) { return item.row === rowIndex; });
         } else if (root.nodeType === Node.ELEMENT_NODE && /^(TD|TH)$/.test(root.tagName)) {
           var table = root.closest('table');
           if (table) {
@@ -4830,10 +4846,17 @@ function renderPaxLoadTable() {
                 return Array.prototype.map.call(row.cells, function(cell) { return cell.textContent; }).join('\t');
               }).join('\n');
               tableDoorMarkers.set(table, getOirDoorMarkers(tableText));
+              tableOffloadAnalysis.set(table, getOirOffloadHighlights(tableText));
             }
             rowIndex = root.parentElement.rowIndex;
             cellIndex = root.cellIndex;
             doorMarkers = tableDoorMarkers.get(table).filter(function(item) { return item.row === rowIndex && item.cell === cellIndex; });
+            var cellStart = Array.prototype.slice.call(root.parentElement.cells, 0, cellIndex).reduce(function(total, cell) {
+              return total + cell.textContent.length + 1;
+            }, 0);
+            baggageRanges = tableOffloadAnalysis.get(table).baggageCodes.filter(function(item) {
+              return item.row === rowIndex && item.start >= cellStart && item.end <= cellStart + fullText.length;
+            }).map(function(item) { return { start: item.start - cellStart, end: item.end - cellStart }; });
           }
         } else if (root.nodeType === Node.ELEMENT_NODE && root.tagName === 'PRE') {
           var lines = fullText.split('\n'), offsets = [], offset = 0;
@@ -4843,7 +4866,19 @@ function renderPaxLoadTable() {
             var cellOffset = cells.slice(0, item.cell).reduce(function(total, cell) { return total + cell.length + 1; }, 0);
             return { column: offsets[item.row] + cellOffset + item.column };
           });
+          baggageRanges = getOirOffloadHighlights(fullText).baggageCodes.map(function(item) {
+            return { start: offsets[item.row] + item.start, end: offsets[item.row] + item.end };
+          });
         }
+        var mergedBaggageRanges = [];
+        baggageRanges.sort(function(a, b) { return a.start - b.start; }).forEach(function(item) {
+          var last = mergedBaggageRanges[mergedBaggageRanges.length - 1];
+          if (last && item.start <= last.end) last.end = Math.max(last.end, item.end);
+          else mergedBaggageRanges.push({ start: item.start, end: item.end });
+        });
+        mergedBaggageRanges.forEach(function(item) {
+          matches.push({ start: item.start, end: item.end, className: 'oir-baggage-code' });
+        });
         doorMarkers.forEach(function(item) {
           matches.forEach(function(unit) {
             if ((unit.className === 'oir-unit-cargo' || unit.className === 'oir-unit-baggage')
