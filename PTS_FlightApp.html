@@ -8779,8 +8779,9 @@ function renderPaxLoadTable() {
       root.querySelectorAll('.section.wide table').forEach(function(table) {
         if (table.parentElement.closest('table')) return;
         var container = table.closest('.rich-content') || table.parentElement;
+        while (container && !container.clientWidth) container = container.parentElement;
+        if (!container) { fits = false; return; }
         var available = container.clientWidth;
-        if (!available) { fits = false; return; }
         var baseSize = Number(table.getAttribute('data-report-base-font'));
         if (!baseSize) {
           baseSize = parseFloat(doc.defaultView.getComputedStyle(table).fontSize) || 12;
@@ -9007,6 +9008,35 @@ function renderPaxLoadTable() {
       var usableWidth = pageWidth - margin * 2;
       var usableHeight = pageHeight - margin * 2;
 
+      var rootStyle = win.getComputedStyle(captureRoot);
+      var captureWidth = captureRoot.clientWidth - parseFloat(rootStyle.paddingLeft) - parseFloat(rootStyle.paddingRight);
+      if (!(captureWidth > 0)) {
+        if (btn) { btn.innerHTML = origLabel; btn.disabled = false; }
+        showToast('Cannot determine the report width for PDF generation.', 'red');
+        return;
+      }
+      // Paginate a temporary copy so downloading does not change the report preview.
+      var renderRoot = doc.createElement('div');
+      renderRoot.className = captureRoot.className;
+      renderRoot.style.cssText = 'position:absolute;top:0;left:0;z-index:-1;pointer-events:none;box-sizing:border-box;min-height:0;max-height:none;overflow:visible;padding:0;border:0;background:#fff;';
+      renderRoot.style.width = captureWidth + 'px';
+      renderRoot.style.fontFamily = rootStyle.fontFamily;
+      renderRoot.style.fontSize = rootStyle.fontSize;
+      renderRoot.style.lineHeight = rootStyle.lineHeight;
+      renderRoot.style.color = rootStyle.color;
+      Array.prototype.forEach.call(captureRoot.children, function(el) {
+        if (el.tagName !== 'STYLE' && el.tagName !== 'SCRIPT' && !el.classList.contains('no-print')) {
+          renderRoot.appendChild(el.cloneNode(true));
+        }
+      });
+      doc.body.appendChild(renderRoot);
+      if (!fitReportTables(renderRoot)) {
+        renderRoot.remove();
+        if (btn) { btn.innerHTML = origLabel; btn.disabled = false; }
+        showToast('A report table is too wide to fit on the page.', 'red');
+        return;
+      }
+
       // Render each top-level block (h1, subtitle, each .section/.page-break) as its own
       // canvas and pack them onto pages ourselves, instead of screenshotting the whole
       // report into one tall image and slicing it by raw pixel height. Slicing by pixels
@@ -9014,20 +9044,20 @@ function renderPaxLoadTable() {
       // whole blocks guarantees a page break only ever falls between sections, never inside
       // one, and .page-break sections (Staff Acceptance, crew lists, etc.) always start a
       // fresh page as originally intended for print.
-      var blocks = Array.prototype.filter.call(captureRoot.children, function(el) {
+      var blocks = Array.prototype.filter.call(renderRoot.children, function(el) {
         if (!el || el.nodeType !== 1) return false;
         var tag = el.tagName;
         if (tag === 'STYLE' || tag === 'SCRIPT') return false;
         if (el.classList && el.classList.contains('no-print')) return false;
         return true;
       });
-      if (blocks.length === 0) blocks = [captureRoot];
+      if (blocks.length === 0) blocks = [renderRoot];
 
       // Wide data tables (ITD Tag Card, Arrival Disruption PPM) can be much taller than a
       // page. Rendering them as one tall image and slicing by raw pixels cuts straight
       // through a row. Instead, split the table into chunks that each fit on a page, at
       // real row boundaries, and repeat the header row on every chunk.
-      blocks = (function splitWideBlocks(list) {
+      function splitWideBlocks(list) {
         var out = [];
         list.forEach(function(block) {
           var section = (block.classList && block.classList.contains('wide')) ? block : block.querySelector && block.querySelector('.section.wide');
@@ -9059,30 +9089,47 @@ function renderPaxLoadTable() {
           if (chunks.length <= 1) { out.push(block); return; }
 
           var parent = block.parentNode;
-          var replacements = chunks.map(function(chunkRows) {
-            var clone = block.cloneNode(false);
-            clone.className = block.className;
-            var sectionClone = section.cloneNode(false);
-            var h2 = section.querySelector('h2');
-            if (h2) sectionClone.appendChild(h2.cloneNode(true));
-            var wrap = table.parentNode.cloneNode(false);
-            var tableClone = table.cloneNode(false);
-            var colgroup = table.querySelector('colgroup');
-            if (colgroup) tableClone.appendChild(colgroup.cloneNode(true));
-            var tbody = doc.createElement('tbody');
-            tbody.appendChild(headerRow.cloneNode(true));
-            chunkRows.forEach(function(tr) { tbody.appendChild(tr.cloneNode(true)); });
-            tableClone.appendChild(tbody);
-            wrap.appendChild(tableClone);
-            sectionClone.appendChild(wrap);
-            clone.appendChild(sectionClone);
+          var rowStart = 1;
+          var replacements = chunks.map(function(chunkRows, index) {
+            var clone = block.cloneNode(true);
+            var sectionClone = clone.classList.contains('wide') ? clone : clone.querySelector('.section.wide');
+            var tableClone = sectionClone.querySelector('table');
+            var clonedRows = tableClone.querySelectorAll('tr');
+            var rowEnd = rowStart + chunkRows.length;
+            clonedRows.forEach(function(row, rowIndex) {
+              if (rowIndex > 0 && (rowIndex < rowStart || rowIndex >= rowEnd)) row.remove();
+            });
+            rowStart = rowEnd;
+            // Keep surrounding content once, before the first or after the last chunk.
+            if (index < chunks.length - 1) {
+              var after = doc.createRange();
+              after.setStartAfter(tableClone);
+              after.setEnd(clone, clone.childNodes.length);
+              after.deleteContents();
+            }
+            if (index > 0) {
+              var before = doc.createRange();
+              before.setStart(clone, 0);
+              before.setEndBefore(tableClone);
+              before.deleteContents();
+              var h2 = section.querySelector('h2');
+              if (h2) sectionClone.insertBefore(h2.cloneNode(true), sectionClone.firstChild);
+            }
             return clone;
           });
           replacements.forEach(function(el) { parent.insertBefore(el, block); out.push(el); });
           parent.removeChild(block);
         });
         return out;
-      })(blocks);
+      }
+      try {
+        blocks = splitWideBlocks(blocks);
+      } catch (err) {
+        renderRoot.remove();
+        if (btn) { btn.innerHTML = origLabel; btn.disabled = false; }
+        showToast('PDF generation failed: ' + err.message, 'red');
+        return;
+      }
 
       var y = margin;
       var startedFirstPage = false;
@@ -9125,10 +9172,12 @@ function renderPaxLoadTable() {
         });
       }
 
-      renderBlock(0).then(function() {
+      Promise.resolve().then(function() { return renderBlock(0); }).then(function() {
         pdf.save(buildReportFileName());
+        renderRoot.remove();
         if (btn) { btn.innerHTML = origLabel; btn.disabled = false; }
       }).catch(function(err) {
+        renderRoot.remove();
         if (btn) { btn.innerHTML = origLabel; btn.disabled = false; }
         showToast('PDF generation failed: ' + err.message, 'red');
       });
