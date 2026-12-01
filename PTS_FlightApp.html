@@ -6589,7 +6589,12 @@ function renderPaxLoadTable() {
           return pad(d.getHours()) + ':' + pad(d.getMinutes());
         }
         // Once ATD (idx 25) is logged the aircraft has departed - stop the countdown
-        if (depActual && depActual[25]) { el.innerHTML = '<span style="color:#fff;">Departed</span>' + headerDisruptionStr + etaLine; el.style.color = '#fff'; return; }
+        if (depActual && depActual[25]) {
+          el.innerHTML = '<span style="color:#fff;"></span>' + headerDisruptionStr + etaLine;
+          el.firstChild.textContent = 'Departed at: ' + depActual[25];
+          el.style.color = '#fff';
+          return;
+        }
         if (!etdTargetMs) {
           el.innerHTML = '<span style="color:#fff;">Departs at: --:--</span><br><span style="font-size:0.75em;opacity:0.9;color:#fff;">ETD in --:--:--</span>' + etaLine;
           el.style.color = '#fff';
@@ -6618,12 +6623,6 @@ function renderPaxLoadTable() {
           return;
         }
 
-        // Future target -> if ATD is logged the aircraft has departed; otherwise count down
-        if (depActual && depActual[25]) {
-          el.innerHTML = '<span style="color:#fff;">Departed</span>' + etaLine;
-          el.style.color = '#fff';
-          return;
-        }
         var countdownStr = departureTimeHtml + '<br><span style="font-size:0.75em;opacity:0.9;color:#fff;">ETD in -' + fmtFromSec(diffSec) + '</span>';
         var delayStr = '';
 
