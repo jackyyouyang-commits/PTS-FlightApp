@@ -4697,7 +4697,7 @@ function renderPaxLoadTable() {
             if (/^\s*[-=]+\s*$/.test(detail) || /\b(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+\b/i.test(detail)) break;
             if (!separators.test(detailLine) && !detailLine.trim()) break;
             if (/\/(?:C|M)\//i.test(detail)) { category = 'oir-unit-cargo'; break; }
-            if (/\/BY\//i.test(detail)) category = 'oir-unit-baggage';
+            if (/\/(?:(?:BY|BP)\*?|ED)\//i.test(detail)) category = 'oir-unit-baggage';
           }
           if (category) highlights[unit.code] = category;
         });
@@ -4732,11 +4732,21 @@ function renderPaxLoadTable() {
           fullText += node.nodeValue;
           node = walker.nextNode();
         }
-        var pattern = /\b(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+\b/gi;
+        var pattern = /\b(?:(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+|51)\b/gi;
         var matches = [], match;
         while ((match = pattern.exec(fullText))) {
           var code = match[0].toUpperCase();
-          var className = code.indexOf('AKE') === 0 ? akeHighlights[code] : 'oir-unit-cargo';
+          var className = '';
+          if (code === '51') {
+            var before = fullText.slice(0, match.index);
+            var after = fullText.slice(pattern.lastIndex);
+            var cellStart = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('|'), before.lastIndexOf('│'), before.lastIndexOf('\t')) + 1;
+            var nextSeparator = after.search(/[\n|│\t]/);
+            var cellEnd = nextSeparator < 0 ? fullText.length : pattern.lastIndex + nextSeparator;
+            if (/^\s*51(?:\s+[DOR])?\s*$/i.test(fullText.slice(cellStart, cellEnd))) className = 'oir-unit-baggage';
+          } else {
+            className = code.indexOf('AKE') === 0 ? akeHighlights[code] : 'oir-unit-cargo';
+          }
           if (className) matches.push({ start: match.index, end: pattern.lastIndex, className: className });
         }
         matches.reverse().forEach(function(unit) {
