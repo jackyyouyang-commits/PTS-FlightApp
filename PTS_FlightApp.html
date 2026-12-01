@@ -99,6 +99,7 @@
       .oir-unit-cargo { background-color: #bbf7d0; }
       .oir-unit-baggage { background-color: #fef08a; }
       .oir-report-heading { background-color: #fef08a; color: #dc2626; }
+      .oir-door-marker { background-color: #fef08a; color: #dc2626; font-weight: bold; }
       .oir-offload-position.is-checked[data-offload-primary="true"][data-offload-time]::before {
         content: attr(data-offload-time); position: absolute; top: 240%; left: 300%;
         color: #374151; font: 600 11pt/1 Arial,sans-serif; white-space: nowrap;
@@ -4736,8 +4737,43 @@ function renderPaxLoadTable() {
       return match ? match[1].toUpperCase() : '';
     }
 
+    function getOirDoorMarkers(text) {
+      var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+      var candidates = lines.map(function(line) {
+        var result = [];
+        line.split('\t').forEach(function(cell, cellIndex) {
+          var pattern = /(?:^|[ \u00a0|│])([DOR])(?=[ \u00a0]*(?:[|│]|$))/gi;
+          var match;
+          while ((match = pattern.exec(cell))) {
+            result.push({ cell: cellIndex, column: match.index + match[0].length - 1, letter: match[1].toUpperCase() });
+          }
+        });
+        return result;
+      });
+      var markers = [];
+      candidates.forEach(function(row, rowIndex) {
+        row.forEach(function(start) {
+          if (start.letter !== 'D' || rowIndex + 3 >= candidates.length) return;
+          var sequence = [start];
+          for (var i = 1; i < 4; i++) {
+            var next = candidates[rowIndex + i].find(function(item) {
+              return item.cell === start.cell && item.column === start.column && item.letter === 'DOOR'[i];
+            });
+            if (!next) return;
+            sequence.push(next);
+          }
+          sequence.forEach(function(item, index) {
+            markers.push({ row: rowIndex + index, cell: item.cell, column: item.column });
+          });
+        });
+      });
+      return markers;
+    }
+
     function highlightOirOffloadUnits(preview, textarea) {
       var offloadHighlights = getOirOffloadHighlights(textarea.value);
+      var plainDoorMarkers = getOirDoorMarkers(textarea.value);
+      var tableDoorMarkers = new WeakMap();
       var roots = [];
       preview.querySelectorAll('pre').forEach(function(pre) {
         var rows = pre.querySelectorAll('[data-pasted-row]');
@@ -4782,7 +4818,36 @@ function renderPaxLoadTable() {
           }
           if (className) matches.push({ start: match.index, end: pattern.lastIndex, className: className });
         }
-        matches.reverse().forEach(function(unit) {
+        var doorMarkers = [], rowIndex, cellIndex = 0;
+        if (root.nodeType === Node.ELEMENT_NODE && root.hasAttribute('data-pasted-row')) {
+          rowIndex = Number(root.getAttribute('data-pasted-row'));
+          doorMarkers = plainDoorMarkers.filter(function(item) { return item.row === rowIndex && item.cell === 0; });
+        } else if (root.nodeType === Node.ELEMENT_NODE && /^(TD|TH)$/.test(root.tagName)) {
+          var table = root.closest('table');
+          if (table) {
+            if (!tableDoorMarkers.has(table)) {
+              var tableText = Array.prototype.map.call(table.rows, function(row) {
+                return Array.prototype.map.call(row.cells, function(cell) { return cell.textContent; }).join('\t');
+              }).join('\n');
+              tableDoorMarkers.set(table, getOirDoorMarkers(tableText));
+            }
+            rowIndex = root.parentElement.rowIndex;
+            cellIndex = root.cellIndex;
+            doorMarkers = tableDoorMarkers.get(table).filter(function(item) { return item.row === rowIndex && item.cell === cellIndex; });
+          }
+        } else if (root.nodeType === Node.ELEMENT_NODE && root.tagName === 'PRE') {
+          var lines = fullText.split('\n'), offsets = [], offset = 0;
+          lines.forEach(function(line) { offsets.push(offset); offset += line.length + 1; });
+          doorMarkers = getOirDoorMarkers(fullText).map(function(item) {
+            var cells = lines[item.row].split('\t');
+            var cellOffset = cells.slice(0, item.cell).reduce(function(total, cell) { return total + cell.length + 1; }, 0);
+            return { column: offsets[item.row] + cellOffset + item.column };
+          });
+        }
+        doorMarkers.forEach(function(item) {
+          matches.push({ start: item.column, end: item.column + 1, className: 'oir-door-marker' });
+        });
+        matches.sort(function(a, b) { return b.start - a.start; }).forEach(function(unit) {
           nodes.slice().reverse().forEach(function(part) {
             var start = Math.max(unit.start, part.start) - part.start;
             var end = Math.min(unit.end, part.end) - part.start;
