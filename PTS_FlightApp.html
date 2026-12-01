@@ -8524,8 +8524,9 @@ function renderPaxLoadTable() {
         '.section.wide table{break-inside:auto;page-break-inside:auto;}',
         '.section.wide tr{break-inside:avoid;page-break-inside:avoid;}',
         '.rich-content{width:100%;max-width:100%;overflow:hidden;}',
-        '.rich-content table{width:100%!important;max-width:100%!important;table-layout:fixed;}',
-        '.rich-content th,.rich-content td{min-width:0!important;max-width:100%;white-space:normal!important;overflow-wrap:anywhere;word-break:break-word;}',
+        '.section.wide table{width:max-content!important;max-width:none!important;table-layout:auto!important;}',
+        '.section.wide table col,.section.wide table th,.section.wide table td{width:auto!important;min-width:0!important;max-width:none!important;}',
+        '.section.wide table th,.section.wide table td,.section.wide table th *,.section.wide table td *{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;}',
         '.pasted-report-image{display:block;width:auto;max-width:100%;height:auto;margin:10px auto;break-inside:avoid;page-break-inside:avoid;}',
         '.pre-content{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-family:monospace;font-size:11px;',
         '  border:1px solid #e5e7eb;padding:10px;background:#fafafa;border-radius:0 0 4px 4px;',
@@ -8757,6 +8758,33 @@ function renderPaxLoadTable() {
       return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>PTS Report '+(s.flight||'')+'</title><style>'+css+'</style></head><body>'+body+'</body></html>';
     }
 
+    function fitReportTables(root) {
+      var doc = root.ownerDocument, fits = true;
+      root.querySelectorAll('.section.wide table').forEach(function(table) {
+        if (table.parentElement.closest('table')) return;
+        var container = table.closest('.rich-content') || table.parentElement;
+        var available = container.clientWidth;
+        if (!available) { fits = false; return; }
+        var baseSize = Number(table.getAttribute('data-report-base-font'));
+        if (!baseSize) {
+          baseSize = parseFloat(doc.defaultView.getComputedStyle(table).fontSize) || 12;
+          table.setAttribute('data-report-base-font', String(baseSize));
+        }
+        var elements = table.querySelectorAll('th,td,th *,td *');
+        var cells = table.querySelectorAll('th,td');
+        cells.forEach(function(cell) { cell.style.setProperty('padding', '2px 1px', 'important'); });
+        var fontSize = baseSize, width;
+        for (var attempt = 0; attempt < 8; attempt++) {
+          elements.forEach(function(element) { element.style.setProperty('font-size', fontSize + 'px', 'important'); });
+          width = table.getBoundingClientRect().width;
+          if (width <= available + 0.5) break;
+          fontSize = Math.max(0.5, fontSize * available / width * 0.98);
+        }
+        if (width > available + 0.5) fits = false;
+      });
+      return fits;
+    }
+
     function openSendModal() {
       // If a PDF was just imported and its pages are still being rendered to images, wait
       // for that to finish first so the report embeds the real pages, not the "Loading..."
@@ -8790,6 +8818,7 @@ function renderPaxLoadTable() {
         w.document.open();
         w.document.write(reportHtml);
         w.document.close();
+        if (!fitReportTables(w.document.body)) showToast('A report table is too wide to fit on the page.', 'red');
         w.generatePDF = function(){ downloadPtsPdf(w); };
         w.emailTextReport = function(){
           var subj=encodeURIComponent(((w.document.querySelector('h1')||{}).textContent||'PTS Report').trim());
@@ -8813,6 +8842,7 @@ function renderPaxLoadTable() {
         // actions live in the modal footer instead, so drop the inline one.
         if (sp) { var inlineBar = sp.querySelector('.no-print'); if (inlineBar) inlineBar.remove(); }
         if (sm) sm.style.display = 'flex';
+        if (sp && !fitReportTables(sp)) showToast('A report table is too wide to fit on the page.', 'red');
         // Popup was blocked, so wire the report's own "Download PDF" button (rendered
         // inline inside #send-report-pre) to capture just that container, not the
         // whole app page behind the modal.
@@ -8943,6 +8973,10 @@ function renderPaxLoadTable() {
       }
       var doc = win.document;
       var captureRoot = rootEl || doc.body;
+      if (!fitReportTables(captureRoot)) {
+        showToast('A report table is too wide to fit on the page.', 'red');
+        return;
+      }
       var btn = doc.getElementById('pts-download-pdf-btn') || doc.getElementById('send-download-pdf-btn');
       var origLabel = btn ? btn.innerHTML : '';
       if (btn) { btn.textContent = 'Generating PDF...'; btn.disabled = true; }
