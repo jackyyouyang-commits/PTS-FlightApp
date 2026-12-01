@@ -8527,6 +8527,11 @@ function renderPaxLoadTable() {
         '.section.wide table{width:max-content!important;max-width:none!important;table-layout:auto!important;}',
         '.section.wide table col,.section.wide table th,.section.wide table td{width:auto!important;min-width:0!important;max-width:none!important;}',
         '.section.wide table th,.section.wide table td,.section.wide table th *,.section.wide table td *{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;}',
+        '.oir-unit-cargo{background-color:#bbf7d0;}',
+        '.oir-unit-baggage{background-color:#fef08a;}',
+        '.oir-baggage-code{background-color:#bfdbfe;}',
+        '.oir-report-heading{background-color:#fef08a;color:#dc2626;}',
+        '.oir-door-marker{background-color:#fef08a;color:#dc2626;font-weight:bold;}',
         '.pasted-report-image{display:block;width:auto;max-width:100%;height:auto;margin:10px auto;break-inside:avoid;page-break-inside:avoid;}',
         '.pre-content{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-family:monospace;font-size:11px;',
         '  border:1px solid #e5e7eb;padding:10px;background:#fafafa;border-radius:0 0 4px 4px;',
@@ -8618,8 +8623,13 @@ function renderPaxLoadTable() {
         tableHTML += '</tbody></table>';
         return tableHTML;
       }
-      function preSection(title, content, extraClass){
-        return '<div class="section'+(extraClass?' '+extraClass:'')+'"><h2>'+title+'</h2><div class="pre-content">'+(content?escapeReportValue(content):'')+'</div></div>';
+      function preContent(content, isOffload) {
+        return isOffload
+          ? '<pre class="pre-content"><span>'+(content?escapeReportValue(content):'')+'</span></pre>'
+          : '<div class="pre-content">'+(content?escapeReportValue(content):'')+'</div>';
+      }
+      function preSection(title, content, extraClass, isOffload){
+        return '<div class="section'+(extraClass?' '+extraClass:'')+'"><h2>'+title+'</h2>'+preContent(content, isOffload)+'</div>';
       }
       function htmlSection(title, htmlContent, extraClass){
         return '<div class="section'+(extraClass?' '+extraClass:'')+'"><h2>'+title+'</h2><div style="padding:8px;background:#fff;">'+(htmlContent||'')+'</div></div>';
@@ -8632,10 +8642,10 @@ function renderPaxLoadTable() {
       function contentReportSection(title, textareaId, plainContent, formattedPlainHtml) {
         var richHtml = contentRichHtml[textareaId] || '';
         var imagesHtml = pastedReportImages(textareaId);
-        if (!richHtml && !imagesHtml && !formattedPlainHtml) return preSection(title, plainContent);
+        if (!richHtml && !imagesHtml && !formattedPlainHtml) return preSection(title, plainContent, '', textareaId === 'oir-textarea');
         var bodyHtml = richHtml
           ? '<div class="rich-content">' + richHtml + '</div>'
-          : (formattedPlainHtml || '<div class="pre-content">' + escapeReportValue(plainContent) + '</div>');
+          : (formattedPlainHtml || preContent(plainContent, textareaId === 'oir-textarea'));
         return htmlSection(title, bodyHtml + imagesHtml, 'wide');
       }
 
@@ -8737,7 +8747,7 @@ function renderPaxLoadTable() {
         '<div class="page-break">'+contentReportSection('ITD Tag Card', 'itd-tag-card-textarea', itdTagCardContent)+'</div>',
 
         // === Page 5: Arrival Offloading Instruction ===
-        '<div class="page-break">'+contentReportSection('Arrival Offloading Instruction', 'oir-textarea', oirContent)+'</div>',
+        '<div class="page-break" data-oir-report>'+contentReportSection('Arrival Offloading Instruction', 'oir-textarea', oirContent)+'</div>',
 
         // === Page 6: Departure Onloading Instruction ===
         '<div class="page-break">'+contentReportSection('Departure Onloading Instruction', 'dep-lir-textarea', depLirContent)+'</div>',
@@ -8756,6 +8766,12 @@ function renderPaxLoadTable() {
       ].join('\n');
 
       return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>PTS Report '+(s.flight||'')+'</title><style>'+css+'</style></head><body>'+body+'</body></html>';
+    }
+
+    function highlightReportOffload(root) {
+      var section = root.querySelector('[data-oir-report]');
+      var textarea = document.getElementById('oir-textarea');
+      if (section && textarea) highlightOirOffloadUnits(section, textarea);
     }
 
     function fitReportTables(root) {
@@ -8818,6 +8834,7 @@ function renderPaxLoadTable() {
         w.document.open();
         w.document.write(reportHtml);
         w.document.close();
+        highlightReportOffload(w.document.body);
         if (!fitReportTables(w.document.body)) showToast('A report table is too wide to fit on the page.', 'red');
         w.generatePDF = function(){ downloadPtsPdf(w); };
         w.emailTextReport = function(){
@@ -8842,6 +8859,7 @@ function renderPaxLoadTable() {
         // actions live in the modal footer instead, so drop the inline one.
         if (sp) { var inlineBar = sp.querySelector('.no-print'); if (inlineBar) inlineBar.remove(); }
         if (sm) sm.style.display = 'flex';
+        if (sp) highlightReportOffload(sp);
         if (sp && !fitReportTables(sp)) showToast('A report table is too wide to fit on the page.', 'red');
         // Popup was blocked, so wire the report's own "Download PDF" button (rendered
         // inline inside #send-report-pre) to capture just that container, not the
