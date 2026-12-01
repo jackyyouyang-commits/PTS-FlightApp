@@ -3415,6 +3415,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       renderActivities();
       updateETDCountdown();
       maybePromptNotices(type, idx, hadTime);
+      persistCompleteFlight(false);
     }
     function resetTime(type, idx) {
       if (type === 'arr') delete arrActual[idx];
@@ -3427,6 +3428,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       renderActivities();
       updateETDCountdown();
+      persistCompleteFlight(false);
     }
 
     var ACTIVITY_DELETE_HOLD_MS = 1000;
@@ -3685,7 +3687,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     }
 
     // Track last auto-computed values so manual user edits are not overwritten
-    var _autoDepTimes = { etd: null, etdBeforeCompression: null, board: null, dct: null, gateclose: null };
+    var _autoDepTimes = { etd: null, etdBeforeCompression: null, etaBeforeCompression: null, board: null, dct: null, gateclose: null };
 
     // Auto-populate ETD / Board Time / DCT / Gate Close from the (possibly
     // compressed) departure targets, based on the 95-min turnaround.
@@ -3705,7 +3707,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       var atdTarget = depTargets[25];
       if (shift > 0 && atdTarget !== null && atdTarget !== undefined) {
-        if (_autoDepTimes.etd === null) _autoDepTimes.etdBeforeCompression = state.dep_etd || '';
+        if (_autoDepTimes.etd === null) {
+          _autoDepTimes.etdBeforeCompression = state.dep_etd || '';
+          _autoDepTimes.etaBeforeCompression = state.dep_eta_hkg || '';
+        }
         // ATD becomes the new ETD when the schedule is compressed (force overwrite)
         applyField('dep_etd', 'f-dep_etd', 'etd', atdTarget, true);
       } else {
@@ -3713,12 +3718,29 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           var etdField = document.getElementById('f-dep_etd');
           var currentEtd = etdField ? etdField.value : (state.dep_etd || '');
           if (currentEtd === _autoDepTimes.etd) {
-            state.dep_etd = _autoDepTimes.etdBeforeCompression;
-            if (etdField) etdField.value = _autoDepTimes.etdBeforeCompression;
+            var restoredEtd = state._etdResetOriginal && atdTarget !== null && atdTarget !== undefined
+              ? fmtMin(atdTarget) : _autoDepTimes.etdBeforeCompression;
+            if (restoredEtd !== null) {
+              state.dep_etd = restoredEtd;
+              if (etdField) etdField.value = restoredEtd;
+              if (!restoredEtd) {
+                state.dep_delay = '';
+                var delayField = document.getElementById('f-dep_delay');
+                if (delayField) delayField.value = '';
+                if (_autoDepTimes.etaBeforeCompression !== null) {
+                  state.dep_eta_hkg = _autoDepTimes.etaBeforeCompression;
+                  var etaField = document.getElementById('f-dep_eta_hkg');
+                  if (etaField) etaField.value = state.dep_eta_hkg;
+                }
+              }
+            } else {
+              showToast('Original ETD is unavailable for this older saved flight. Check the ETD manually.', 'orange');
+            }
           }
         }
         _autoDepTimes.etd = null;
         _autoDepTimes.etdBeforeCompression = null;
+        _autoDepTimes.etaBeforeCompression = null;
       }
       applyField('dep_board_time', 'f-dep_board_time', 'board', depTargets[13], false);
       applyField('dep_dct', 'f-dep_dct', 'dct', depTargets[23], false);
@@ -3899,6 +3921,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
               if (type === 'arr') arrActual[idx] = n; else depActual[idx] = n;
               renderActivities(); updateETDCountdown();
               maybePromptNotices(type, idx, hadTime);
+              persistCompleteFlight(false);
             } else { showToast('Time out of range (HH 0-23, MM/SS 0-59)', 'red'); }
           }
 
@@ -4955,7 +4978,7 @@ function renderPaxLoadTable() {
     }
 
     function buildLocalSavePayload() {
-      var payload = { state: state, arrActual: arrActual, depActual: depActual, savedAt: new Date().toISOString() };
+      var payload = { state: state, arrActual: arrActual, depActual: depActual, _autoDepTimes: Object.assign({}, _autoDepTimes), savedAt: new Date().toISOString() };
       Object.keys(OPERATIONAL_TEXT_FIELDS).forEach(function(id) {
         payload[OPERATIONAL_TEXT_FIELDS[id]] = (document.getElementById(id)||{}).value||'';
       });
@@ -5039,8 +5062,20 @@ function renderPaxLoadTable() {
           if (payload.state._locked) state._locked = true;
           if (payload.state._badgeVisible) state._badgeVisible = true;
         }
+        Object.keys(arrActual).forEach(function(k) { delete arrActual[k]; });
+        Object.keys(depActual).forEach(function(k) { delete depActual[k]; });
         if (payload.arrActual) Object.assign(arrActual, payload.arrActual);
         if (payload.depActual) Object.assign(depActual, payload.depActual);
+        Object.keys(_autoDepTimes).forEach(function(k) {
+          _autoDepTimes[k] = payload._autoDepTimes && typeof payload._autoDepTimes[k] === 'string'
+            ? payload._autoDepTimes[k] : null;
+        });
+        if (!payload._autoDepTimes && computeDepTurnaroundShift() > 0) {
+          var targets = computeActivityTargets(depActivities, 'dep_std', computeDepTurnaroundShift(), depActual);
+          if (targets[25] != null && state.dep_etd === fmtMin(targets[25])) {
+            _autoDepTimes.etd = state.dep_etd;
+          }
+        }
         return payload;
       } catch(e) { return false; }
     }
@@ -6583,7 +6618,7 @@ function renderPaxLoadTable() {
           var overdueCountdownHtml = '<br><span style="font-size:0.75em;opacity:0.9;color:#fff;">ETD +' + fmtFromSec(Math.abs(diffSec)) + '</span>';
           var delayField = document.getElementById('f-dep_delay');
           var delayValue = delayField ? delayField.value : '';
-          var disruptionStr = '<br><span style="font-size:0.75em;opacity:0.9;">Disruption: Delay ' + delayValue + '</span>';
+          var disruptionStr = atdLateBy !== null ? '<br><span style="font-size:0.75em;opacity:0.9;">Disruption: Delay ' + delayValue + '</span>' : '';
           el.innerHTML = departureTimeHtml + overdueCountdownHtml + disruptionStr + etaLine;
           el.style.color = '#fff';
           return;
