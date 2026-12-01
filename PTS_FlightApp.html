@@ -4716,6 +4716,25 @@ function renderPaxLoadTable() {
       return highlights;
     }
 
+    function getOirPositionContainer(root, text, end) {
+      var following = text.slice(end);
+      if (root.nodeType === Node.TEXT_NODE) {
+        var block = root.parentElement.closest('td, th, p, li, div');
+        if (block) {
+          var range = document.createRange();
+          range.setStart(root, end);
+          range.setEnd(block, block.childNodes.length);
+          following = range.toString();
+        }
+      }
+      var match = following.match(/^[^\S\r\n]+((?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+)\b/i);
+      if (!match && root.nodeType === Node.ELEMENT_NODE && /^(TD|TH)$/.test(root.tagName)
+          && !following.trim() && root.nextElementSibling) {
+        match = root.nextElementSibling.textContent.match(/^\s*((?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+)\b/i);
+      }
+      return match ? match[1].toUpperCase() : '';
+    }
+
     function highlightOirOffloadUnits(preview, textarea) {
       var offloadHighlights = getOirOffloadHighlights(textarea.value);
       var roots = [];
@@ -4743,7 +4762,7 @@ function renderPaxLoadTable() {
           fullText += node.nodeValue;
           node = walker.nextNode();
         }
-        var pattern = /\b(?:(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+|5[12])\b/gi;
+        var pattern = /\b(?:(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+|\d{2}[A-Z]|5[12])\b/gi;
         var matches = [], match;
         while ((match = pattern.exec(fullText))) {
           var code = match[0].toUpperCase();
@@ -4752,6 +4771,9 @@ function renderPaxLoadTable() {
             if (isOirBulkPositionCell(fullText, match.index, pattern.lastIndex, code)) {
               className = code === '51' ? 'oir-unit-baggage' : offloadHighlights[code];
             }
+          } else if (/^\d{2}[A-Z]$/.test(code)) {
+            var container = getOirPositionContainer(root, fullText, pattern.lastIndex);
+            if (container) className = container.indexOf('AKE') === 0 ? offloadHighlights[container] : 'oir-unit-cargo';
           } else {
             className = code.indexOf('AKE') === 0 ? offloadHighlights[code] : 'oir-unit-cargo';
           }
