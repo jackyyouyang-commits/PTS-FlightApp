@@ -98,6 +98,7 @@
       }
       .oir-unit-cargo { background-color: #bbf7d0; }
       .oir-unit-baggage { background-color: #fef08a; }
+      .oir-report-heading { background-color: #fef08a; color: #dc2626; }
       .oir-offload-position.is-checked[data-offload-primary="true"][data-offload-time]::before {
         content: attr(data-offload-time); position: absolute; top: 240%; left: 300%;
         color: #374151; font: 600 11pt/1 Arial,sans-serif; white-space: nowrap;
@@ -4762,12 +4763,14 @@ function renderPaxLoadTable() {
           fullText += node.nodeValue;
           node = walker.nextNode();
         }
-        var pattern = /\b(?:(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+|\d{2}[A-Z]|5[12])\b/gi;
+        var pattern = /\b(?:OFFLOADING[^\S\r\n]+INSTRUCTION[^\S\r\n]*\/[^\S\r\n]*REPORT|EDNO[^\S\r\n]+\d+|(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+|\d{2}[A-Z]|5[12])\b/gi;
         var matches = [], match;
         while ((match = pattern.exec(fullText))) {
           var code = match[0].toUpperCase();
           var className = '';
-          if (code === '51' || code === '52') {
+          if (/^(?:OFFLOADING|EDNO)\b/.test(code)) {
+            className = 'oir-report-heading';
+          } else if (code === '51' || code === '52') {
             if (isOirBulkPositionCell(fullText, match.index, pattern.lastIndex, code)) {
               className = code === '51' ? 'oir-unit-baggage' : offloadHighlights[code];
             }
