@@ -4663,15 +4663,25 @@ function renderPaxLoadTable() {
       return pad(date.getHours()) + ':' + pad(date.getMinutes());
     }
 
-    function getOirAkeHighlights(text) {
+    function isOirBulkPositionCell(text, start, end, position) {
+      var before = text.slice(0, start);
+      var after = text.slice(end);
+      var cellStart = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('|'), before.lastIndexOf('│'), before.lastIndexOf('\t')) + 1;
+      var nextSeparator = after.search(/[\n|│\t]/);
+      var cellEnd = nextSeparator < 0 ? text.length : end + nextSeparator;
+      return new RegExp('^\\s*' + position + '(?:\\s+[DOR])?\\s*$', 'i').test(text.slice(cellStart, cellEnd));
+    }
+
+    function getOirOffloadHighlights(text) {
       var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
       var highlights = {};
       var separators = /[|│\t]/;
-      var unitPattern = /\b(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+\b/gi;
+      var unitPattern = /\b(?:(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+|52)\b/gi;
       lines.forEach(function(line, lineIndex) {
         var units = [], match;
         unitPattern.lastIndex = 0;
         while ((match = unitPattern.exec(line))) {
+          if (match[0] === '52' && !isOirBulkPositionCell(line, match.index, unitPattern.lastIndex, '52')) continue;
           var prefix = line.slice(0, match.index).match(/\b\d{2}[A-Z]\s*$/i);
           units.push({
             code: match[0].toUpperCase(),
@@ -4680,7 +4690,7 @@ function renderPaxLoadTable() {
           });
         }
         units.forEach(function(unit, unitIndex) {
-          if (unit.code.indexOf('AKE') !== 0) return;
+          if (unit.code !== '52' && unit.code.indexOf('AKE') !== 0) return;
           var nextUnit = units[unitIndex + 1];
           var end = nextUnit ? nextUnit.start : unit.start + 32;
           var category = '';
@@ -4695,9 +4705,10 @@ function renderPaxLoadTable() {
               detail = detailLine.slice(unit.start, end);
             }
             if (/^\s*[-=]+\s*$/.test(detail) || /\b(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+\b/i.test(detail)) break;
+            if (unit.code === '52' && /^\s*(?:\d{2}[A-Z]|5[12])(?:\s+[DOR])?\s*$/i.test(detail)) break;
             if (!separators.test(detailLine) && !detailLine.trim()) break;
-            if (/\/(?:C|M)\//i.test(detail)) { category = 'oir-unit-cargo'; break; }
-            if (/\/(?:(?:BY|BP|BT)\*?|ED)\//i.test(detail)) category = 'oir-unit-baggage';
+            if ((unit.code === '52' ? /\/(?:C|M|Q)\//i : /\/(?:C|M)\//i).test(detail)) { category = 'oir-unit-cargo'; break; }
+            if (unit.code !== '52' && /\/(?:(?:BY|BP|BT)\*?|ED)\//i.test(detail)) category = 'oir-unit-baggage';
           }
           if (category) highlights[unit.code] = category;
         });
@@ -4706,7 +4717,7 @@ function renderPaxLoadTable() {
     }
 
     function highlightOirOffloadUnits(preview, textarea) {
-      var akeHighlights = getOirAkeHighlights(textarea.value);
+      var offloadHighlights = getOirOffloadHighlights(textarea.value);
       var roots = [];
       preview.querySelectorAll('pre').forEach(function(pre) {
         var rows = pre.querySelectorAll('[data-pasted-row]');
@@ -4732,20 +4743,17 @@ function renderPaxLoadTable() {
           fullText += node.nodeValue;
           node = walker.nextNode();
         }
-        var pattern = /\b(?:(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+|51)\b/gi;
+        var pattern = /\b(?:(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+|5[12])\b/gi;
         var matches = [], match;
         while ((match = pattern.exec(fullText))) {
           var code = match[0].toUpperCase();
           var className = '';
-          if (code === '51') {
-            var before = fullText.slice(0, match.index);
-            var after = fullText.slice(pattern.lastIndex);
-            var cellStart = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('|'), before.lastIndexOf('│'), before.lastIndexOf('\t')) + 1;
-            var nextSeparator = after.search(/[\n|│\t]/);
-            var cellEnd = nextSeparator < 0 ? fullText.length : pattern.lastIndex + nextSeparator;
-            if (/^\s*51(?:\s+[DOR])?\s*$/i.test(fullText.slice(cellStart, cellEnd))) className = 'oir-unit-baggage';
+          if (code === '51' || code === '52') {
+            if (isOirBulkPositionCell(fullText, match.index, pattern.lastIndex, code)) {
+              className = code === '51' ? 'oir-unit-baggage' : offloadHighlights[code];
+            }
           } else {
-            className = code.indexOf('AKE') === 0 ? akeHighlights[code] : 'oir-unit-cargo';
+            className = code.indexOf('AKE') === 0 ? offloadHighlights[code] : 'oir-unit-cargo';
           }
           if (className) matches.push({ start: match.index, end: pattern.lastIndex, className: className });
         }
