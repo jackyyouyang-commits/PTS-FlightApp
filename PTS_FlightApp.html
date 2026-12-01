@@ -4742,10 +4742,10 @@ function renderPaxLoadTable() {
       var candidates = lines.map(function(line) {
         var result = [];
         line.split('\t').forEach(function(cell, cellIndex) {
-          var pattern = /(?:^|[ \u00a0|│])([DOR])(?=[ \u00a0]*(?:[|│]|$))/gi;
+          var pattern = /(?:\b(?:AKE|PMC|PLA)\d{4,6}[A-Z0-9]{2}(D)|(?:^|[ \u00a0|│])([DOR]))(?=[ \u00a0]*(?:[|│]|$))/gi;
           var match;
           while ((match = pattern.exec(cell))) {
-            result.push({ cell: cellIndex, column: match.index + match[0].length - 1, letter: match[1].toUpperCase() });
+            result.push({ cell: cellIndex, column: match.index + match[0].length - 1, letter: (match[1] || match[2]).toUpperCase() });
           }
         });
         return result;
@@ -4845,6 +4845,10 @@ function renderPaxLoadTable() {
           });
         }
         doorMarkers.forEach(function(item) {
+          matches.forEach(function(unit) {
+            if ((unit.className === 'oir-unit-cargo' || unit.className === 'oir-unit-baggage')
+                && unit.start < item.column && unit.end === item.column + 1) unit.end = item.column;
+          });
           matches.push({ start: item.column, end: item.column + 1, className: 'oir-door-marker' });
         });
         matches.sort(function(a, b) { return b.start - a.start; }).forEach(function(unit) {
@@ -4868,20 +4872,47 @@ function renderPaxLoadTable() {
       if (!preview || !textarea || textarea.id !== 'oir-textarea') return;
       var state = loadOirOffloadChecks(textarea.value);
       preview.querySelectorAll('pre').forEach(function(pre) {
+        var preText = pre.textContent;
+        var preLines = preText.split('\n'), lineOffsets = [], lineOffset = 0;
+        preLines.forEach(function(line) { lineOffsets.push(lineOffset); lineOffset += line.length + 1; });
+        var richDoorOffsets = getOirDoorMarkers(preText).map(function(item) {
+          var cells = preLines[item.row].split('\t');
+          return lineOffsets[item.row] + cells.slice(0, item.cell).reduce(function(total, cell) { return total + cell.length + 1; }, 0) + item.column;
+        });
+        var plainDoorMarkers = getOirDoorMarkers(textarea.value);
         var walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
-        var textNodes = [], node;
+        var textNodes = [], node, textOffset = 0, rowOffsets = {};
         while ((node = walker.nextNode())) {
-          if (/\b(?:\d{2}[A-Z]|5[12]|[A-Z]{3}\d{4,6}[A-Z0-9]{2})\b/i.test(node.nodeValue)) textNodes.push(node);
+          var row = node.parentElement.closest('[data-pasted-row]');
+          var rowIndex = row ? Number(row.getAttribute('data-pasted-row')) : null;
+          var nodeOffset = row ? (rowOffsets[rowIndex] || 0) : textOffset;
+          if (row) rowOffsets[rowIndex] = nodeOffset + node.length;
+          textOffset += node.length;
+          if (/\b(?:\d{2}[A-Z]|5[12]|[A-Z]{3}\d{4,6}[A-Z0-9]{2}D?)\b/i.test(node.nodeValue)) {
+            textNodes.push({ node: node, offset: nodeOffset, row: rowIndex });
+          }
         }
         var seenPositions = {};
-        textNodes.forEach(function(textNode) {
+        textNodes.forEach(function(part) {
+          var textNode = part.node;
           var text = textNode.nodeValue;
-          var pattern = /\b(?:\d{2}[A-Z]|5[12]|[A-Z]{3}\d{4,6}[A-Z0-9]{2})\b/gi;
+          var pattern = /\b(?:\d{2}[A-Z]|5[12]|[A-Z]{3}\d{4,6}[A-Z0-9]{2}D?)\b/gi;
           var match, lastIndex = 0;
           var fragment = document.createDocumentFragment();
           while ((match = pattern.exec(text))) {
             if (match.index > lastIndex) fragment.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
             var token = match[0];
+            var attachedDoor = /^[A-Z]{3}\d{4,6}[A-Z0-9]{2}D$/i.test(token);
+            if (attachedDoor) {
+              var doorOffset = part.offset + pattern.lastIndex - 1;
+              var isDoor = part.row === null ? richDoorOffsets.indexOf(doorOffset) >= 0
+                : plainDoorMarkers.some(function(item) { return item.row === part.row && item.cell === 0 && item.column === doorOffset; });
+              if (!isDoor) {
+                fragment.appendChild(document.createTextNode(token));
+                lastIndex = pattern.lastIndex;
+                continue;
+              }
+            }
             var isPosition = /^(?:\d{2}[A-Z]|5[12])$/i.test(token);
             var position = isPosition ? token.toUpperCase() : findOirPositionForContainer(token).toUpperCase();
             if (!/^(?:\d{2}[A-Z]|5[12])$/.test(position)) {
@@ -4889,6 +4920,7 @@ function renderPaxLoadTable() {
               lastIndex = pattern.lastIndex;
               continue;
             }
+            if (attachedDoor) token = token.slice(0, -1);
             var marker = document.createElement('span');
             marker.className = 'oir-offload-position';
             marker.setAttribute('data-position', position);
@@ -4922,6 +4954,7 @@ function renderPaxLoadTable() {
               marker.setAttribute('aria-pressed', 'false');
             }
             fragment.appendChild(marker);
+            if (attachedDoor) fragment.appendChild(document.createTextNode(match[0].slice(-1)));
             lastIndex = pattern.lastIndex;
           }
           if (lastIndex < text.length) fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
