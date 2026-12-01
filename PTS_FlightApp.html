@@ -96,6 +96,8 @@
       .oir-offload-position:focus-visible {
         outline: 2px solid #16a34a; outline-offset: 1px;
       }
+      .oir-unit-cargo { background-color: #bbf7d0; }
+      .oir-unit-baggage { background-color: #fef08a; }
       .oir-offload-position.is-checked[data-offload-primary="true"][data-offload-time]::before {
         content: attr(data-offload-time); position: absolute; top: 240%; left: 300%;
         color: #374151; font: 600 11pt/1 Arial,sans-serif; white-space: nowrap;
@@ -4661,6 +4663,99 @@ function renderPaxLoadTable() {
       return pad(date.getHours()) + ':' + pad(date.getMinutes());
     }
 
+    function getOirAkeHighlights(text) {
+      var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+      var highlights = {};
+      var separators = /[|│\t]/;
+      var unitPattern = /\b(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+\b/gi;
+      lines.forEach(function(line, lineIndex) {
+        var units = [], match;
+        unitPattern.lastIndex = 0;
+        while ((match = unitPattern.exec(line))) {
+          var prefix = line.slice(0, match.index).match(/\b\d{2}[A-Z]\s*$/i);
+          units.push({
+            code: match[0].toUpperCase(),
+            start: prefix ? match.index - prefix[0].length : match.index,
+            cell: (line.slice(0, match.index).match(/[|│\t]/g) || []).length
+          });
+        }
+        units.forEach(function(unit, unitIndex) {
+          if (unit.code.indexOf('AKE') !== 0) return;
+          var nextUnit = units[unitIndex + 1];
+          var end = nextUnit ? nextUnit.start : unit.start + 32;
+          var category = '';
+          for (var i = lineIndex + 1; i < lines.length; i++) {
+            var detailLine = lines[i];
+            var detail;
+            if (separators.test(line) && separators.test(detailLine)) {
+              var detailCells = detailLine.split(separators);
+              if (unit.cell >= detailCells.length) break;
+              detail = detailCells[unit.cell];
+            } else {
+              detail = detailLine.slice(unit.start, end);
+            }
+            if (/^\s*[-=]+\s*$/.test(detail) || /\b(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+\b/i.test(detail)) break;
+            if (!separators.test(detailLine) && !detailLine.trim()) break;
+            if (/\/(?:C|M)\//i.test(detail)) { category = 'oir-unit-cargo'; break; }
+            if (/\/BY\//i.test(detail)) category = 'oir-unit-baggage';
+          }
+          if (category) highlights[unit.code] = category;
+        });
+      });
+      return highlights;
+    }
+
+    function highlightOirOffloadUnits(preview, textarea) {
+      var akeHighlights = getOirAkeHighlights(textarea.value);
+      var roots = [];
+      preview.querySelectorAll('pre').forEach(function(pre) {
+        var rows = pre.querySelectorAll('[data-pasted-row]');
+        if (rows.length) rows.forEach(function(row) { roots.push(row); });
+        else roots.push(pre);
+      });
+      preview.querySelectorAll('td, th').forEach(function(cell) {
+        if (!cell.querySelector('pre, table')) roots.push(cell);
+      });
+      var content = preview.querySelector('.operational-paste-content') || preview;
+      var otherText = document.createTreeWalker(content, NodeFilter.SHOW_TEXT), otherNode;
+      while ((otherNode = otherText.nextNode())) {
+        var cell = otherNode.parentElement.closest('td, th');
+        if (!otherNode.parentElement.closest('pre') && (!cell || cell.querySelector('pre, table'))) roots.push(otherNode);
+      }
+      roots.forEach(function(root) {
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        var nodes = [], fullText = '', node;
+        if (root.nodeType === Node.TEXT_NODE) node = root;
+        else node = walker.nextNode();
+        while (node) {
+          nodes.push({ node: node, start: fullText.length, end: fullText.length + node.length });
+          fullText += node.nodeValue;
+          node = walker.nextNode();
+        }
+        var pattern = /\b(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+\b/gi;
+        var matches = [], match;
+        while ((match = pattern.exec(fullText))) {
+          var code = match[0].toUpperCase();
+          var className = code.indexOf('AKE') === 0 ? akeHighlights[code] : 'oir-unit-cargo';
+          if (className) matches.push({ start: match.index, end: pattern.lastIndex, className: className });
+        }
+        matches.reverse().forEach(function(unit) {
+          nodes.slice().reverse().forEach(function(part) {
+            var start = Math.max(unit.start, part.start) - part.start;
+            var end = Math.min(unit.end, part.end) - part.start;
+            if (start >= end) return;
+            var textNode = part.node;
+            if (end < textNode.length) textNode.splitText(end);
+            if (start > 0) textNode = textNode.splitText(start);
+            var highlight = document.createElement('span');
+            highlight.className = unit.className;
+            textNode.parentNode.insertBefore(highlight, textNode);
+            highlight.appendChild(textNode);
+          });
+        });
+      });
+    }
+
     function decorateOirOffloadPositions(preview, textarea) {
       if (!preview || !textarea || textarea.id !== 'oir-textarea') return;
       var state = loadOirOffloadChecks(textarea.value);
@@ -4668,12 +4763,12 @@ function renderPaxLoadTable() {
         var walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
         var textNodes = [], node;
         while ((node = walker.nextNode())) {
-          if (/\b(?:\d{2}[A-Z]|5[12]|[A-Z]{3}\d{4,6}[A-Z]{2})\b/i.test(node.nodeValue)) textNodes.push(node);
+          if (/\b(?:\d{2}[A-Z]|5[12]|[A-Z]{3}\d{4,6}[A-Z0-9]{2})\b/i.test(node.nodeValue)) textNodes.push(node);
         }
         var seenPositions = {};
         textNodes.forEach(function(textNode) {
           var text = textNode.nodeValue;
-          var pattern = /\b(?:\d{2}[A-Z]|5[12]|[A-Z]{3}\d{4,6}[A-Z]{2})\b/gi;
+          var pattern = /\b(?:\d{2}[A-Z]|5[12]|[A-Z]{3}\d{4,6}[A-Z0-9]{2})\b/gi;
           var match, lastIndex = 0;
           var fragment = document.createDocumentFragment();
           while ((match = pattern.exec(text))) {
@@ -4725,6 +4820,7 @@ function renderPaxLoadTable() {
           textNode.parentNode.replaceChild(fragment, textNode);
         });
       });
+      highlightOirOffloadUnits(preview, textarea);
       if (preview._oirOffloadTrackingBound) return;
       preview._oirOffloadTrackingBound = true;
       function togglePosition(position) {
