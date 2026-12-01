@@ -3661,8 +3661,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         }
         var diffMin = getTimeVariance(target, parseTime(logged));
         var variance = formatTimeVariance(diffMin);
-        // Apply red only if shift exists and this activity is AFTER the last logged activity
-        var targetTdStyle = ((shift > 0 || (type === 'dep' && state._etdResetShift > 0)) && target !== null && i > lastLoggedIndex) ? ' style="color:#DC2626;font-weight:700;"' : '';
+        var targetTdStyle = ((shift > 0 || (type === 'dep' && Number(state._etdResetShift) !== 0 && state._etdResetOriginal)) && target !== null && i > lastLoggedIndex) ? ' style="color:#DC2626;font-weight:700;"' : '';
         var varianceColor = diffMin > 0 ? '#DC2626' : '#059669';
         html += '<tr><td>' + act.name + '</td><td' + targetTdStyle + '>' + targetStr + '</td><td>' + actualCell + '</td><td style="text-align:center;font-weight:600;color:' + varianceColor + ';">' + variance + '</td></tr>';
       }
@@ -3780,9 +3779,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (shift > 720) shift -= 1440;
       else if (shift < -720) shift += 1440;
 
+      var lastLoggedIndex = -1;
+      for (var i = depActivities.length - 1; i >= 0; i--) {
+        if (depActual[i]) {
+          lastLoggedIndex = i;
+          break;
+        }
+      }
       var original = {
         shift: Number(state._etdResetShift) || 0,
         autoTimes: Object.assign({}, _autoDepTimes),
+        frozenTargets: depTargets.slice(0, lastLoggedIndex + 1),
         fields: {}
       };
       ['dep_etd', 'dep_board_time', 'dep_dct', 'dep_gate_close', 'dep_eta_hkg'].forEach(function(key) {
@@ -6351,6 +6358,7 @@ function renderPaxLoadTable() {
     function computeActivityTargets(defs, baseTimeKey, shift, actualObj) {
       var baseMin = parseTime(state[baseTimeKey]);
       var targetShift = (shift || 0) + (baseTimeKey === 'dep_std' ? (Number(state._etdResetShift) || 0) : 0);
+      var frozenTargets = baseTimeKey === 'dep_std' && state._etdResetOriginal && state._etdResetOriginal.frozenTargets;
       var out = [];
       var prevOrigTarget = null;
       var drift = 0;
@@ -6364,6 +6372,7 @@ function renderPaxLoadTable() {
           origTarget = prevOrigTarget;
         }
         var target = origTarget !== null ? origTarget + drift : null;
+        if (Array.isArray(frozenTargets) && i < frozenTargets.length) target = frozenTargets[i];
         out.push(target);
         var logged = actualObj[i];
         if (baseTimeKey !== 'dep_std' && target !== null && logged) {
