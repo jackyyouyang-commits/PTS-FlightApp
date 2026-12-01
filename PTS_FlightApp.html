@@ -4697,7 +4697,7 @@ function renderPaxLoadTable() {
             if (/^\s*[-=]+\s*$/.test(detail) || /\b(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+\b/i.test(detail)) break;
             if (!separators.test(detailLine) && !detailLine.trim()) break;
             if (/\/(?:C|M)\//i.test(detail)) { category = 'oir-unit-cargo'; break; }
-            if (/\/(?:(?:BY|BP)\*?|ED)\//i.test(detail)) category = 'oir-unit-baggage';
+            if (/\/(?:(?:BY|BP|BT)\*?|ED)\//i.test(detail)) category = 'oir-unit-baggage';
           }
           if (category) highlights[unit.code] = category;
         });
