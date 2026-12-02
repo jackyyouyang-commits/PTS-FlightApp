@@ -3749,8 +3749,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       applyField('dep_board_time', 'f-dep_board_time', 'board', depTargets[13], false);
       applyField('dep_dct', 'f-dep_dct', 'dct', depTargets[23], false);
-      if (atdTarget !== null && atdTarget !== undefined) {
-        applyField('dep_gate_close', 'f-dep_gate_close', 'gateclose', atdTarget - 15, false);
+      var gateDeparture = parseTime(state.dep_etd);
+      if (gateDeparture === null) gateDeparture = atdTarget;
+      if (gateDeparture !== null && gateDeparture !== undefined) {
+        applyField('dep_gate_close', 'f-dep_gate_close', 'gateclose', gateDeparture - 15, false);
       }
     }
 
@@ -6922,12 +6924,13 @@ function renderPaxLoadTable() {
       var depTargetsNow = computeActivityTargets(depActivities, 'dep_std', depShiftNow, depActual);
       var anchorMin = depTargetsNow ? depTargetsNow[13] : null;
       var gctMin2 = depTargetsNow && depTargetsNow[25] !== null && depTargetsNow[25] !== undefined ? (depTargetsNow[25] - 15) : null;
-      var anchorTargetMs = null, gctTargetMs = null;
+      var anchorTargetMs = null;
+      var gctTargetMs = etdTargetMs != null ? etdTargetMs - 15*60*1000 : null;
       if (anchorMin != null) {
         if (fd) { var fdMidA = new Date(fd.getFullYear(), fd.getMonth(), fd.getDate(),0,0,0,0); anchorTargetMs = fdMidA.getTime() + anchorMin*60*1000; }
         else { var todayMidA = new Date(now.getFullYear(), now.getMonth(), now.getDate(),0,0,0,0); anchorTargetMs = todayMidA.getTime() + anchorMin*60*1000; }
       }
-      if (gctMin2 != null) {
+      if (gctTargetMs === null && gctMin2 != null) {
         if (fd) { var fdMid3 = new Date(fd.getFullYear(), fd.getMonth(), fd.getDate(),0,0,0,0); gctTargetMs = fdMid3.getTime() + gctMin2*60*1000; }
         else { var todayMid3 = new Date(now.getFullYear(), now.getMonth(), now.getDate(),0,0,0,0); gctTargetMs = todayMid3.getTime() + gctMin2*60*1000; }
       }
@@ -6948,13 +6951,12 @@ function renderPaxLoadTable() {
           return;
         }
 
-        if (!anchorTargetMs) { bl.innerHTML = boardingTimeLine; bl.style.color = '#fff'; return; }
-        var dBoardSec = Math.round((anchorTargetMs - nowMs)/1000);
+        var dBoardSec = anchorTargetMs === null ? null : Math.round((anchorTargetMs - nowMs)/1000);
         var dGateSec = gctTargetMs ? Math.round((gctTargetMs - nowMs)/1000) : null;
 
         // Gate Close subline: only from 5 min before gate close onward
         var gateLine = '';
-        if (dGateSec !== null && dGateSec <= 300) {
+        if (dGateSec !== null && gctTargetMs - nowMs <= 300000) {
           var gcColor, gcPrefix, gcBlink = '';
           if (dGateSec <= 0) { gcColor = '#FCA5A5'; gcPrefix = '+'; }
           else { gcColor = '#FFD700'; gcPrefix = '-'; gcBlink = ' class="blink-countdown"'; }
@@ -6969,6 +6971,12 @@ function renderPaxLoadTable() {
           return;
         }
 
+        if (dBoardSec === null) {
+          bl.innerHTML = boardingTimeLine + gateLine;
+          bl.style.color = '#fff';
+          return;
+        }
+
         // A logged Boarding Signal Released actual always ends the late-boarding state.
         var boardSignalLogged = depActual[13];
         if (boardSignalLogged) {
@@ -6979,19 +6987,19 @@ function renderPaxLoadTable() {
 
         // Past the target with no actual: keep Boarding Soon and count upward until logged.
         if (dBoardSec <= 0) {
-          bl.innerHTML = '<div class="boarding-status-label">Boarding Soon<br><div class="boarding-time-label">Boarding: ' + (anchorMin == null ? '--:--' : fmtMin(anchorMin)) + '</div><br><span style="font-size:0.5625em;opacity:0.9;color:#fff;">Late Boarding </span><span class="blink-countdown" style="font-size:0.5625em;opacity:0.9;color:#FCA5A5;">+' + fmtFromSec(Math.abs(dBoardSec)) + '</span></div>';
+          bl.innerHTML = '<div class="boarding-status-label">Boarding Soon<br><div class="boarding-time-label">Boarding: ' + (anchorMin == null ? '--:--' : fmtMin(anchorMin)) + '</div><br><span style="font-size:0.5625em;opacity:0.9;color:#fff;">Late Boarding </span><span class="blink-countdown" style="font-size:0.5625em;opacity:0.9;color:#FCA5A5;">+' + fmtFromSec(Math.abs(dBoardSec)) + '</span>' + gateLine + '</div>';
           bl.style.color = '#fff';
           return;
         }
 
         // Within 10 min before the Boarding Signal Released target -> Boarding Soon
         if (dBoardSec > 0 && dBoardSec <= 600) {
-          bl.innerHTML = '<div class="boarding-status-label">Boarding Soon<br><div class="boarding-time-label">Boarding: ' + (anchorMin == null ? '--:--' : fmtMin(anchorMin)) + '</div></div>';
+          bl.innerHTML = '<div class="boarding-status-label">Boarding Soon<br><div class="boarding-time-label">Boarding: ' + (anchorMin == null ? '--:--' : fmtMin(anchorMin)) + '</div>' + gateLine + '</div>';
           bl.style.color = '#fff';
           return;
         }
         // More than 10 min before the target -> Boarding Open with countdown
-        bl.innerHTML = '<div class="boarding-status-label">Boarding Open -' + fmtFromSec(dBoardSec) + '<br><div class="boarding-time-label">Boarding: ' + (anchorMin == null ? '--:--' : fmtMin(anchorMin)) + '</div></div>';
+        bl.innerHTML = '<div class="boarding-status-label">Boarding Open -' + fmtFromSec(dBoardSec) + '<br><div class="boarding-time-label">Boarding: ' + (anchorMin == null ? '--:--' : fmtMin(anchorMin)) + '</div>' + gateLine + '</div>';
         bl.style.color = '#fff';
       });
       
