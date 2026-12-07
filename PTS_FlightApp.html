@@ -601,6 +601,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
       /* Blink countdown only (not ETA HKG) - hold visible, then disappear, repeat */
       .blink-countdown { display:inline-block; color:#FCA5A5; animation: blink-hold 3s steps(2, start) infinite; }
+      .triangle-reminder-blink { animation: blink-hold 3s steps(1, end) infinite; }
       .pasted-image-gallery { display:flex; flex-wrap:wrap; gap:8px; padding:8px 12px; background:#F9FAFB; border-left:1px solid #E5E7EB; border-right:1px solid #E5E7EB; }
       .pasted-image-gallery:empty { display:none; padding:0; border:none; }
       .dep-lir-search-match,
@@ -611,7 +612,7 @@ document.addEventListener('DOMContentLoaded', function() {
       .pasted-image-item img { max-width:140px; max-height:140px; border-radius:6px; border:1px solid #D1D5DB; display:block; cursor:zoom-in; }
       .pasted-image-item .pi-remove { position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:50%; background:#EF4444; color:#fff; border:none; font-size:12px; line-height:20px; text-align:center; cursor:pointer; padding:0; }
       @keyframes blink-hold { 0% { visibility: visible; } 50% { visibility: hidden; } }
-      @media (prefers-reduced-motion: reduce) { .blink-countdown { animation: none !important; visibility: visible !important; } }
+      @media (prefers-reduced-motion: reduce) { .blink-countdown, .triangle-reminder-blink { animation: none !important; visibility: visible !important; } }
 
       .lock-badge {
         display: inline-flex; align-items: center; gap: 4px;
@@ -1927,7 +1928,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         <div style="font-size:18px;font-weight:700;color:#991B1B;display:flex;align-items:center;justify-content:center;gap:6px;">
           <i data-lucide="alert-triangle" style="width:20px;height:20px;"></i> Reminder <i data-lucide="alert-triangle" style="width:20px;height:20px;"></i>
         </div>
-        <div class="notice-card notice-card-compact" style="margin-top:14px;color:#991B1B;font-weight:700;font-size:16px;">Triangle Handshake Due</div>
+        <div class="notice-card notice-card-compact triangle-reminder-blink" style="margin-top:14px;color:#991B1B;font-weight:700;font-size:16px;">Triangle Handshake Due</div>
         <div style="margin-top:18px;display:flex;justify-content:center;">
           <button id="triangle-handshake-ack" style="background:#EF4444;color:white;border:none;padding:10px 18px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;min-height:40px;">Acknowledge</button>
         </div>
