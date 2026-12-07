@@ -1942,7 +1942,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         </div>
         <div class="notice-card notice-card-compact" style="margin-top:14px;color:#991B1B;font-weight:700;font-size:16px;flex-direction:column;align-items:center;text-align:center;gap:0;">
           <span class="reminder-message-blink">Check Grooming Progress</span>
-          <span id="grooming-reminder-countdown" class="tabular-nums" aria-label="Time until cleaning completed">--:--</span>
+          <span id="grooming-reminder-countdown" class="tabular-nums" aria-label="Time relative to cleaning completed target">--:--</span>
         </div>
         <div style="margin-top:18px;display:flex;justify-content:center;">
           <button id="grooming-reminder-ack" type="button" style="background:#EF4444;color:white;border:none;padding:10px 18px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;min-height:40px;">Acknowledge</button>
@@ -3046,7 +3046,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       defects:'', remarks:'',
       _locked: false,
       _badgeVisible: false,
-      _flightCancelled: false, _noticesAcked: false, _notocReminderAcked: false, _triangleHandshakeReminderAcked: false, _groomingReminderAcked: false,
+      _flightCancelled: false, _noticesAcked: false, _notocReminderAcked: false, _triangleHandshakeReminderAcked: false, _groomingReminderNextAt: 0,
       _etdResetShift: 0, _etdResetOriginal: null
     };
 
@@ -3382,9 +3382,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var CLEANING_COMPLETED_IDX = 7;
 
     function dismissGroomingReminderModal() {
-      state._groomingReminderAcked = true;
+      var previousNextAt = state._groomingReminderNextAt;
+      state._groomingReminderNextAt = Date.now() + 60000;
       if (!persistCompleteFlight(true)) {
-        state._groomingReminderAcked = false;
+        state._groomingReminderNextAt = previousNextAt;
         return;
       }
       var m = document.getElementById('grooming-reminder-modal');
@@ -3445,6 +3446,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var hadTime = (type === 'arr') ? !!arrActual[idx] : !!depActual[idx];
       if (type === 'arr') arrActual[idx] = t;
       else depActual[idx] = t;
+      if (type === 'dep' && (idx === CLEANING_STARTED_IDX && !hadTime || idx === CLEANING_COMPLETED_IDX)) {
+        state._groomingReminderNextAt = 0;
+      }
       renderActivities();
       updateETDCountdown();
       maybePromptNotices(type, idx, hadTime);
@@ -3458,7 +3462,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (idx === COCKPIT_CREW_ONBOARD_IDX) state._notocReminderAcked = false;
         if (idx === LAST_PAX_ONBOARD_IDX) state._noticesAcked = false;
         if (idx === TRIANGLE_HANDSHAKE_IDX) state._triangleHandshakeReminderAcked = false;
-        if (idx === CLEANING_STARTED_IDX) state._groomingReminderAcked = false;
+        if (idx === CLEANING_STARTED_IDX) state._groomingReminderNextAt = 0;
       }
       renderActivities();
       updateETDCountdown();
@@ -7049,8 +7053,7 @@ function renderPaxLoadTable() {
     function checkGroomingReminder() {
       var modal = document.getElementById('grooming-reminder-modal');
       if (!modal) return;
-      if (state._flightCancelled || state._groomingReminderAcked ||
-          !depActual[CLEANING_STARTED_IDX] || depActual[CLEANING_COMPLETED_IDX]) {
+      if (state._flightCancelled || !depActual[CLEANING_STARTED_IDX] || depActual[CLEANING_COMPLETED_IDX]) {
         modal.style.display = 'none';
         return;
       }
@@ -7059,15 +7062,16 @@ function renderPaxLoadTable() {
       var countdown = document.getElementById('grooming-reminder-countdown');
       if (target === null || target === undefined) {
         if (countdown) countdown.textContent = '--:--';
+        modal.style.display = 'none';
         return;
       }
       var now = new Date();
       var date = parseFlightDateStr(state.date) || now;
       var midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
       var remaining = midnight.getTime() + target * 60000 - now.getTime();
-      var remainingSeconds = Math.max(0, Math.ceil(remaining / 1000));
-      if (countdown) countdown.textContent = pad(Math.floor(remainingSeconds / 60)) + ':' + pad(remainingSeconds % 60);
-      if (remaining > 0 && remaining <= 600000) modal.style.display = 'flex';
+      var seconds = remaining >= 0 ? Math.ceil(remaining / 1000) : Math.floor(-remaining / 1000);
+      if (countdown) countdown.textContent = (remaining < 0 ? '+' : '') + pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60);
+      modal.style.display = remaining <= 600000 && now.getTime() >= (Number(state._groomingReminderNextAt) || 0) ? 'flex' : 'none';
     }
 
     function checkTriangleHandshakeReminder() {
