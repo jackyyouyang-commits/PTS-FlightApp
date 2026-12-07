@@ -3136,7 +3136,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
     function parseHKGTime(v) {
       if (!v) return null;
-      var m = /^(\d{1,2}):(\d{2})$/.exec(String(v).trim());
+      var m = /^(\d{1,2}):(\d{2})(?:\s*\+\d+)?$/.exec(String(v).trim());
       if (!m) return null;
       return parseInt(m[1],10)*60 + parseInt(m[2],10);
     }
@@ -6841,13 +6841,13 @@ function renderPaxLoadTable() {
           var stdOrigDateMs = Date.UTC(y0, mo0, d0);
           var dayChange = Math.round((arrHkgDateMs - stdOrigDateMs) / 86400000);
           if (dayChange < 0) dayChange = 0;
-          adjustedEtaHKGStr = calculatedEtaHKGTimeStr + (dayChange > 0 ? ' +' + dayChange : '');
+          adjustedEtaHKGStr = calculatedEtaHKGTimeStr + ' +' + dayChange;
         } catch (e) { /* fall back to prior value */ }
       }
       if (calculatedEtaHKGTimeStr !== null) {
-        state.dep_eta_hkg = calculatedEtaHKGTimeStr;
+        state.dep_eta_hkg = adjustedEtaHKGStr;
         var etaHKGField = document.getElementById('f-dep_eta_hkg');
-        if (etaHKGField && etaHKGField.value !== calculatedEtaHKGTimeStr) etaHKGField.value = calculatedEtaHKGTimeStr;
+        if (etaHKGField && etaHKGField.value !== adjustedEtaHKGStr) etaHKGField.value = adjustedEtaHKGStr;
       }
 
       var staHKG = parseHKGTime(state.dep_sta_hkg);
