@@ -4714,7 +4714,7 @@ function renderPaxLoadTable() {
       var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
       var highlights = {}, baggageCodes = [];
       var separators = /[|│\t]/;
-      var unitPattern = /\b(?:(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+|5[12])\b/gi;
+      var unitPattern = /\b(?:(?:AKE|PMC|PLA|PAG)(?=[A-Z0-9]*\d)[A-Z0-9]+|5[12])\b/gi;
       lines.forEach(function(line, lineIndex) {
         var units = [], match;
         unitPattern.lastIndex = 0;
@@ -4744,7 +4744,7 @@ function renderPaxLoadTable() {
               detail = detailLine.slice(unit.start, end);
               detailStart = unit.start;
             }
-            if (/^\s*[-=]+\s*$/.test(detail) || /\b(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+\b/i.test(detail)) break;
+            if (/^\s*[-=]+\s*$/.test(detail) || /\b(?:AKE|PMC|PLA|PAG)(?=[A-Z0-9]*\d)[A-Z0-9]+\b/i.test(detail)) break;
             if (/^5[12]$/.test(unit.code) && /^\s*(?:\d{2}[A-Z]|5[12])(?:\s+[DOR])?\s*$/i.test(detail)) break;
             if (!separators.test(detailLine) && !detailLine.trim()) break;
             if (unit.hasPosition) {
@@ -4777,10 +4777,10 @@ function renderPaxLoadTable() {
           following = range.toString();
         }
       }
-      var match = following.match(/^[^\S\r\n]+((?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+)\b/i);
+      var match = following.match(/^[^\S\r\n]+((?:AKE|PMC|PLA|PAG)(?=[A-Z0-9]*\d)[A-Z0-9]+)\b/i);
       if (!match && root.nodeType === Node.ELEMENT_NODE && /^(TD|TH)$/.test(root.tagName)
           && !following.trim() && root.nextElementSibling) {
-        match = root.nextElementSibling.textContent.match(/^\s*((?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+)\b/i);
+        match = root.nextElementSibling.textContent.match(/^\s*((?:AKE|PMC|PLA|PAG)(?=[A-Z0-9]*\d)[A-Z0-9]+)\b/i);
       }
       return match ? match[1].toUpperCase() : '';
     }
@@ -4790,7 +4790,7 @@ function renderPaxLoadTable() {
       var candidates = lines.map(function(line) {
         var result = [];
         line.split('\t').forEach(function(cell, cellIndex) {
-          var pattern = /(?:\b(?:AKE|PMC|PLA)\d{4,6}[A-Z0-9]{2}(D)|(?:^|[ \u00a0|│])([DOR]))(?=[ \u00a0]*(?:[|│]|$))/gi;
+          var pattern = /(?:\b(?:AKE|PMC|PLA|PAG)\d{4,6}[A-Z0-9]{2}(D)|(?:^|[ \u00a0|│])([DOR]))(?=[ \u00a0]*(?:[|│]|$))/gi;
           var match;
           while ((match = pattern.exec(cell))) {
             result.push({ cell: cellIndex, column: match.index + match[0].length - 1, letter: (match[1] || match[2]).toUpperCase() });
@@ -4849,7 +4849,7 @@ function renderPaxLoadTable() {
           fullText += node.nodeValue;
           node = walker.nextNode();
         }
-        var pattern = /\b(?:OFFLOADING[^\S\r\n]+INSTRUCTION[^\S\r\n]*\/[^\S\r\n]*REPORT|EDNO[^\S\r\n]+\d+|(?:AKE|PMC|PLA)(?=[A-Z0-9]*\d)[A-Z0-9]+|\d{2}[A-Z]|5[12])\b/gi;
+        var pattern = /\b(?:OFFLOADING[^\S\r\n]+INSTRUCTION[^\S\r\n]*\/[^\S\r\n]*REPORT|EDNO[^\S\r\n]+\d+|(?:AKE|PMC|PLA|PAG)(?=[A-Z0-9]*\d)[A-Z0-9]+|\d{2}[A-Z]|5[12])\b/gi;
         var matches = [], match;
         while ((match = pattern.exec(fullText))) {
           var code = match[0].toUpperCase();
