@@ -1965,6 +1965,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       </div>
     </div>
 
+    <div id="door-closing-reminder-modal" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="door-closing-reminder-title">
+      <div class="modal-card" style="max-width:520px;padding:20px;text-align:center;">
+        <div id="door-closing-reminder-title" style="font-size:18px;font-weight:700;color:#991B1B;display:flex;align-items:center;justify-content:center;gap:6px;">
+          <i data-lucide="alert-triangle" style="width:20px;height:20px;"></i> Reminder <i data-lucide="alert-triangle" style="width:20px;height:20px;"></i>
+        </div>
+        <div class="notice-card notice-card-compact" style="margin-top:14px;color:#991B1B;font-weight:700;font-size:16px;flex-direction:column;align-items:center;text-align:center;gap:0;">
+          <span class="reminder-message-blink">Door Closing</span>
+          <span id="door-closing-reminder-countdown" class="tabular-nums" aria-label="Time relative to passenger door closing target">--:--</span>
+        </div>
+        <div style="margin-top:18px;display:flex;justify-content:center;">
+          <button id="door-closing-reminder-ack" type="button" style="background:#EF4444;color:white;border:none;padding:10px 18px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;min-height:40px;">Acknowledge</button>
+        </div>
+      </div>
+    </div>
+
     <!-- REINSTATE FLIGHT CONFIRM MODAL -->
     <div id="reinstate-flight-confirm-modal" class="modal-overlay" style="display:none;">
       <div class="modal-card" style="max-width:460px;padding:20px;text-align:center;">
@@ -3061,7 +3076,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       defects:'', remarks:'',
       _locked: false,
       _badgeVisible: false,
-      _flightCancelled: false, _noticesAcked: false, _notocReminderAcked: false, _triangleHandshakeReminderNextAt: 0, _groomingReminderNextAt: 0, _gateClosingReminderNextAt: 0,
+      _flightCancelled: false, _noticesAcked: false, _notocReminderAcked: false, _triangleHandshakeReminderNextAt: 0, _groomingReminderNextAt: 0, _gateClosingReminderNextAt: 0, _doorClosingReminderNextAt: 0,
       _etdResetShift: 0, _etdResetOriginal: null
     };
 
@@ -3392,6 +3407,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     // Logging these milestones prompts the corresponding operational reminder.
     var COCKPIT_CREW_ONBOARD_IDX = 3;
     var LAST_PAX_ONBOARD_IDX = 20;
+    var LAST_PAX_DOOR_CLOSED_IDX = 23;
     var TRIANGLE_HANDSHAKE_IDX = 8;
     var CLEANING_STARTED_IDX = 1;
     var CLEANING_COMPLETED_IDX = 7;
@@ -3415,6 +3431,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         return;
       }
       var m = document.getElementById('gate-closing-reminder-modal');
+      if (m) m.style.display = 'none';
+    }
+
+    function dismissDoorClosingReminderModal() {
+      var previousNextAt = state._doorClosingReminderNextAt;
+      state._doorClosingReminderNextAt = Date.now() + 60000;
+      if (!persistCompleteFlight(true)) {
+        state._doorClosingReminderNextAt = previousNextAt;
+        return;
+      }
+      var m = document.getElementById('door-closing-reminder-modal');
       if (m) m.style.display = 'none';
     }
 
@@ -3489,6 +3516,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           state._gateClosingReminderNextAt = 0;
         }
         if (idx === TRIANGLE_HANDSHAKE_IDX) state._triangleHandshakeReminderNextAt = 0;
+        if (idx === LAST_PAX_DOOR_CLOSED_IDX) state._doorClosingReminderNextAt = 0;
         if (idx === CLEANING_STARTED_IDX) state._groomingReminderNextAt = 0;
       }
       renderActivities();
@@ -7076,6 +7104,7 @@ function renderPaxLoadTable() {
       checkTriangleHandshakeReminder();
       checkGroomingReminder();
       checkGateClosingReminder(gctTargetMs);
+      checkDoorClosingReminder(depTargetsNow[LAST_PAX_DOOR_CLOSED_IDX]);
     }
 
     function formatReminderCountdown(remaining) {
@@ -7095,6 +7124,22 @@ function renderPaxLoadTable() {
       var countdown = document.getElementById('gate-closing-reminder-countdown');
       if (countdown) countdown.textContent = formatReminderCountdown(remaining);
       modal.style.display = remaining <= 300000 && now >= (Number(state._gateClosingReminderNextAt) || 0) ? 'flex' : 'none';
+    }
+
+    function checkDoorClosingReminder(target) {
+      var modal = document.getElementById('door-closing-reminder-modal');
+      if (!modal) return;
+      if (state._flightCancelled || depActual[LAST_PAX_DOOR_CLOSED_IDX] || target == null) {
+        modal.style.display = 'none';
+        return;
+      }
+      var now = new Date();
+      var date = parseFlightDateStr(state.date) || now;
+      var midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
+      var remaining = midnight.getTime() + target * 60000 - now.getTime();
+      var countdown = document.getElementById('door-closing-reminder-countdown');
+      if (countdown) countdown.textContent = formatReminderCountdown(remaining);
+      modal.style.display = remaining <= 300000 && now.getTime() >= (Number(state._doorClosingReminderNextAt) || 0) ? 'flex' : 'none';
     }
 
     function checkGroomingReminder() {
@@ -9342,6 +9387,7 @@ function renderPaxLoadTable() {
       safeOn('triangle-handshake-ack', dismissTriangleHandshakeReminderModal);
       safeOn('grooming-reminder-ack', dismissGroomingReminderModal);
       safeOn('gate-closing-reminder-ack', dismissGateClosingReminderModal);
+      safeOn('door-closing-reminder-ack', dismissDoorClosingReminderModal);
       syncCancelFlightButton();
       safeOn('save-success-ok', function() {
         var m = document.getElementById('save-success-modal');
