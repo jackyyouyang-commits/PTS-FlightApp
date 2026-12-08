@@ -6853,7 +6853,7 @@ function renderPaxLoadTable() {
       // ETA HKG: take the ATD (new ETD) as a real YVR moment, add BLK (flight time), convert
       // to HKG time for the arrival clock+date, then label the day change vs the ORIGINAL STD
       // date (0 / +1 / +2). Uses proper timezone conversion (America/Vancouver -> Asia/Hong_Kong).
-      var etaHKGStr = state.dep_eta_hkg ? state.dep_eta_hkg : '';
+      var etaHKGStr = state.dep_eta_hkg ? String(state.dep_eta_hkg).replace(/^(\d{1,2}:\d{2})[ \t]+(\+\d+)$/, '$1$2') : '';
       var adjustedEtaHKGStr = etaHKGStr;
       var calculatedEtaHKGTimeStr = null;
       var blkMin = parseTime(state.dep_blk);
@@ -6900,10 +6900,10 @@ function renderPaxLoadTable() {
           var stdOrigDateMs = Date.UTC(y0, mo0, d0);
           var dayChange = Math.round((arrHkgDateMs - stdOrigDateMs) / 86400000);
           if (dayChange < 0) dayChange = 0;
-          adjustedEtaHKGStr = calculatedEtaHKGTimeStr + ' +' + dayChange;
+          adjustedEtaHKGStr = calculatedEtaHKGTimeStr + '+' + dayChange;
         } catch (e) { /* fall back to prior value */ }
       }
-      if (calculatedEtaHKGTimeStr !== null) {
+      if (calculatedEtaHKGTimeStr !== null || etaHKGStr !== (state.dep_eta_hkg || '')) {
         state.dep_eta_hkg = adjustedEtaHKGStr;
         var etaHKGField = document.getElementById('f-dep_eta_hkg');
         if (etaHKGField && etaHKGField.value !== adjustedEtaHKGStr) etaHKGField.value = adjustedEtaHKGStr;
