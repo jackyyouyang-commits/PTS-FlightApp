@@ -1950,6 +1950,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       </div>
     </div>
 
+    <div id="gate-closing-reminder-modal" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="gate-closing-reminder-title">
+      <div class="modal-card" style="max-width:520px;padding:20px;text-align:center;">
+        <div id="gate-closing-reminder-title" style="font-size:18px;font-weight:700;color:#991B1B;display:flex;align-items:center;justify-content:center;gap:6px;">
+          <i data-lucide="alert-triangle" style="width:20px;height:20px;"></i> Reminder <i data-lucide="alert-triangle" style="width:20px;height:20px;"></i>
+        </div>
+        <div class="notice-card notice-card-compact" style="margin-top:14px;color:#991B1B;font-weight:700;font-size:16px;flex-direction:column;align-items:center;text-align:center;gap:0;">
+          <span class="reminder-message-blink">Gate Closing</span>
+          <span id="gate-closing-reminder-countdown" class="tabular-nums" aria-label="Time relative to gate closing target">--:--</span>
+        </div>
+        <div style="margin-top:18px;display:flex;justify-content:center;">
+          <button id="gate-closing-reminder-ack" type="button" style="background:#EF4444;color:white;border:none;padding:10px 18px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;min-height:40px;">Acknowledge</button>
+        </div>
+      </div>
+    </div>
+
     <!-- REINSTATE FLIGHT CONFIRM MODAL -->
     <div id="reinstate-flight-confirm-modal" class="modal-overlay" style="display:none;">
       <div class="modal-card" style="max-width:460px;padding:20px;text-align:center;">
@@ -3046,7 +3061,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       defects:'', remarks:'',
       _locked: false,
       _badgeVisible: false,
-      _flightCancelled: false, _noticesAcked: false, _notocReminderAcked: false, _triangleHandshakeReminderNextAt: 0, _groomingReminderNextAt: 0,
+      _flightCancelled: false, _noticesAcked: false, _notocReminderAcked: false, _triangleHandshakeReminderNextAt: 0, _groomingReminderNextAt: 0, _gateClosingReminderNextAt: 0,
       _etdResetShift: 0, _etdResetOriginal: null
     };
 
@@ -3392,6 +3407,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (m) m.style.display = 'none';
     }
 
+    function dismissGateClosingReminderModal() {
+      var previousNextAt = state._gateClosingReminderNextAt;
+      state._gateClosingReminderNextAt = Date.now() + 60000;
+      if (!persistCompleteFlight(true)) {
+        state._gateClosingReminderNextAt = previousNextAt;
+        return;
+      }
+      var m = document.getElementById('gate-closing-reminder-modal');
+      if (m) m.style.display = 'none';
+    }
+
     function dismissTriangleHandshakeReminderModal() {
       var previousNextAt = state._triangleHandshakeReminderNextAt;
       state._triangleHandshakeReminderNextAt = Date.now() + 60000;
@@ -3458,7 +3484,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       // Clearing a reminder milestone re-arms its prompt for the next log.
       if (type === 'dep' && typeof state !== 'undefined') {
         if (idx === COCKPIT_CREW_ONBOARD_IDX) state._notocReminderAcked = false;
-        if (idx === LAST_PAX_ONBOARD_IDX) state._noticesAcked = false;
+        if (idx === LAST_PAX_ONBOARD_IDX) {
+          state._noticesAcked = false;
+          state._gateClosingReminderNextAt = 0;
+        }
         if (idx === TRIANGLE_HANDSHAKE_IDX) state._triangleHandshakeReminderNextAt = 0;
         if (idx === CLEANING_STARTED_IDX) state._groomingReminderNextAt = 0;
       }
@@ -7046,6 +7075,26 @@ function renderPaxLoadTable() {
       // Triangle Handshake reminder - trigger 5 minutes before target time
       checkTriangleHandshakeReminder();
       checkGroomingReminder();
+      checkGateClosingReminder(gctTargetMs);
+    }
+
+    function formatReminderCountdown(remaining) {
+      var seconds = remaining >= 0 ? Math.ceil(remaining / 1000) : Math.floor(-remaining / 1000);
+      return (remaining < 0 ? '+' : '') + pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60);
+    }
+
+    function checkGateClosingReminder(targetMs) {
+      var modal = document.getElementById('gate-closing-reminder-modal');
+      if (!modal) return;
+      if (state._flightCancelled || depActual[LAST_PAX_ONBOARD_IDX] || targetMs == null) {
+        modal.style.display = 'none';
+        return;
+      }
+      var now = Date.now();
+      var remaining = targetMs - now;
+      var countdown = document.getElementById('gate-closing-reminder-countdown');
+      if (countdown) countdown.textContent = formatReminderCountdown(remaining);
+      modal.style.display = remaining <= 300000 && now >= (Number(state._gateClosingReminderNextAt) || 0) ? 'flex' : 'none';
     }
 
     function checkGroomingReminder() {
@@ -7067,8 +7116,7 @@ function renderPaxLoadTable() {
       var date = parseFlightDateStr(state.date) || now;
       var midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
       var remaining = midnight.getTime() + target * 60000 - now.getTime();
-      var seconds = remaining >= 0 ? Math.ceil(remaining / 1000) : Math.floor(-remaining / 1000);
-      if (countdown) countdown.textContent = (remaining < 0 ? '+' : '') + pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60);
+      if (countdown) countdown.textContent = formatReminderCountdown(remaining);
       modal.style.display = remaining <= 600000 && now.getTime() >= (Number(state._groomingReminderNextAt) || 0) ? 'flex' : 'none';
     }
 
@@ -9293,6 +9341,7 @@ function renderPaxLoadTable() {
       safeOn('notoc-reminder-ok', dismissNotocReminderModal);
       safeOn('triangle-handshake-ack', dismissTriangleHandshakeReminderModal);
       safeOn('grooming-reminder-ack', dismissGroomingReminderModal);
+      safeOn('gate-closing-reminder-ack', dismissGateClosingReminderModal);
       syncCancelFlightButton();
       safeOn('save-success-ok', function() {
         var m = document.getElementById('save-success-modal');
