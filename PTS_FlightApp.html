@@ -10457,6 +10457,7 @@ function renderPaxLoadTable() {
           var target = document.getElementById(link.getAttribute('href').slice(1));
           closeDropdown(false);
           if (!target) { showToast('This Flight Info section is unavailable.', 'red'); return; }
+          if (!document.getElementById('tab-pts').classList.contains('active')) switchToTab('pts');
           var scrollTop = main.scrollTop + target.getBoundingClientRect().top
             - main.getBoundingClientRect().top - 8;
           target.setAttribute('tabindex', '-1');
