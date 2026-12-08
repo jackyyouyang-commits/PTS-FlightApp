@@ -3046,7 +3046,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       defects:'', remarks:'',
       _locked: false,
       _badgeVisible: false,
-      _flightCancelled: false, _noticesAcked: false, _notocReminderAcked: false, _triangleHandshakeReminderAcked: false, _groomingReminderNextAt: 0,
+      _flightCancelled: false, _noticesAcked: false, _notocReminderAcked: false, _triangleHandshakeReminderNextAt: 0, _groomingReminderNextAt: 0,
       _etdResetShift: 0, _etdResetOriginal: null
     };
 
@@ -3377,7 +3377,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     // Logging these milestones prompts the corresponding operational reminder.
     var COCKPIT_CREW_ONBOARD_IDX = 3;
     var LAST_PAX_ONBOARD_IDX = 20;
-    var TRIANGLE_HANDSHAKE_IDX = 7;
+    var TRIANGLE_HANDSHAKE_IDX = 8;
     var CLEANING_STARTED_IDX = 1;
     var CLEANING_COMPLETED_IDX = 7;
 
@@ -3392,17 +3392,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (m) m.style.display = 'none';
     }
 
-    function showTriangleHandshakeReminderModal() {
-      var m = document.getElementById('triangle-handshake-reminder-modal');
-      if (m) m.style.display = 'flex';
-    }
     function dismissTriangleHandshakeReminderModal() {
+      var previousNextAt = state._triangleHandshakeReminderNextAt;
+      state._triangleHandshakeReminderNextAt = Date.now() + 60000;
+      if (!persistCompleteFlight(true)) {
+        state._triangleHandshakeReminderNextAt = previousNextAt;
+        return;
+      }
       var m = document.getElementById('triangle-handshake-reminder-modal');
       if (m) m.style.display = 'none';
-      if (typeof state !== 'undefined') {
-        state._triangleHandshakeReminderAcked = true;
-        persistFlightCancelState();
-      }
     }
     function showNotocReminderModal() {
       var m = document.getElementById('notoc-reminder-modal');
@@ -3461,7 +3459,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (type === 'dep' && typeof state !== 'undefined') {
         if (idx === COCKPIT_CREW_ONBOARD_IDX) state._notocReminderAcked = false;
         if (idx === LAST_PAX_ONBOARD_IDX) state._noticesAcked = false;
-        if (idx === TRIANGLE_HANDSHAKE_IDX) state._triangleHandshakeReminderAcked = false;
+        if (idx === TRIANGLE_HANDSHAKE_IDX) state._triangleHandshakeReminderNextAt = 0;
         if (idx === CLEANING_STARTED_IDX) state._groomingReminderNextAt = 0;
       }
       renderActivities();
@@ -7075,61 +7073,23 @@ function renderPaxLoadTable() {
     }
 
     function checkTriangleHandshakeReminder() {
-      if (typeof state === 'undefined' || state._flightCancelled) return;
-      
-      // Triangle Handshake is at index 7 in depActivities
-      var depShift = computeDepTurnaroundShift();
-      var depTargets = computeActivityTargets(depActivities, 'dep_std', depShift, depActual);
-      var triangleHandshakeTargetMin = depTargets[TRIANGLE_HANDSHAKE_IDX];
-      
-      if (triangleHandshakeTargetMin === null || triangleHandshakeTargetMin === undefined) return;
-      
-      // Parse flight date to anchor the target time
-      var fd = null;
-      if (state.date && String(state.date).trim()) {
-        function parseFlightDate(s) {
-          if (!s) return null;
-          var t = String(s).trim();
-          var m = /^(\d{1,2})\s*[-\/]?\s*([A-Za-z]{3,9})(?:[\s\-\/]+(\d{4}))?$/.exec(t);
-          if (m) {
-            var day = parseInt(m[1],10);
-            var monMap = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
-            var mon = monMap[m[2].substr(0,3).toLowerCase()] || 0;
-            var yr = m[3] ? parseInt(m[3],10) : (new Date()).getFullYear();
-            return new Date(yr, mon, day);
-          }
-          var p = Date.parse(t);
-          if (!isNaN(p)) return new Date(p);
-          var n = /^(\d{1,2})[-\/](\d{1,2})(?:[-\/](\d{4}))?$/.exec(t);
-          if (n) {
-            var dayN = parseInt(n[1],10);
-            var monN = parseInt(n[2],10) - 1;
-            var yrN = n[3] ? parseInt(n[3],10) : (new Date()).getFullYear();
-            return new Date(yrN, monN, dayN);
-          }
-          return null;
-        }
-        fd = parseFlightDate(state.date);
+      var modal = document.getElementById('triangle-handshake-reminder-modal');
+      if (!modal) return;
+      if (state._flightCancelled || depActual[TRIANGLE_HANDSHAKE_IDX]) {
+        modal.style.display = 'none';
+        return;
       }
-      
+      var targets = computeActivityTargets(depActivities, 'dep_std', computeDepTurnaroundShift(), depActual);
+      var target = targets[TRIANGLE_HANDSHAKE_IDX];
+      if (target === null || target === undefined) {
+        modal.style.display = 'none';
+        return;
+      }
       var now = new Date();
-      var triangleHandshakeTargetMs = null;
-      if (fd) {
-        var fdMid = new Date(fd.getFullYear(), fd.getMonth(), fd.getDate(), 0,0,0,0);
-        triangleHandshakeTargetMs = fdMid.getTime() + triangleHandshakeTargetMin*60*1000;
-      } else {
-        var todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0,0,0,0);
-        triangleHandshakeTargetMs = todayMid.getTime() + triangleHandshakeTargetMin*60*1000;
-      }
-      
-      var nowMs = now.getTime();
-      var diffMs = triangleHandshakeTargetMs - nowMs;
-      var diffSec = diffMs / 1000;
-      
-      // Trigger reminder when within 5 minutes (300 seconds) before target, but not already acknowledged
-      if (diffSec > 0 && diffSec <= 300 && !state._triangleHandshakeReminderAcked) {
-        showTriangleHandshakeReminderModal();
-      }
+      var date = parseFlightDateStr(state.date) || now;
+      var midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
+      var remaining = midnight.getTime() + target * 60000 - now.getTime();
+      modal.style.display = remaining <= 300000 && now.getTime() >= (Number(state._triangleHandshakeReminderNextAt) || 0) ? 'flex' : 'none';
     }
 
     function updateClock() {
