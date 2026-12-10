@@ -255,7 +255,7 @@ document.addEventListener('DOMContentLoaded', function() {
         min-height:38px; padding:0; border:0; border-radius:7px; background:transparent;
         color:#fff; display:flex; align-items:center; justify-content:center; gap:5px; cursor:pointer;
       }
-      #account-menu-trigger img { width:19px; height:20px; object-fit:contain; }
+      #account-menu-trigger .account-avatar { width:22px; height:22px; display:block; flex:0 0 auto; }
       #account-menu-trigger:focus-visible, #auth-signout:focus-visible { outline:2px solid #d97706; outline-offset:2px; }
       #account-menu-trigger:disabled { opacity:.55; cursor:wait; }
       #account-menu {
@@ -2140,7 +2140,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     <header data-id="8" id="app-header" class="bg-cx-teal text-white shadow-lg" style="padding-top: env(safe-area-inset-top, 0px);">
       <span data-app-version style="position:absolute;top:2px;right:10px;z-index:25;font-size:11px;font-weight:600;opacity:0.85;letter-spacing:0.02em;white-space:nowrap;"></span>
       <button id="account-menu-trigger" type="button" aria-label="Account menu" aria-haspopup="true" aria-expanded="false" aria-controls="account-menu">
-        <img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAaCAYAAABCfffNAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAACwSURBVEhLzZFRDgMhCAX3/pe2gbgG8QFPd9t0kkm6OMpHr9ba14XDRA9qFuHQyYLuqnDYPQG9Ey55yvTe9NGtYBphvDl+dDN8S/f2gpjh29sMbbbiwAxttuLACnqJYFtrxVjCYh9n720vOeG/ltwdsoL6422TGVEuseeMiN8vQZE/r/TovIoE30Qi9MyHYgRqxYjR2Nj6lOm96cN5yvLWMgCyoLsqHAYiULcIh+/arg+neNaaWL1vmAAAAABJRU5ErkJggg==">
+        <svg class="account-avatar" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" fill-rule="evenodd" d="M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22Zm0 4.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0 8c-3.1 0-5.7 1.6-6.5 4.1a8.8 8.8 0 0 0 13 0c-.8-2.5-3.4-4.1-6.5-4.1Z"></path>
+        </svg>
         <span aria-hidden="true" style="font-size:10px;">&#9662;</span>
       </button>
       <!-- DESKTOP: single row (md+) -->
