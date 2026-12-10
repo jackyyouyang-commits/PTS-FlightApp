@@ -1448,9 +1448,11 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-folders button { display:flex; width:100%; justify-content:space-between; gap:8px; padding:9px; border:0; border-radius:6px; background:transparent; color:#365b57; text-align:left; cursor:pointer; }
       .references-folders button[aria-current="true"] { background:#dcefe9; color:#005c5c; font-weight:700; }
       .references-folders button span:first-child { overflow-wrap:anywhere; }
-      .references-folder-item { width:100%; min-width:0; max-width:100%; }
+      .references-folder-item { display:flex; align-items:center; width:100%; min-width:0; max-width:100%; }
+      .references-folders .references-folder-select { flex:1 1 auto; width:auto; min-width:0; }
+      .references-folders .references-folder-options { flex:0 0 40px; width:40px; min-height:40px; justify-content:center; align-items:center; padding:8px; font-size:15px; }
+      .references-folder-options:focus-visible { outline:2px solid #d97706; outline-offset:2px; }
       .references-folder-action-trigger { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
-      .references-folder-hint { max-width:180px; margin:0 6px 8px; color:#526a68; font-size:11px; }
       .references-main { min-width:0; }
       .references-main .references-controls { margin-top:0; }
       .references-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; }
@@ -1492,10 +1494,8 @@ document.addEventListener('DOMContentLoaded', function() {
         .references-layout { grid-template-columns:1fr; }
         .references-folders { min-width:0; display:flex; flex-wrap:wrap; gap:4px; }
         .references-folders h3 { width:100%; }
-        .references-folder-hint { width:100%; }
         .references-folders button { width:auto; }
         .references-folder-item { width:auto; min-width:140px; }
-        .references-folders .references-folder-item > button { width:100%; }
         .references-reader-file { flex-wrap:wrap; }
         .references-reader-content { height:65vh; min-height:300px; }
         .references-table, .references-table tbody, .references-table tr, .references-table td { display:block; width:100%; box-sizing:border-box; }
@@ -2982,7 +2982,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <div class="references-layout">
               <nav class="references-folders" aria-label="Reference folders">
                 <h3>Folders</h3>
-                <p id="references-folder-hint" class="references-folder-hint">Press and hold or right-click a folder for options. Keyboard: Shift+F10.</p>
                 <div id="references-folders-list" style="display:contents"></div>
               </nav>
               <div class="references-main">
@@ -9660,7 +9659,6 @@ function renderPaxLoadTable() {
 
     function attachReferenceFolderActions(button, folder) {
       button.classList.add('references-folder-action-trigger');
-      button.setAttribute('aria-describedby', 'references-folder-hint');
       button.addEventListener('pointerdown', function(event) {
         if (event.button !== 0 || event.isPrimary === false) return;
         cancelReferenceFolderHold();
@@ -9706,6 +9704,7 @@ function renderPaxLoadTable() {
         item.className = 'references-folder-item';
         var button = document.createElement('button');
         button.type = 'button';
+        button.className = 'references-folder-select';
         button.setAttribute('aria-current', String(referenceSelectedFolder === folder.id));
         var label = document.createElement('span');
         label.textContent = folder.name;
@@ -9723,7 +9722,18 @@ function renderPaxLoadTable() {
           renderReferences();
         });
         item.appendChild(button);
-        if (folder.id !== 'all') attachReferenceFolderActions(button, folder);
+        if (folder.id !== 'all') {
+          attachReferenceFolderActions(button, folder);
+          var options = document.createElement('button');
+          options.type = 'button';
+          options.className = 'references-folder-options';
+          options.textContent = '\u270f\ufe0f';
+          options.setAttribute('aria-label', 'Options for ' + folder.name + ' folder');
+          options.setAttribute('aria-haspopup', 'dialog');
+          options.title = 'Folder options';
+          options.addEventListener('click', function() { openReferenceFolderActions(folder, options); });
+          item.appendChild(options);
+        }
         list.appendChild(item);
       });
     }
