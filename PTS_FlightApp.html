@@ -1401,6 +1401,42 @@ document.addEventListener('DOMContentLoaded', function() {
           margin:0!important;
         }
       }
+      .references-card { background:#fff; border:1px solid #d5e6e3; border-radius:12px; padding:20px; box-shadow:0 2px 12px rgba(0,0,0,.06); }
+      .references-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+      .references-heading h2 { margin:0; color:#005c5c; font-size:22px; }
+      .references-heading p { margin:5px 0 0; color:#526a68; font-size:13px; }
+      .references-button { border:1px solid #00645e; border-radius:7px; background:#00645e; color:white; padding:8px 13px; font-size:13px; font-weight:700; cursor:pointer; }
+      .references-button.secondary { background:white; color:#00645e; }
+      .references-button:disabled { opacity:.55; cursor:wait; }
+      .references-controls { display:flex; gap:10px; margin:18px 0 12px; flex-wrap:wrap; }
+      .references-controls input, .references-controls select, .references-upload input { min-width:0; border:1px solid #b9cdca; border-radius:7px; padding:8px 10px; background:#fff; font-size:14px; }
+      .references-controls input { flex:1 1 220px; }
+      .references-controls select { flex:0 1 200px; }
+      .references-upload { margin:14px 0; padding:12px; border:1px solid #cfe4df; border-radius:8px; background:#f4faf8; }
+      .references-upload[hidden] { display:none !important; }
+      .references-upload label { display:block; font-size:13px; font-weight:700; margin:8px 0 5px; }
+      .references-upload input { width:100%; max-width:320px; box-sizing:border-box; }
+      .references-upload-actions { display:flex; gap:8px; margin-top:10px; }
+      .references-file-name { overflow-wrap:anywhere; font-size:13px; }
+      .references-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; }
+      .references-table th { background:#e9f4f1; color:#365b57; text-align:left; font-size:12px; padding:9px 10px; }
+      .references-table td { border-bottom:1px solid #e3eeeb; padding:8px 10px; vertical-align:middle; overflow-wrap:anywhere; }
+      .references-table th:nth-child(1) { width:38%; }
+      .references-table th:nth-child(2) { width:22%; }
+      .references-table th:nth-child(3) { width:18%; }
+      .references-table th:nth-child(4) { width:22%; }
+      .references-actions { display:flex; gap:6px; flex-wrap:wrap; }
+      .references-actions button { padding:5px 8px; font-size:12px; }
+      .references-status { margin:12px 0 0; color:#526a68; font-size:13px; }
+      .references-status.error { color:#b42318; }
+      @media (max-width:600px) {
+        .references-card { padding:12px; }
+        .references-table, .references-table tbody, .references-table tr, .references-table td { display:block; width:100%; box-sizing:border-box; }
+        .references-table thead { display:none; }
+        .references-table tr { padding:9px 0; border-bottom:1px solid #e3eeeb; }
+        .references-table td { border:0; padding:3px 4px; }
+        .references-table td:first-child { font-weight:700; }
+      }
       </style>
     <script>
     window.APP_VERSION = 'v2.00';
@@ -2266,6 +2302,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <i data-lucide="ground-service" class="w-5 h-5"></i>
           <span class="text-[11px] font-semibold">Ramp Roster</span>
         </button>
+        <button class="bottom-tab" data-tab="references">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+          <span class="text-[11px] font-semibold">References</span>
+        </button>
       </div>
     </nav>
 
@@ -2832,6 +2872,39 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         </div>
       </div>
 
+      <!-- ========== TAB: REFERENCES ========== -->
+      <div id="tab-references" class="tab-content">
+        <div class="references-card">
+          <div class="references-heading">
+            <div><h2>References</h2><p>Your private library of policies, procedures and reference documents.</p></div>
+            <div class="references-upload-actions">
+              <button type="button" class="references-button secondary" id="references-refresh">Refresh library</button>
+              <button type="button" class="references-button" id="references-choose">Upload document</button>
+            </div>
+          </div>
+          <input type="file" id="references-file" hidden>
+          <form id="references-upload-form" class="references-upload" hidden>
+            <div class="references-file-name" id="references-selected-file"></div>
+            <label for="references-upload-category">Category</label>
+            <input id="references-upload-category" list="references-category-options" maxlength="100" placeholder="e.g. Policies">
+            <datalist id="references-category-options"></datalist>
+            <div class="references-upload-actions">
+              <button type="submit" class="references-button" id="references-upload-submit">Upload</button>
+              <button type="button" class="references-button secondary" id="references-upload-cancel">Cancel</button>
+            </div>
+          </form>
+          <div class="references-controls">
+            <input type="search" id="references-search" aria-label="Search reference documents" placeholder="Search documents">
+            <select id="references-filter" aria-label="Filter by category"><option value="">All categories</option></select>
+          </div>
+          <table class="references-table">
+            <thead><tr><th>Document Name</th><th>File Type &amp; Size</th><th>Category</th><th>Actions</th></tr></thead>
+            <tbody id="references-list"></tbody>
+          </table>
+          <p id="references-status" class="references-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
     <!-- footer removed -->
 
     </div><!-- end #app-shell -->
@@ -2860,6 +2933,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       syncEtdResetButton();
       document.querySelectorAll('input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]), textarea').forEach(function(el) {
+        if (el.closest('#tab-references')) return;
         el.value = '';
         el.classList.remove('field-locked');
         el.classList.remove('field-imported');
@@ -9314,10 +9388,277 @@ function renderPaxLoadTable() {
       if (mc) mc.scrollTo({top:0,behavior:'smooth'});
     }
 
+    // References are separate Storage objects, never part of a flight snapshot.
+    var REFERENCES_BUCKET = 'pts-references';
+    var referenceDocuments = [];
+    var referenceLoadSequence = 0;
+    var referenceUploading = false;
+    var referenceLoaded = false;
+    var referenceInvalidCount = 0;
+    var referenceNotice = '';
+    var referenceAuthGeneration = 0;
+
+    function referenceStatus(message, isError) {
+      var el = document.getElementById('references-status');
+      el.textContent = message;
+      el.classList.toggle('error', !!isError);
+    }
+
+    function referenceMetadataEncode(value) {
+      var bytes = new TextEncoder().encode(JSON.stringify(value));
+      var binary = '';
+      bytes.forEach(function(byte) { binary += String.fromCharCode(byte); });
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function referenceMetadataDecode(name) {
+      var encoded = name.slice(name.indexOf('.') + 1).replace(/-/g, '+').replace(/_/g, '/');
+      var binary = atob(encoded);
+      var bytes = Uint8Array.from(binary, function(c) { return c.charCodeAt(0); });
+      var value = JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(bytes));
+      if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== 'string' || !value[0] || typeof value[1] !== 'string' || !value[1]) throw new Error('Invalid document metadata');
+      return value;
+    }
+
+    function referenceSize(size) {
+      if (!Number.isFinite(size) || size < 0) return 'Size unavailable';
+      if (size < 1024) return size + ' B';
+      if (size < 1048576) return (size / 1024).toFixed(1) + ' KB';
+      return (size / 1048576).toFixed(1) + ' MB';
+    }
+
+    function referenceType(name) {
+      var extension = name.match(/\.([a-z0-9]{1,10})$/i);
+      return extension ? extension[1].toUpperCase() : 'FILE';
+    }
+
+    function renderReferences() {
+      if (!referenceLoaded) return;
+      var search = document.getElementById('references-search').value.trim().toLocaleLowerCase();
+      var filter = document.getElementById('references-filter');
+      var category = filter.value;
+      var categories = Array.from(new Set(referenceDocuments.map(function(doc) { return doc.category; }))).sort(function(a,b) { return a.localeCompare(b); });
+      filter.replaceChildren(new Option('All categories', ''));
+      var suggestions = document.getElementById('references-category-options');
+      suggestions.replaceChildren();
+      categories.forEach(function(value) {
+        filter.add(new Option(value, value));
+        suggestions.appendChild(new Option(value, value));
+      });
+      if (categories.indexOf(category) !== -1) filter.value = category;
+      else category = '';
+      var matches = referenceDocuments.filter(function(doc) {
+        return (!category || doc.category === category) && (!search || (doc.name + ' ' + doc.category).toLocaleLowerCase().indexOf(search) !== -1);
+      });
+      var list = document.getElementById('references-list');
+      list.replaceChildren();
+      matches.forEach(function(doc) {
+        var row = document.createElement('tr');
+        [doc.name, referenceType(doc.name) + ' · ' + referenceSize(doc.size), doc.category].forEach(function(text) {
+          var cell = document.createElement('td');
+          cell.textContent = text;
+          row.appendChild(cell);
+        });
+        var actionCell = document.createElement('td');
+        var actions = document.createElement('div');
+        actions.className = 'references-actions';
+        ['Open', 'Download'].forEach(function(label) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'references-button secondary';
+          button.textContent = label;
+          button.setAttribute('aria-label', label + ' ' + doc.name);
+          button.addEventListener('click', function() { accessReference(doc, label === 'Open'); });
+          actions.appendChild(button);
+        });
+        actionCell.appendChild(actions);
+        row.appendChild(actionCell);
+        list.appendChild(row);
+      });
+      if (referenceNotice) referenceStatus(referenceNotice, true);
+      else if (referenceInvalidCount) referenceStatus(referenceInvalidCount + ' stored file(s) could not be displayed because their metadata is invalid.', true);
+      else referenceStatus(referenceDocuments.length ? (matches.length ? matches.length + ' document' + (matches.length === 1 ? '' : 's') : 'No documents match your search.') : 'No documents yet. Upload your first reference.', false);
+    }
+
+    async function loadReferences() {
+      var sequence = ++referenceLoadSequence;
+      var userId = cloudUser && cloudUser.id;
+      referenceDocuments = [];
+      referenceLoaded = false;
+      referenceInvalidCount = 0;
+      referenceNotice = '';
+      document.getElementById('references-list').replaceChildren();
+      if (!supabaseClient || !userId) {
+        referenceStatus('Sign in to access your reference library.', true);
+        return;
+      }
+      referenceStatus('Loading documents…', false);
+      try {
+        var files = [];
+        var offset = 0;
+        var page;
+        do {
+          var result = await supabaseClient.storage.from(REFERENCES_BUCKET).list(userId, { limit:100, offset:offset, sortBy:{column:'name', order:'asc'} });
+          if (result.error) throw result.error;
+          page = result.data;
+          if (!Array.isArray(page)) throw new Error('Invalid response from storage');
+          files = files.concat(page);
+          offset += page.length;
+        } while (page.length === 100);
+        if (sequence !== referenceLoadSequence || !cloudUser || cloudUser.id !== userId) return;
+        var invalid = 0;
+        files.forEach(function(file) {
+          if (!file.id) return;
+          try {
+            if (!/^[0-9a-f-]{36}\.[A-Za-z0-9_-]+$/i.test(file.name)) throw new Error('Unrecognized file name');
+            var metadata = referenceMetadataDecode(file.name);
+            var size = file.metadata && file.metadata.size != null ? Number(file.metadata.size) : NaN;
+            referenceDocuments.push({ name:metadata[0], category:metadata[1], size:size, path:userId + '/' + file.name, userId:userId });
+          } catch (error) { invalid++; }
+        });
+        referenceDocuments.sort(function(a,b) { return a.name.localeCompare(b.name); });
+        referenceInvalidCount = invalid;
+        referenceLoaded = true;
+        renderReferences();
+      } catch (error) {
+        if (sequence !== referenceLoadSequence || !cloudUser || cloudUser.id !== userId) return;
+        console.error('Could not load references', error);
+        referenceStatus('Could not load references: ' + (error.message || 'Storage is unavailable') + '. Check the connection and library setup.', true);
+      }
+    }
+
+    async function uploadReference(event) {
+      event.preventDefault();
+      if (referenceUploading) return;
+      var userId = cloudUser && cloudUser.id;
+      var authGeneration = referenceAuthGeneration;
+      var fileInput = document.getElementById('references-file');
+      var file = fileInput.files[0];
+      var category = document.getElementById('references-upload-category').value.trim() || 'Uncategorized';
+      if (!supabaseClient || !userId || !file) {
+        showToast('Sign in and select a document before uploading.', 'red');
+        return;
+      }
+      var path;
+      try {
+        path = userId + '/' + crypto.randomUUID() + '.' + referenceMetadataEncode([file.name, category]);
+        if (path.length > 1024) throw new Error('The document name or category is too long. Shorten it and try again.');
+      } catch (error) {
+        showToast(error.message || 'Could not prepare the document.', 'red');
+        return;
+      }
+      referenceUploading = true;
+      referenceNotice = '';
+      document.getElementById('references-upload-submit').disabled = true;
+      document.getElementById('references-upload-cancel').disabled = true;
+      document.getElementById('references-choose').disabled = true;
+      referenceStatus('Uploading ' + file.name + '…', false);
+      try {
+        var result = await supabaseClient.storage.from(REFERENCES_BUCKET).upload(path, file, { contentType:'application/octet-stream', upsert:false });
+        if (result.error) throw result.error;
+        fileInput.value = '';
+        document.getElementById('references-upload-form').hidden = true;
+        document.getElementById('references-upload-category').value = '';
+        if (cloudUser && cloudUser.id === userId && authGeneration === referenceAuthGeneration) {
+          showToast('Reference uploaded.', 'green');
+          await loadReferences();
+        }
+      } catch (error) {
+        console.error('Could not upload reference', error);
+        if (authGeneration === referenceAuthGeneration) {
+          referenceNotice = 'Upload could not be confirmed: ' + (error.message || 'Storage is unavailable') + '. Refresh the library before retrying.';
+          referenceStatus(referenceNotice, true);
+          showToast('Reference upload could not be confirmed.', 'red');
+        }
+      } finally {
+        referenceUploading = false;
+        document.getElementById('references-upload-submit').disabled = false;
+        document.getElementById('references-upload-cancel').disabled = false;
+        document.getElementById('references-choose').disabled = false;
+      }
+    }
+
+    async function accessReference(doc, open) {
+      if (!supabaseClient || !cloudUser || cloudUser.id !== doc.userId) {
+        showToast('Sign in to access this document.', 'red');
+        return;
+      }
+      var types = { PDF:'application/pdf', PNG:'image/png', JPG:'image/jpeg', JPEG:'image/jpeg', TXT:'text/plain' };
+      var authGeneration = referenceAuthGeneration;
+      var previewType = open && types[referenceType(doc.name)];
+      var preview = previewType ? window.open('', '_blank') : null;
+      if (previewType && !preview) {
+        showToast('Allow pop-ups to open this document.', 'red');
+        return;
+      }
+      if (preview) {
+        preview.opener = null;
+        preview.document.body.textContent = 'Loading document…';
+      }
+      try {
+        var result = await supabaseClient.storage.from(REFERENCES_BUCKET).download(doc.path);
+        if (result.error) throw result.error;
+        if (!result.data) throw new Error('No document was returned');
+        if (!cloudUser || cloudUser.id !== doc.userId || authGeneration !== referenceAuthGeneration) throw new Error('Your account changed while loading the document');
+        var blob = result.data.slice(0, result.data.size, previewType || 'application/octet-stream');
+        var url = URL.createObjectURL(blob);
+        if (preview) preview.location.replace(url);
+        else {
+          var link = document.createElement('a');
+          link.href = url;
+          link.download = doc.name;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          if (open) showToast('Downloaded. Open the file with a compatible app.', 'green');
+        }
+        setTimeout(function() { URL.revokeObjectURL(url); }, 300000);
+      } catch (error) {
+        if (preview) preview.close();
+        console.error('Could not access reference', error);
+        showToast('Could not access document: ' + (error.message || 'Storage is unavailable'), 'red');
+      }
+    }
+
+    function initReferences() {
+      var input = document.getElementById('references-file');
+      var form = document.getElementById('references-upload-form');
+      safeOn('references-refresh', loadReferences);
+      safeOn('references-choose', function() { input.click(); });
+      input.addEventListener('change', function() {
+        if (!input.files.length) return;
+        document.getElementById('references-selected-file').textContent = input.files[0].name;
+        form.hidden = false;
+        document.getElementById('references-upload-category').focus();
+      });
+      safeOn('references-upload-cancel', function() { input.value = ''; form.hidden = true; });
+      form.addEventListener('submit', uploadReference);
+      document.getElementById('references-search').addEventListener('input', renderReferences);
+      document.getElementById('references-filter').addEventListener('change', renderReferences);
+    }
+
+    function clearReferencesOnSignOut() {
+      referenceLoadSequence++;
+      referenceAuthGeneration++;
+      referenceDocuments = [];
+      referenceLoaded = false;
+      referenceInvalidCount = 0;
+      referenceNotice = '';
+      document.getElementById('references-list').replaceChildren();
+      document.getElementById('references-file').value = '';
+      document.getElementById('references-search').value = '';
+      document.getElementById('references-upload-category').value = '';
+      document.getElementById('references-upload-form').hidden = true;
+      document.getElementById('references-filter').replaceChildren(new Option('All categories', ''));
+      document.getElementById('references-category-options').replaceChildren();
+      referenceStatus('Sign in to access your reference library.', false);
+    }
+
     // ===========================
     // DOMContentLoaded
     // ===========================
     function initEventHandlers() {
+      initReferences();
 
       // Header buttons (desktop)
       safeOn('btn-import-q7r8', openImportModal);
@@ -10143,6 +10484,7 @@ function renderPaxLoadTable() {
       supabaseClient.auth.onAuthStateChange(function(event, session) {
         if (event === 'SIGNED_OUT' && cloudAppInitialized) {
           cloudReady = false;
+          clearReferencesOnSignOut();
           showAuthGate('You have been signed out. Sign in again to continue.', false);
         }
       });
@@ -10512,6 +10854,7 @@ function renderPaxLoadTable() {
         b.style.color=on?'#005c5c':'';b.style.borderTop=on?'3px solid #005c5c':'';b.style.fontWeight=on?'700':'';b.style.background=on?'rgba(0,92,92,0.07)':'';
       });
       if(tabId==='summary'){try{refreshSummarySpans();}catch(e){}}
+      if(tabId==='references') loadReferences();
       requestAnimationFrame(fitAllOperationalPastePreviews);
       setTimeout(fitAllOperationalPastePreviews, 100);
       setTimeout(fitAllOperationalPastePreviews, 300);

@@ -1,0 +1,33 @@
+-- Run in the Supabase SQL Editor as a project administrator.
+begin;
+
+insert into storage.buckets (id, name, public)
+values ('pts-references', 'pts-references', false)
+on conflict (id) do nothing;
+
+do $$
+begin
+  if not exists (
+    select 1 from storage.buckets where id = 'pts-references' and public = false
+  ) then
+    raise exception 'The pts-references bucket must be private. Review the existing bucket before continuing.';
+  end if;
+end $$;
+
+drop policy if exists "PTS references read own files" on storage.objects;
+create policy "PTS references read own files"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'pts-references'
+  and (storage.foldername(name))[1] = (select auth.uid()::text)
+);
+
+drop policy if exists "PTS references upload own files" on storage.objects;
+create policy "PTS references upload own files"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'pts-references'
+  and (storage.foldername(name))[1] = (select auth.uid()::text)
+);
+
+commit;
