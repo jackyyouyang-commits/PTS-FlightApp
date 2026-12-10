@@ -248,6 +248,27 @@ document.addEventListener('DOMContentLoaded', function() {
         z-index: 20;
       }
       #hdr-desktop [data-id="11"] { height:31px !important; }
+      #hdr-desktop [data-id="14"] { margin-right:64px !important; }
+      #hdr-mobile [data-id="42"] { margin-right:64px !important; }
+      #account-menu-trigger {
+        position:absolute; top:16px; right:10px; z-index:26; width:52px; height:38px;
+        min-height:38px; padding:0; border:0; border-radius:7px; background:transparent;
+        color:#fff; display:flex; align-items:center; justify-content:center; gap:5px; cursor:pointer;
+      }
+      #account-menu-trigger img { width:19px; height:20px; object-fit:contain; }
+      #account-menu-trigger:focus-visible, #auth-signout:focus-visible { outline:2px solid #d97706; outline-offset:2px; }
+      #account-menu-trigger:disabled { opacity:.55; cursor:wait; }
+      #account-menu {
+        position:fixed; z-index:120; width:110px; padding:3px; border:1px solid #d5e0df;
+        border-radius:7px; background:#fff; box-shadow:0 6px 18px rgba(0,0,0,.2);
+      }
+      #account-menu[hidden] { display:none !important; }
+      #auth-signout {
+        display:flex; align-items:center; gap:7px; width:100%; min-height:32px; padding:5px 6px;
+        border:0; border-radius:5px; background:#fff; color:#374151; font-size:11px;
+        font-weight:700; text-align:left; cursor:pointer; white-space:nowrap;
+      }
+      #auth-signout:hover, #auth-signout:focus-visible { background:#f0f7f5; }
 
       /* Content area - fills remaining height, scrolls vertically */
       #main-content-w3x4 {
@@ -2118,6 +2139,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     <!-- HEADER -->
     <header data-id="8" id="app-header" class="bg-cx-teal text-white shadow-lg" style="padding-top: env(safe-area-inset-top, 0px);">
       <span data-app-version style="position:absolute;top:2px;right:10px;z-index:25;font-size:11px;font-weight:600;opacity:0.85;letter-spacing:0.02em;white-space:nowrap;"></span>
+      <button id="account-menu-trigger" type="button" aria-label="Account menu" aria-haspopup="true" aria-expanded="false" aria-controls="account-menu">
+        <img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAaCAYAAABCfffNAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAACwSURBVEhLzZFRDgMhCAX3/pe2gbgG8QFPd9t0kkm6OMpHr9ba14XDRA9qFuHQyYLuqnDYPQG9Ey55yvTe9NGtYBphvDl+dDN8S/f2gpjh29sMbbbiwAxttuLACnqJYFtrxVjCYh9n720vOeG/ltwdsoL6422TGVEuseeMiN8vQZE/r/TovIoE30Qi9MyHYgRqxYjR2Nj6lOm96cN5yvLWMgCyoLsqHAYiULcIh+/arg+neNaaWL1vmAAAAABJRU5ErkJggg==">
+        <span aria-hidden="true" style="font-size:10px;">&#9662;</span>
+      </button>
       <!-- DESKTOP: single row (md+) -->
       <div data-id="9" id="hdr-desktop" style="display:none;align-items:center;justify-content:space-between;padding:8px 16px;min-height:52px;gap:12px;flex-wrap:wrap;">
         <div data-id="10" class="flex items-start gap-2 flex-shrink-0">
@@ -2172,6 +2197,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         </div>
       </div>
     </header>
+    <div id="account-menu" role="menu" hidden>
+      <button id="auth-signout" type="button" role="menuitem" aria-label="Sign out of the PTS Flight App">
+        <i data-lucide="log-out" style="width:13px;height:13px;"></i>Sign Out
+      </button>
+    </div>
     <!-- IMPORT MODAL -->
     <div data-id="70" id="import-modal-k1l2" class="modal-overlay" style="display:none;">
       <div data-id="71" class="modal-card">
@@ -2384,7 +2414,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <button id="btn-etd-reset-nav" type="button" class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-white text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="background:#1a6e4e;min-height:32px;white-space:nowrap;border:none;cursor:pointer;"><i data-lucide="timer" class="w-3.5 h-3.5"></i><span id="etd-reset-nav-label">ETD Reset</span></button>
           <div class="nav-divider"></div>
           <button id="auth-refresh-cloud" type="button" aria-label="Refresh shared flight from cloud" title="Refresh shared flight from cloud" style="flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:0;padding:6px 10px;border-radius:6px;background:#374151;color:#fff;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;min-height:32px;"><i data-lucide="refresh-cw" style="width:14px;height:14px;"></i><span>Refresh</span><span id="cloud-sync-status" class="cloud-sync-status">Connecting</span></button>
-          <button id="auth-signout" type="button" aria-label="Sign out of the PTS Flight App" style="flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:0;padding:6px 10px;border-radius:6px;background:#374151;color:#fff;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;min-height:32px;"><i data-lucide="log-out" style="width:14px;height:14px;"></i>Sign Out</button>
         </div>
 
     <!-- MAIN CONTENT -->
@@ -10434,6 +10463,8 @@ function renderPaxLoadTable() {
       var cancelSignIn = document.getElementById('supabase-auth-cancel');
       var retry = document.getElementById('supabase-auth-retry');
       var signout = document.getElementById('auth-signout');
+      var accountTrigger = document.getElementById('account-menu-trigger');
+      var accountMenu = document.getElementById('account-menu');
       var refresh = document.getElementById('auth-refresh-cloud');
       var signoutModal = document.getElementById('signout-confirm-modal');
       var signoutYes = document.getElementById('signout-confirm-yes');
@@ -10443,6 +10474,48 @@ function renderPaxLoadTable() {
         return;
       }
       supabaseClient = window.supabase.createClient(PTS_SUPABASE_URL, PTS_SUPABASE_PUBLISHABLE_KEY);
+      function closeAccountMenu(restoreFocus) {
+        accountMenu.hidden = true;
+        accountTrigger.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) accountTrigger.focus();
+      }
+      function openAccountMenu(focusItem) {
+        var rect = accountTrigger.getBoundingClientRect();
+        accountMenu.hidden = false;
+        var left = Math.max(4, Math.min(window.innerWidth - accountMenu.offsetWidth - 4, rect.right - accountMenu.offsetWidth));
+        accountMenu.style.left = left + 'px';
+        accountMenu.style.top = (rect.bottom + 4) + 'px';
+        accountTrigger.setAttribute('aria-expanded', 'true');
+        if (focusItem) signout.focus();
+      }
+      function setSignoutBusy(busy) {
+        signout.disabled = busy;
+        accountTrigger.disabled = busy;
+      }
+      accountTrigger.addEventListener('click', function() {
+        if (accountMenu.hidden) openAccountMenu(false);
+        else closeAccountMenu(false);
+      });
+      accountTrigger.addEventListener('keydown', function(event) {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          openAccountMenu(true);
+        }
+      });
+      document.addEventListener('pointerdown', function(event) {
+        if (!accountMenu.hidden && !accountMenu.contains(event.target) && !accountTrigger.contains(event.target)) closeAccountMenu(false);
+      });
+      document.addEventListener('focusin', function(event) {
+        if (!accountMenu.hidden && !accountMenu.contains(event.target) && !accountTrigger.contains(event.target)) closeAccountMenu(false);
+      });
+      document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape' && !accountMenu.hidden) {
+          event.preventDefault();
+          closeAccountMenu(true);
+        }
+      });
+      window.addEventListener('resize', function() { if (!accountMenu.hidden) closeAccountMenu(false); });
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', function() { if (!accountMenu.hidden) closeAccountMenu(false); });
       if (openSignIn && signInDialog) openSignIn.addEventListener('click', function() {
         signInDialog.hidden = false;
         document.getElementById('supabase-auth-email').focus();
@@ -10506,34 +10579,38 @@ function renderPaxLoadTable() {
         await startAuthenticatedApp(result.data.user);
       });
       if (signout) signout.addEventListener('click', function() {
+        closeAccountMenu(false);
         if (signoutModal) signoutModal.style.display = 'flex';
         if (signoutNo) signoutNo.focus();
       });
       if (signoutNo) signoutNo.addEventListener('click', function() {
         if (signoutModal) signoutModal.style.display = 'none';
-        if (signout) signout.focus();
+        accountTrigger.focus();
       });
       if (signoutYes) signoutYes.addEventListener('click', async function() {
         if (signoutModal) signoutModal.style.display = 'none';
-        signout.disabled = true;
+        setSignoutBusy(true);
         if (cloudAppInitialized) persistCompleteFlight(false);
         await flushCloudSave();
         if (cloudPendingPayload) {
-          signout.disabled = false;
+          setSignoutBusy(false);
           showToast('Sign out cancelled because the latest flight changes could not be synced.', 'red');
+          accountTrigger.focus();
           return;
         }
         var result;
         try {
           result = await supabaseClient.auth.signOut();
         } catch (error) {
-          signout.disabled = false;
+          setSignoutBusy(false);
           showToast('Sign out failed: ' + error.message, 'red');
+          accountTrigger.focus();
           return;
         }
         if (result.error) {
-          signout.disabled = false;
+          setSignoutBusy(false);
           showToast('Sign out failed: ' + result.error.message, 'red');
+          accountTrigger.focus();
           return;
         }
         window.location.reload();
@@ -10585,6 +10662,7 @@ function renderPaxLoadTable() {
       supabaseClient.auth.onAuthStateChange(function(event, session) {
         if (event === 'SIGNED_OUT' && cloudAppInitialized) {
           cloudReady = false;
+          closeAccountMenu(false);
           clearReferencesOnSignOut();
           showAuthGate('You have been signed out. Sign in again to continue.', false);
         }

@@ -1,6 +1,8 @@
 # PTS-FlightApp
 Flight Details and Precision Timing Schedule (PTS) - Interactive web application for flight operations management
 
+Use the account icon in the top-right banner to open the **Sign Out** menu. Signing out still asks for confirmation and syncs pending flight changes first.
+
 ## References library setup
 
 The **References** tab stores documents separately from flight data. Each signed-in account has its own library across devices; clearing, importing, or transferring a flight does not change it. Upload a document, enter a category (or leave it blank for **Uncategorized**), and use search or the category filter to find it. Use **Remove** and confirm to permanently remove a document from your library on all devices. PDF, PNG, JPEG, and TXT files can open in the browser; other formats download for opening in a compatible app. The library requires an internet connection and does not provide offline copies; keep separate backups.
