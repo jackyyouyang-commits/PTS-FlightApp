@@ -1,7 +1,7 @@
 # PTS-FlightApp
 Flight Details and Precision Timing Schedule (PTS) - Interactive web application for flight operations management
 
-Use the account icon in the top-right banner to open the **Sign Out** menu. Signing out still asks for confirmation and syncs pending flight changes first.
+Use the account icon in the top-right banner to refresh the shared flight, check its sync status, or sign out. Signing out still asks for confirmation and syncs pending flight changes first.
 
 ## References library setup
 
