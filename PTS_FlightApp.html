@@ -1448,6 +1448,10 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-folders button { display:flex; width:100%; justify-content:space-between; gap:8px; padding:9px; border:0; border-radius:6px; background:transparent; color:#365b57; text-align:left; cursor:pointer; }
       .references-folders button[aria-current="true"] { background:#dcefe9; color:#005c5c; font-weight:700; }
       .references-folders button span:first-child { overflow-wrap:anywhere; }
+      .references-folder-item { width:100%; min-width:0; max-width:100%; }
+      .references-folder-tools { display:flex; gap:4px; padding-left:5px; }
+      .references-folders .references-folder-tools button { width:auto; padding:3px 5px; font-size:11px; text-decoration:underline; }
+      .references-folders .references-folder-tools .danger { color:#b42318; }
       .references-main { min-width:0; }
       .references-main .references-controls { margin-top:0; }
       .references-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; }
@@ -1491,6 +1495,8 @@ document.addEventListener('DOMContentLoaded', function() {
         .references-folders { display:flex; flex-wrap:wrap; gap:4px; }
         .references-folders h3 { width:100%; }
         .references-folders button { width:auto; }
+        .references-folder-item { width:auto; min-width:140px; }
+        .references-folders .references-folder-item > button { width:100%; }
         .references-reader-file { flex-wrap:wrap; }
         .references-reader-content { height:65vh; min-height:300px; }
         .references-table, .references-table tbody, .references-table tr, .references-table td { display:block; width:100%; box-sizing:border-box; }
@@ -3031,6 +3037,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                   <button type="submit" class="references-button" id="references-folder-submit">Create folder</button>
                 </div>
               </form>
+            </div>
+            <div id="references-folder-delete-dialog" class="modal-overlay references-dialog" role="dialog" aria-modal="true" aria-labelledby="references-folder-delete-title" hidden>
+              <div class="modal-card references-upload">
+                <h3 id="references-folder-delete-title">Delete folder?</h3>
+                <p id="references-folder-delete-name" class="references-file-name"></p>
+                <p>Documents in this folder will remain in All documents without a folder.</p>
+                <div class="references-upload-actions references-dialog-actions">
+                  <button type="button" class="references-button secondary" id="references-folder-delete-cancel">Cancel</button>
+                  <button type="button" class="references-button danger" id="references-folder-delete-confirm">Delete folder</button>
+                </div>
+              </div>
             </div>
           </div>
           <section class="references-reader" id="references-reader" aria-label="Document reader" hidden>
@@ -9529,12 +9546,18 @@ function renderPaxLoadTable() {
     // References are separate Storage objects, never part of a flight snapshot.
     var REFERENCES_BUCKET = 'pts-references';
     var REFERENCES_FOLDER_META = '_pts_reference_folders';
+    var REFERENCES_FOLDER_NAMES = '_names';
+    var REFERENCES_FOLDER_DELETED = '_deleted';
     var referenceDocuments = [];
     var referenceFolders = [];
     var referenceSelectedFolder = 'all';
     var referenceFolderBusy = false;
     var referenceMoving = false;
     var referenceFolderOrigin = null;
+    var referenceFolderEditing = null;
+    var referenceFolderTrigger = null;
+    var pendingReferenceFolderDeletion = null;
+    var referenceFolderDeleteTrigger = null;
     var pendingReferenceMove = null;
     var referenceMoveTrigger = null;
     var referenceLoadSequence = 0;
@@ -9589,13 +9612,13 @@ function renderPaxLoadTable() {
     }
 
     function referenceFolderName(id) {
-      if (!id) return 'Unfiled';
+      if (!id) return 'No folder';
       var folder = referenceFolders.find(function(item) { return item.id === id; });
       return folder ? folder.name : 'Folder unavailable';
     }
 
     function referenceFolderOptions(select, selected) {
-      select.replaceChildren(new Option('Unfiled', ''));
+      select.replaceChildren(new Option('No folder', ''));
       referenceFolders.forEach(function(folder) { select.add(new Option(folder.name, folder.id)); });
       select.value = referenceFolders.some(function(folder) { return folder.id === selected; }) ? selected : '';
     }
@@ -9603,8 +9626,10 @@ function renderPaxLoadTable() {
     function renderReferenceFolders() {
       var list = document.getElementById('references-folders-list');
       list.replaceChildren();
-      var entries = [{ id:'all', name:'All documents' }, { id:'', name:'Unfiled' }].concat(referenceFolders);
+      var entries = [{ id:'all', name:'All documents' }].concat(referenceFolders);
       entries.forEach(function(folder) {
+        var item = document.createElement('div');
+        item.className = 'references-folder-item';
         var button = document.createElement('button');
         button.type = 'button';
         button.setAttribute('aria-current', String(referenceSelectedFolder === folder.id));
@@ -9614,7 +9639,25 @@ function renderPaxLoadTable() {
         count.textContent = String(folder.id === 'all' ? referenceDocuments.length : referenceDocuments.filter(function(doc) { return doc.folderId === folder.id; }).length);
         button.append(label, count);
         button.addEventListener('click', function() { referenceSelectedFolder = folder.id; renderReferences(); });
-        list.appendChild(button);
+        item.appendChild(button);
+        if (folder.id !== 'all') {
+          var tools = document.createElement('div');
+          tools.className = 'references-folder-tools';
+          ['Rename', 'Delete'].forEach(function(action) {
+            var control = document.createElement('button');
+            control.type = 'button';
+            control.textContent = action;
+            control.setAttribute('aria-label', action + ' folder ' + folder.name);
+            if (action === 'Delete') control.className = 'danger';
+            control.addEventListener('click', function() {
+              if (action === 'Rename') openReferenceFolder('rename', folder, control);
+              else confirmReferenceFolderDeletion(folder, control);
+            });
+            tools.appendChild(control);
+          });
+          item.appendChild(tools);
+        }
+        list.appendChild(item);
       });
     }
 
@@ -9709,7 +9752,13 @@ function renderPaxLoadTable() {
       }
       referenceStatus('Loading documents…', false);
       try {
-        var listings = await Promise.all([listReferenceObjects(userId), listReferenceObjects(userId + '/' + REFERENCES_FOLDER_META)]);
+        var metaPrefix = userId + '/' + REFERENCES_FOLDER_META;
+        var listings = await Promise.all([
+          listReferenceObjects(userId),
+          listReferenceObjects(metaPrefix),
+          listReferenceObjects(metaPrefix + '/' + REFERENCES_FOLDER_NAMES),
+          listReferenceObjects(metaPrefix + '/' + REFERENCES_FOLDER_DELETED)
+        ]);
         if (sequence !== referenceLoadSequence || !cloudUser || cloudUser.id !== userId) return;
         var files = listings[0], metadataFiles = listings[1];
         var folders = [], documents = [], assignments = new Set();
@@ -9727,7 +9776,30 @@ function renderPaxLoadTable() {
             throw new Error('Unrecognized folder metadata');
           }
         });
-        folders.sort(function(a,b) { return a.name.localeCompare(b.name); });
+        var renamed = new Set(), deleted = new Set();
+        [[listings[2], renamed], [listings[3], deleted]].forEach(function(pair) {
+          pair[0].forEach(function(file) {
+            if (!file.id) return;
+            var match = /^d\.([0-9a-f-]{36})$/i.exec(file.name);
+            if (!match) throw new Error('Unrecognized folder state');
+            pair[1].add(match[1]);
+          });
+        });
+        var namedFolders = folders.filter(function(folder) { return renamed.has(folder.id) && !deleted.has(folder.id); });
+        for (var folderStart = 0; folderStart < namedFolders.length; folderStart += 8) {
+          await Promise.all(namedFolders.slice(folderStart, folderStart + 8).map(async function(folder) {
+            var result = await supabaseClient.storage.from(REFERENCES_BUCKET).download(metaPrefix + '/' + REFERENCES_FOLDER_NAMES + '/d.' + folder.id);
+            if (result.error) throw result.error;
+            if (!result.data) throw new Error('Folder name could not be read');
+            var state = JSON.parse(await result.data.text());
+            if (!state || typeof state.name !== 'string' || !state.name.trim()) throw new Error('Invalid folder name');
+            folder.name = state.name;
+            folder.hasNameOverride = true;
+          }));
+          if (sequence !== referenceLoadSequence || !cloudUser || cloudUser.id !== userId) return;
+        }
+        var activeFolders = folders.filter(function(folder) { return !deleted.has(folder.id); });
+        activeFolders.sort(function(a,b) { return a.name.localeCompare(b.name); });
         var invalid = 0;
         files.forEach(function(file) {
           if (!file.id) return;
@@ -9746,14 +9818,14 @@ function renderPaxLoadTable() {
             if (!result.data) throw new Error('Folder assignment could not be read');
             var value = JSON.parse(await result.data.text());
             if (!value || typeof value.folderId !== 'string' || (value.folderId && !folders.some(function(folder) { return folder.id === value.folderId; }))) throw new Error('Invalid or missing folder assignment');
-            doc.folderId = value.folderId;
+            doc.folderId = deleted.has(value.folderId) ? '' : value.folderId;
             doc.hasFolderAssignment = true;
           }));
           if (sequence !== referenceLoadSequence || !cloudUser || cloudUser.id !== userId) return;
         }
-        referenceFolders = folders;
+        referenceFolders = activeFolders;
         referenceDocuments = documents;
-        if (referenceSelectedFolder !== 'all' && referenceSelectedFolder && !folders.some(function(folder) { return folder.id === referenceSelectedFolder; })) referenceSelectedFolder = 'all';
+        if (referenceSelectedFolder !== 'all' && !activeFolders.some(function(folder) { return folder.id === referenceSelectedFolder; })) referenceSelectedFolder = 'all';
         referenceInvalidCount = invalid;
         referenceLoaded = true;
         renderReferences();
@@ -9820,8 +9892,13 @@ function renderPaxLoadTable() {
           referenceStatus(referenceNotice, true);
           showToast('Document uploaded; folder assignment could not be confirmed.', 'red');
         } else {
-          showToast('Reference uploaded.', 'green');
           await loadReferences();
+          if (!cloudUser || cloudUser.id !== userId || authGeneration !== referenceAuthGeneration || !referenceLoaded) return;
+          var uploaded = referenceDocuments.find(function(doc) { return doc.path === path; });
+          if (!uploaded || uploaded.folderId !== folderId) {
+            referenceStatus('Document uploaded, but its folder changed or is unavailable. Check All documents.', true);
+            showToast('Document uploaded; check its folder in All documents.', 'red');
+          } else showToast('Reference uploaded.', 'green');
         }
       } catch (error) {
         console.error('Could not upload reference', error);
@@ -9899,7 +9976,13 @@ function renderPaxLoadTable() {
         closeReferenceMove(false);
         await loadReferences();
         if (!cloudUser || cloudUser.id !== doc.userId || generation !== referenceAuthGeneration) return;
-        if (referenceLoaded) showToast('Document moved.', 'green');
+        if (referenceLoaded) {
+          var moved = referenceDocuments.find(function(item) { return item.id === doc.id; });
+          if (!moved || moved.folderId !== folderId) {
+            referenceStatus('The document or folder changed on another device. Check All documents.', true);
+            showToast('Move could not be verified.', 'red');
+          } else showToast('Document moved.', 'green');
+        }
       } catch (error) {
         console.error('Could not move reference', error);
         if (cloudUser && cloudUser.id === doc.userId && generation === referenceAuthGeneration) {
@@ -9918,15 +10001,19 @@ function renderPaxLoadTable() {
       }
     }
 
-    function openReferenceFolder(origin) {
+    function openReferenceFolder(origin, folder, trigger) {
       if (!referenceLoaded || !supabaseClient || !cloudUser) {
-        showToast('Sign in and load your library before creating a folder.', 'red');
+        showToast('Sign in and load your library before changing a folder.', 'red');
         return;
       }
       referenceFolderOrigin = origin;
+      referenceFolderEditing = folder || null;
+      referenceFolderTrigger = trigger || null;
       if (origin === 'upload') document.getElementById('references-upload-dialog').hidden = true;
       if (origin === 'move') document.getElementById('references-move-dialog').hidden = true;
-      document.getElementById('references-folder-name').value = '';
+      document.getElementById('references-folder-title').textContent = folder ? 'Rename folder' : 'New folder';
+      document.getElementById('references-folder-submit').textContent = folder ? 'Save name' : 'Create folder';
+      document.getElementById('references-folder-name').value = folder ? folder.name : '';
       document.getElementById('references-folder-dialog').hidden = false;
       document.getElementById('references-folder-name').focus();
     }
@@ -9935,13 +10022,16 @@ function renderPaxLoadTable() {
       document.getElementById('references-folder-dialog').hidden = true;
       var origin = referenceFolderOrigin;
       referenceFolderOrigin = null;
+      referenceFolderEditing = null;
       if (restoreFocus && origin === 'upload') {
         document.getElementById('references-upload-dialog').hidden = false;
         document.getElementById('references-upload-new-folder').focus();
       } else if (restoreFocus && origin === 'move') {
         document.getElementById('references-move-dialog').hidden = false;
         document.getElementById('references-move-new-folder').focus();
-      } else if (restoreFocus) document.getElementById('references-new-folder').focus();
+      } else if (restoreFocus && referenceFolderTrigger && referenceFolderTrigger.isConnected) referenceFolderTrigger.focus();
+      else if (restoreFocus) document.getElementById('references-new-folder').focus();
+      referenceFolderTrigger = null;
     }
 
     async function createReferenceFolder(event) {
@@ -9950,52 +10040,137 @@ function renderPaxLoadTable() {
       var name = document.getElementById('references-folder-name').value.trim();
       var userId = cloudUser && cloudUser.id;
       var generation = referenceAuthGeneration;
+      var editing = referenceFolderEditing;
       if (!referenceLoaded || !supabaseClient || !userId) {
-        showToast('Sign in and refresh the library before creating a folder.', 'red');
+        showToast('Sign in and refresh the library before changing a folder.', 'red');
         return;
       }
-      if (!name || name.length > 100 || ['unfiled', 'all documents'].indexOf(name.toLocaleLowerCase()) !== -1 ||
-          referenceFolders.some(function(folder) { return folder.name.toLocaleLowerCase() === name.toLocaleLowerCase(); })) {
-        showToast('Choose a unique folder name other than All documents or Unfiled.', 'red');
+      if (editing && !referenceFolders.some(function(folder) { return folder.id === editing.id; })) {
+        showToast('That folder is unavailable. Refresh the library.', 'red');
         return;
       }
-      var id = crypto.randomUUID();
-      var path = userId + '/' + REFERENCES_FOLDER_META + '/f.' + id + '.' + referenceMetadataEncode(name);
+      if (!name || name.length > 100 || ['unfiled', 'no folder', 'all documents'].indexOf(name.toLocaleLowerCase()) !== -1 ||
+          referenceFolders.some(function(folder) { return (!editing || folder.id !== editing.id) && folder.name.toLocaleLowerCase() === name.toLocaleLowerCase(); })) {
+        showToast('Choose a unique, non-reserved folder name.', 'red');
+        return;
+      }
+      if (editing && name === editing.name) { closeReferenceFolder(true); return; }
+      var id = editing ? editing.id : crypto.randomUUID();
+      var path = editing
+        ? userId + '/' + REFERENCES_FOLDER_META + '/' + REFERENCES_FOLDER_NAMES + '/d.' + id
+        : userId + '/' + REFERENCES_FOLDER_META + '/f.' + id + '.' + referenceMetadataEncode(name);
       if (path.length > 1024) { showToast('Folder name is too long.', 'red'); return; }
       var origin = referenceFolderOrigin;
+      var action = editing ? 'rename' : 'creation';
       referenceFolderBusy = true;
       document.getElementById('references-folder-submit').disabled = true;
       document.getElementById('references-folder-cancel').disabled = true;
       try {
-        var result = await supabaseClient.storage.from(REFERENCES_BUCKET).upload(path, new Blob([]), { contentType:'application/octet-stream', upsert:false });
+        var storage = supabaseClient.storage.from(REFERENCES_BUCKET);
+        var body = editing ? new Blob([JSON.stringify({ name:name })], { type:'application/json' }) : new Blob([]);
+        var result = editing && editing.hasNameOverride
+          ? await storage.update(path, body, { contentType:'application/json', cacheControl:'0' })
+          : await storage.upload(path, body, { contentType:editing ? 'application/json' : 'application/octet-stream', cacheControl:'0', upsert:false });
         if (result.error) throw result.error;
-        if (!result.data) throw new Error('Storage did not confirm folder creation');
+        if (!result.data) throw new Error('Storage did not confirm the folder change');
         if (!cloudUser || cloudUser.id !== userId || generation !== referenceAuthGeneration) return;
         await loadReferences();
         if (!cloudUser || cloudUser.id !== userId || generation !== referenceAuthGeneration) return;
         closeReferenceFolder(true);
-        if (!referenceLoaded || !referenceFolders.some(function(folder) { return folder.id === id; })) {
-          showToast('Folder created, but the library could not be refreshed.', 'red');
+        var updatedFolder = referenceFolders.find(function(folder) { return folder.id === id; });
+        if (!referenceLoaded || !updatedFolder || updatedFolder.name !== name) {
+          referenceLoadSequence++;
+          referenceLoaded = false;
+          referenceStatus('Folder change could not be verified. Refresh the library.', true);
+          showToast('Folder change could not be verified.', 'red');
           return;
         }
         if (origin === 'upload') referenceFolderOptions(document.getElementById('references-upload-folder'), id);
         else if (origin === 'move') referenceFolderOptions(document.getElementById('references-move-folder'), id);
-        else { referenceSelectedFolder = id; renderReferences(); }
-        showToast('Folder created.', 'green');
+        else if (!editing) { referenceSelectedFolder = id; renderReferences(); }
+        showToast(editing ? 'Folder renamed.' : 'Folder created.', 'green');
       } catch (error) {
-        console.error('Could not create reference folder', error);
+        console.error('Could not change reference folder', error);
         if (cloudUser && cloudUser.id === userId && generation === referenceAuthGeneration) {
           closeReferenceFolder(true);
           referenceLoadSequence++;
           referenceLoaded = false;
-          referenceNotice = 'Folder creation could not be confirmed: ' + (error.message || 'Storage is unavailable') + '. Refresh the library before retrying.';
+          referenceNotice = 'Folder ' + action + ' could not be confirmed: ' + (error.message || 'Storage is unavailable') + '. Refresh the library before retrying.';
           referenceStatus(referenceNotice, true);
-          showToast('Folder creation could not be confirmed.', 'red');
+          showToast('Folder ' + action + ' could not be confirmed.', 'red');
         }
       } finally {
         referenceFolderBusy = false;
         document.getElementById('references-folder-submit').disabled = false;
         document.getElementById('references-folder-cancel').disabled = false;
+      }
+    }
+
+    function confirmReferenceFolderDeletion(folder, trigger) {
+      if (!referenceLoaded || !supabaseClient || !cloudUser || referenceFolderBusy) {
+        showToast('Sign in and refresh the library before deleting a folder.', 'red');
+        return;
+      }
+      pendingReferenceFolderDeletion = folder;
+      referenceFolderDeleteTrigger = trigger;
+      document.getElementById('references-folder-delete-name').textContent = folder.name;
+      document.getElementById('references-folder-delete-dialog').hidden = false;
+      document.getElementById('references-folder-delete-cancel').focus();
+    }
+
+    function closeReferenceFolderDeletion(restoreFocus) {
+      document.getElementById('references-folder-delete-dialog').hidden = true;
+      pendingReferenceFolderDeletion = null;
+      if (restoreFocus && referenceFolderDeleteTrigger && referenceFolderDeleteTrigger.isConnected) referenceFolderDeleteTrigger.focus();
+      else if (restoreFocus) document.getElementById('references-new-folder').focus();
+      referenceFolderDeleteTrigger = null;
+    }
+
+    async function deleteReferenceFolder() {
+      var folder = pendingReferenceFolderDeletion;
+      var userId = cloudUser && cloudUser.id;
+      var generation = referenceAuthGeneration;
+      if (referenceFolderBusy || !folder) return;
+      if (!referenceLoaded || !supabaseClient || !userId || !referenceFolders.some(function(item) { return item.id === folder.id; })) {
+        closeReferenceFolderDeletion(false);
+        showToast('Sign in and refresh the library before deleting a folder.', 'red');
+        return;
+      }
+      referenceFolderBusy = true;
+      document.getElementById('references-folder-delete-confirm').disabled = true;
+      document.getElementById('references-folder-delete-cancel').disabled = true;
+      try {
+        var path = userId + '/' + REFERENCES_FOLDER_META + '/' + REFERENCES_FOLDER_DELETED + '/d.' + folder.id;
+        var result = await supabaseClient.storage.from(REFERENCES_BUCKET).upload(path, new Blob([]), { contentType:'application/octet-stream', upsert:false });
+        if (result.error) throw result.error;
+        if (!result.data) throw new Error('Storage did not confirm folder deletion');
+        if (!cloudUser || cloudUser.id !== userId || generation !== referenceAuthGeneration) return;
+        closeReferenceFolderDeletion(false);
+        await loadReferences();
+        if (!cloudUser || cloudUser.id !== userId || generation !== referenceAuthGeneration) return;
+        if (!referenceLoaded || referenceFolders.some(function(item) { return item.id === folder.id; })) {
+          referenceLoadSequence++;
+          referenceLoaded = false;
+          referenceStatus('Folder deletion could not be verified. Refresh the library.', true);
+          showToast('Folder deletion could not be verified.', 'red');
+          return;
+        }
+        document.getElementById('references-new-folder').focus();
+        showToast('Folder deleted. Its documents remain in All documents.', 'green');
+      } catch (error) {
+        console.error('Could not delete reference folder', error);
+        if (cloudUser && cloudUser.id === userId && generation === referenceAuthGeneration) {
+          closeReferenceFolderDeletion(true);
+          referenceLoadSequence++;
+          referenceLoaded = false;
+          referenceNotice = 'Folder deletion could not be confirmed: ' + (error.message || 'Storage is unavailable') + '. Refresh the library before retrying.';
+          referenceStatus(referenceNotice, true);
+          showToast('Folder deletion could not be confirmed.', 'red');
+        }
+      } finally {
+        referenceFolderBusy = false;
+        document.getElementById('references-folder-delete-confirm').disabled = false;
+        document.getElementById('references-folder-delete-cancel').disabled = false;
       }
     }
 
@@ -10343,13 +10518,16 @@ function renderPaxLoadTable() {
       safeOn('references-upload-new-folder', function() { openReferenceFolder('upload'); });
       safeOn('references-move-new-folder', function() { openReferenceFolder('move'); });
       safeOn('references-folder-cancel', function() { if (!referenceFolderBusy) closeReferenceFolder(true); });
+      safeOn('references-folder-delete-cancel', function() { if (!referenceFolderBusy) closeReferenceFolderDeletion(true); });
+      safeOn('references-folder-delete-confirm', deleteReferenceFolder);
       safeOn('references-move-cancel', function() { if (!referenceMoving) closeReferenceMove(true); });
       document.getElementById('references-folder-form').addEventListener('submit', createReferenceFolder);
       document.getElementById('references-move-form').addEventListener('submit', moveReference);
       [
         ['references-upload-dialog', cancelUpload, function() { return referenceUploading; }],
         ['references-move-dialog', function() { closeReferenceMove(true); }, function() { return referenceMoving; }],
-        ['references-folder-dialog', function() { closeReferenceFolder(true); }, function() { return referenceFolderBusy; }]
+        ['references-folder-dialog', function() { closeReferenceFolder(true); }, function() { return referenceFolderBusy; }],
+        ['references-folder-delete-dialog', function() { closeReferenceFolderDeletion(true); }, function() { return referenceFolderBusy; }]
       ].forEach(function(dialog) {
         var element = document.getElementById(dialog[0]);
         element.addEventListener('click', function(event) { if (event.target === element && !dialog[2]()) dialog[1](); });
@@ -10400,6 +10578,7 @@ function renderPaxLoadTable() {
       closeReferenceRemoval(false);
       closeReferenceMove(false);
       closeReferenceFolder(false);
+      closeReferenceFolderDeletion(false);
       document.getElementById('references-list').replaceChildren();
       document.getElementById('references-folders-list').replaceChildren();
       document.getElementById('references-file').value = '';
