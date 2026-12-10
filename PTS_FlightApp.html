@@ -2958,6 +2958,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <div class="references-controls">
               <input type="search" id="references-search" aria-label="Search reference documents" placeholder="Search documents">
               <select id="references-filter" aria-label="Filter by category"><option value="">All categories</option></select>
+              <select id="references-sort" aria-label="Sort documents by name">
+                <option value="asc">Name: A to Z</option>
+                <option value="desc">Name: Z to A</option>
+              </select>
             </div>
             <table class="references-table">
               <thead><tr><th>Document Name</th><th>File Type &amp; Size</th><th>Category</th><th>Actions</th></tr></thead>
@@ -9526,6 +9530,8 @@ function renderPaxLoadTable() {
       var matches = referenceDocuments.filter(function(doc) {
         return (!category || doc.category === category) && (!search || (doc.name + ' ' + doc.category).toLocaleLowerCase().indexOf(search) !== -1);
       });
+      var descending = document.getElementById('references-sort').value === 'desc';
+      matches.sort(function(a,b) { return descending ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name); });
       var list = document.getElementById('references-list');
       list.replaceChildren();
       matches.forEach(function(doc) {
@@ -9603,7 +9609,6 @@ function renderPaxLoadTable() {
             referenceDocuments.push({ name:metadata[0], category:metadata[1], size:size, path:userId + '/' + file.name, userId:userId });
           } catch (error) { invalid++; }
         });
-        referenceDocuments.sort(function(a,b) { return a.name.localeCompare(b.name); });
         referenceInvalidCount = invalid;
         referenceLoaded = true;
         renderReferences();
@@ -9847,6 +9852,7 @@ function renderPaxLoadTable() {
       form.addEventListener('submit', uploadReference);
       document.getElementById('references-search').addEventListener('input', renderReferences);
       document.getElementById('references-filter').addEventListener('change', renderReferences);
+      document.getElementById('references-sort').addEventListener('change', renderReferences);
       safeOn('reference-remove-confirm', removeReference);
       safeOn('references-reader-close', function() { closeReferenceReader(true); });
       safeOn('reference-remove-cancel', function() { if (!referenceRemoving) closeReferenceRemoval(true); });
@@ -9882,6 +9888,7 @@ function renderPaxLoadTable() {
       document.getElementById('references-upload-category').value = '';
       document.getElementById('references-upload-form').hidden = true;
       document.getElementById('references-filter').replaceChildren(new Option('All categories', ''));
+      document.getElementById('references-sort').value = 'asc';
       document.getElementById('references-category-options').replaceChildren();
       referenceStatus('Sign in to access your reference library.', false);
     }
