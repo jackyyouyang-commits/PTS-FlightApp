@@ -1443,6 +1443,9 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-table th:nth-child(2) { width:20%; }
       .references-table th:nth-child(3) { width:16%; }
       .references-table th:nth-child(4) { width:30%; }
+      .references-name-link { padding:0; border:0; background:none; color:#00645e; font:inherit; text-align:left; text-decoration:underline; overflow-wrap:anywhere; cursor:pointer; }
+      .references-name-link:hover { color:#004545; }
+      .references-name-link:focus-visible { outline:2px solid #d97706; outline-offset:2px; }
       .references-actions { display:flex; gap:6px; flex-wrap:wrap; }
       .references-actions button { padding:5px 8px; font-size:12px; }
       .references-status { margin:12px 0 0; color:#526a68; font-size:13px; }
@@ -9527,7 +9530,15 @@ function renderPaxLoadTable() {
       list.replaceChildren();
       matches.forEach(function(doc) {
         var row = document.createElement('tr');
-        [doc.name, referenceType(doc.name) + ' · ' + referenceSize(doc.size), doc.category].forEach(function(text) {
+        var nameCell = document.createElement('td');
+        var nameLink = document.createElement('button');
+        nameLink.type = 'button';
+        nameLink.className = 'references-name-link';
+        nameLink.textContent = doc.name;
+        nameLink.addEventListener('click', function() { accessReference(doc, nameLink); });
+        nameCell.appendChild(nameLink);
+        row.appendChild(nameCell);
+        [referenceType(doc.name) + ' · ' + referenceSize(doc.size), doc.category].forEach(function(text) {
           var cell = document.createElement('td');
           cell.textContent = text;
           row.appendChild(cell);
