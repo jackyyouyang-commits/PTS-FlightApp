@@ -157,6 +157,7 @@ window.lucide = {
       'share-2': 'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13',
       'mail': 'M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2zM22 6l-10 7L2 6',
       'layout-list': 'M9 6h11M9 12h11M9 18h11M4 6h1v1H4zM4 12h1v1H4zM4 18h1v1H4z',
+      'book-open': 'M12 7v14M3 18V5a1 1 0 0 1 1-1h4a4 4 0 0 1 4 4 4 4 0 0 1 4-4h4a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-4a4 4 0 0 0-4 2 4 4 0 0 0-4-2H4a1 1 0 0 1-1-1z',
       'trash-2': 'M3 6h18M8 6V4h8v2M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0v12m4-12v12m4-12v12',
       'clipboard-paste': 'M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v11l4 4 4-4V8M3 7v13a2 2 0 0 0 2 2h14',
       'x': 'M18 6L6 18M6 6l12 12',
@@ -1451,8 +1452,23 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-actions button { padding:5px 8px; font-size:12px; }
       .references-status { margin:12px 0 0; color:#526a68; font-size:13px; }
       .references-status.error { color:#b42318; }
+      .references-reader[hidden], .references-library[hidden], .references-upload-actions[hidden], .references-button[hidden] { display:none !important; }
+      .references-reader { margin-top:16px; }
+      .references-reader-file { display:flex; align-items:center; gap:11px; padding:12px 15px; border:1px solid #d5e6e3; border-radius:8px 8px 0 0; background:#f6faf9; }
+      .references-reader-type { display:grid; place-items:center; flex:0 0 40px; min-height:40px; border-radius:5px; background:#dcefe9; color:#005c5c; font-size:11px; font-weight:800; }
+      .references-reader-name { min-width:0; color:#234c49; font-size:14px; font-weight:700; overflow-wrap:anywhere; }
+      .references-reader-meta { margin-top:3px; color:#67817e; font-size:12px; }
+      .references-reader-download { margin-left:auto; flex:none; text-decoration:none; }
+      .references-reader-content { height:65vh; min-height:420px; overflow:auto; border:1px solid #c5d0ce; border-top:0; border-radius:0 0 8px 8px; background:#dce1e1; }
+      .references-reader-content iframe { display:block; width:100%; height:100%; border:0; }
+      .references-reader-content img { display:block; max-width:100%; height:auto; margin:0 auto; }
+      .references-reader-content pre { box-sizing:border-box; min-height:100%; margin:0; padding:24px; background:#fff; white-space:pre-wrap; overflow-wrap:anywhere; }
+      .references-reader-status { padding:16px; color:#526a68; font-size:13px; }
+      .references-reader-status.error { color:#b42318; }
       @media (max-width:600px) {
         .references-card { padding:12px; }
+        .references-reader-file { flex-wrap:wrap; }
+        .references-reader-content { height:65vh; min-height:300px; }
         .references-table, .references-table tbody, .references-table tr, .references-table td { display:block; width:100%; box-sizing:border-box; }
         .references-table thead { display:none; }
         .references-table tr { padding:9px 0; border-bottom:1px solid #e3eeeb; }
@@ -2923,31 +2939,43 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         <div class="references-card">
           <div class="references-heading">
             <div><h2>References</h2><p>Your private library of policies, procedures and reference documents.</p></div>
-            <div class="references-upload-actions">
+            <div class="references-upload-actions" id="references-library-actions">
               <button type="button" class="references-button secondary" id="references-refresh">Refresh library</button>
               <button type="button" class="references-button" id="references-choose">Upload document</button>
             </div>
+            <button type="button" class="references-button secondary" id="references-reader-close" hidden>&times; Close document</button>
           </div>
-          <input type="file" id="references-file" hidden>
-          <form id="references-upload-form" class="references-upload" hidden>
-            <div class="references-file-name" id="references-selected-file"></div>
-            <label for="references-upload-category">Category</label>
-            <input id="references-upload-category" list="references-category-options" maxlength="100" placeholder="e.g. Policies">
-            <datalist id="references-category-options"></datalist>
-            <div class="references-upload-actions">
-              <button type="submit" class="references-button" id="references-upload-submit">Upload</button>
-              <button type="button" class="references-button secondary" id="references-upload-cancel">Cancel</button>
+          <div class="references-library" id="references-library">
+            <input type="file" id="references-file" hidden>
+            <form id="references-upload-form" class="references-upload" hidden>
+              <div class="references-file-name" id="references-selected-file"></div>
+              <label for="references-upload-category">Category</label>
+              <input id="references-upload-category" list="references-category-options" maxlength="100" placeholder="e.g. Policies">
+              <datalist id="references-category-options"></datalist>
+              <div class="references-upload-actions">
+                <button type="submit" class="references-button" id="references-upload-submit">Upload</button>
+                <button type="button" class="references-button secondary" id="references-upload-cancel">Cancel</button>
+              </div>
+            </form>
+            <div class="references-controls">
+              <input type="search" id="references-search" aria-label="Search reference documents" placeholder="Search documents">
+              <select id="references-filter" aria-label="Filter by category"><option value="">All categories</option></select>
             </div>
-          </form>
-          <div class="references-controls">
-            <input type="search" id="references-search" aria-label="Search reference documents" placeholder="Search documents">
-            <select id="references-filter" aria-label="Filter by category"><option value="">All categories</option></select>
+            <table class="references-table">
+              <thead><tr><th>Document Name</th><th>File Type &amp; Size</th><th>Category</th><th>Actions</th></tr></thead>
+              <tbody id="references-list"></tbody>
+            </table>
+            <p id="references-status" class="references-status" role="status" aria-live="polite"></p>
           </div>
-          <table class="references-table">
-            <thead><tr><th>Document Name</th><th>File Type &amp; Size</th><th>Category</th><th>Actions</th></tr></thead>
-            <tbody id="references-list"></tbody>
-          </table>
-          <p id="references-status" class="references-status" role="status" aria-live="polite"></p>
+          <section class="references-reader" id="references-reader" aria-label="Document reader" hidden>
+            <div class="references-reader-file">
+              <span class="references-reader-type" id="references-reader-type"></span>
+              <div class="references-reader-name"><div id="references-reader-name"></div><div class="references-reader-meta">Document preview</div></div>
+              <a class="references-button secondary references-reader-download" id="references-reader-download" hidden>Download</a>
+            </div>
+            <div class="references-reader-content" id="references-reader-content"></div>
+            <p class="references-status">If your browser cannot display the document, use Download.</p>
+          </section>
         </div>
       </div>
 
@@ -9446,6 +9474,9 @@ function renderPaxLoadTable() {
     var pendingReferenceRemoval = null;
     var referenceRemovalTrigger = null;
     var referenceRemoving = false;
+    var referenceReaderSequence = 0;
+    var referenceReaderUrl = null;
+    var referenceReaderTrigger = null;
 
     function referenceStatus(message, isError) {
       var el = document.getElementById('references-status');
@@ -9519,7 +9550,7 @@ function renderPaxLoadTable() {
           button.setAttribute('aria-label', label + ' ' + doc.name);
           button.addEventListener('click', function() {
             if (label === 'Remove') confirmReferenceRemoval(doc, button);
-            else accessReference(doc, label === 'Open');
+            else accessReference(doc, label === 'Open', button);
           });
           actions.appendChild(button);
         });
@@ -9630,7 +9661,27 @@ function renderPaxLoadTable() {
       }
     }
 
-    async function accessReference(doc, open) {
+    function closeReferenceReader(restoreFocus) {
+      referenceReaderSequence++;
+      document.getElementById('references-reader-content').replaceChildren();
+      document.getElementById('references-reader-download').removeAttribute('href');
+      document.getElementById('references-reader-download').hidden = true;
+      if (referenceReaderUrl) URL.revokeObjectURL(referenceReaderUrl);
+      referenceReaderUrl = null;
+      document.getElementById('references-reader-name').textContent = '';
+      document.getElementById('references-reader-type').textContent = '';
+      document.getElementById('references-reader').hidden = true;
+      document.getElementById('references-reader-close').hidden = true;
+      document.getElementById('references-library').hidden = false;
+      document.getElementById('references-library-actions').hidden = false;
+      if (restoreFocus) {
+        if (referenceReaderTrigger && referenceReaderTrigger.isConnected) referenceReaderTrigger.focus();
+        else document.getElementById('references-refresh').focus();
+      }
+      referenceReaderTrigger = null;
+    }
+
+    async function accessReference(doc, open, trigger) {
       if (!supabaseClient || !cloudUser || cloudUser.id !== doc.userId) {
         showToast('Sign in to access this document.', 'red');
         return;
@@ -9638,24 +9689,66 @@ function renderPaxLoadTable() {
       var types = { PDF:'application/pdf', PNG:'image/png', JPG:'image/jpeg', JPEG:'image/jpeg', TXT:'text/plain' };
       var authGeneration = referenceAuthGeneration;
       var previewType = open && types[referenceType(doc.name)];
-      var preview = previewType ? window.open('', '_blank') : null;
-      if (previewType && !preview) {
-        showToast('Allow pop-ups to open this document.', 'red');
-        return;
-      }
-      if (preview) {
-        preview.opener = null;
-        preview.document.body.textContent = 'Loading document…';
+      var sequence;
+      if (previewType) {
+        closeReferenceReader(false);
+        sequence = referenceReaderSequence;
+        referenceReaderTrigger = trigger;
+        document.getElementById('references-library').hidden = true;
+        document.getElementById('references-library-actions').hidden = true;
+        document.getElementById('references-reader').hidden = false;
+        document.getElementById('references-reader-close').hidden = false;
+        document.getElementById('references-reader-name').textContent = doc.name;
+        document.getElementById('references-reader-type').textContent = referenceType(doc.name);
+        var loading = document.createElement('div');
+        loading.className = 'references-reader-status';
+        loading.setAttribute('role', 'status');
+        loading.textContent = 'Loading document…';
+        document.getElementById('references-reader-content').replaceChildren(loading);
+        document.getElementById('references-reader-close').focus();
       }
       try {
         var result = await supabaseClient.storage.from(REFERENCES_BUCKET).download(doc.path);
         if (result.error) throw result.error;
         if (!result.data) throw new Error('No document was returned');
+        if (previewType && sequence !== referenceReaderSequence) return;
         if (!cloudUser || cloudUser.id !== doc.userId || authGeneration !== referenceAuthGeneration) throw new Error('Your account changed while loading the document');
         var blob = result.data.slice(0, result.data.size, previewType || 'application/octet-stream');
+        var text;
+        if (previewType === 'text/plain') {
+          text = await blob.text();
+          if (sequence !== referenceReaderSequence || !cloudUser || cloudUser.id !== doc.userId || authGeneration !== referenceAuthGeneration) return;
+        }
         var url = URL.createObjectURL(blob);
-        if (preview) preview.location.replace(url);
-        else {
+        if (previewType) {
+          referenceReaderUrl = url;
+          var download = document.getElementById('references-reader-download');
+          download.href = url;
+          download.download = doc.name;
+          download.hidden = false;
+          var content = document.getElementById('references-reader-content');
+          var viewer;
+          if (previewType === 'application/pdf') {
+            viewer = document.createElement('iframe');
+            viewer.title = 'Preview of ' + doc.name;
+            viewer.src = url;
+          } else if (previewType === 'text/plain') {
+            viewer = document.createElement('pre');
+            viewer.textContent = text;
+          } else {
+            viewer = document.createElement('img');
+            viewer.alt = 'Preview of ' + doc.name;
+            viewer.addEventListener('error', function() {
+              if (sequence !== referenceReaderSequence) return;
+              var message = document.createElement('div');
+              message.className = 'references-reader-status error';
+              message.textContent = 'The image could not be displayed. Use Download to open it.';
+              content.replaceChildren(message);
+            });
+            viewer.src = url;
+          }
+          content.replaceChildren(viewer);
+        } else {
           var link = document.createElement('a');
           link.href = url;
           link.download = doc.name;
@@ -9663,11 +9756,18 @@ function renderPaxLoadTable() {
           link.click();
           link.remove();
           if (open) showToast('Downloaded. Open the file with a compatible app.', 'green');
+          setTimeout(function() { URL.revokeObjectURL(url); }, 300000);
         }
-        setTimeout(function() { URL.revokeObjectURL(url); }, 300000);
       } catch (error) {
-        if (preview) preview.close();
+        if (previewType && sequence !== referenceReaderSequence) return;
         console.error('Could not access reference', error);
+        if (previewType) {
+          var failure = document.createElement('div');
+          failure.className = 'references-reader-status error';
+          failure.setAttribute('role', 'alert');
+          failure.textContent = 'Could not load document: ' + (error.message || 'Storage is unavailable');
+          document.getElementById('references-reader-content').replaceChildren(failure);
+        }
         showToast('Could not access document: ' + (error.message || 'Storage is unavailable'), 'red');
       }
     }
@@ -9750,6 +9850,7 @@ function renderPaxLoadTable() {
       document.getElementById('references-search').addEventListener('input', renderReferences);
       document.getElementById('references-filter').addEventListener('change', renderReferences);
       safeOn('reference-remove-confirm', removeReference);
+      safeOn('references-reader-close', function() { closeReferenceReader(true); });
       safeOn('reference-remove-cancel', function() { if (!referenceRemoving) closeReferenceRemoval(true); });
       var removeModal = document.getElementById('reference-remove-modal');
       removeModal.addEventListener('click', function(event) {
@@ -9775,6 +9876,7 @@ function renderPaxLoadTable() {
       referenceLoaded = false;
       referenceInvalidCount = 0;
       referenceNotice = '';
+      closeReferenceReader(false);
       closeReferenceRemoval(false);
       document.getElementById('references-list').replaceChildren();
       document.getElementById('references-file').value = '';
@@ -11025,6 +11127,7 @@ function renderPaxLoadTable() {
     function switchToTab(tabId){
       var toolbar = document.getElementById('flight-info-toolbar');
       toolbar.dispatchEvent(new Event('close-flight-info-dropdowns'));
+      if (tabId !== 'references') closeReferenceReader(false);
       document.querySelectorAll('.tab-content').forEach(function(p){p.classList.remove('active');p.style.display='none';});
       var t=document.getElementById('tab-'+tabId);
       if(t){t.classList.add('active');t.style.display=t.classList.contains('tab-flex-panel')?'flex':'block';if(t.classList.contains('tab-flex-panel'))t.style.flexDirection='column';}
