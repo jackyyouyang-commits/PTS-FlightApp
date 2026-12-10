@@ -30,4 +30,16 @@ with check (
   and (storage.foldername(name))[1] = (select auth.uid()::text)
 );
 
+drop policy if exists "PTS references enforce account isolation" on storage.objects;
+create policy "PTS references enforce account isolation"
+on storage.objects as restrictive for all to public
+using (
+  bucket_id <> 'pts-references'
+  or (storage.foldername(name))[1] = (select auth.uid()::text)
+)
+with check (
+  bucket_id <> 'pts-references'
+  or (storage.foldername(name))[1] = (select auth.uid()::text)
+);
+
 commit;
