@@ -1,5 +1,5 @@
 /* PTS Flight App service worker - offline cache */
-var CACHE = 'pts-flightapp-v159';
+var CACHE = 'pts-flightapp-v160';
 var ASSETS = [
   './',
   './PTS_FlightApp.html',
@@ -11,7 +11,8 @@ var ASSETS = [
   './pts-icon-maskable-512.png',
   './lz-string.min.js',
   './qrcode.min.js',
-  './jsqr.js'
+  './jsqr.js',
+  './xlsx.full.min.js'
 ];
 
 self.addEventListener('install', function(e) {

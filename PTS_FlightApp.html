@@ -1462,6 +1462,14 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-reader-content pre { box-sizing:border-box; min-height:100%; margin:0; padding:24px; background:#fff; white-space:pre-wrap; overflow-wrap:anywhere; }
       .references-reader-status { padding:16px; color:#526a68; font-size:13px; }
       .references-reader-status.error { color:#b42318; }
+      .references-sheet-toolbar { position:sticky; top:0; z-index:1; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px; background:#f6faf9; border-bottom:1px solid #c5d0ce; }
+      .references-sheet-toolbar select { max-width:100%; min-width:0; padding:6px; border:1px solid #b9cdca; border-radius:6px; background:#fff; font-size:13px; }
+      .references-sheet-toolbar button { padding:6px 8px; }
+      .references-sheet-toolbar button:disabled { cursor:default; }
+      .references-sheet-range { color:#526a68; font-size:12px; }
+      .references-sheet-table { border-collapse:collapse; background:#fff; font-size:13px; }
+      .references-sheet-table th, .references-sheet-table td { min-width:80px; max-width:300px; padding:6px 8px; border:1px solid #d5e0df; text-align:left; vertical-align:top; white-space:pre-wrap; overflow-wrap:anywhere; }
+      .references-sheet-table th { min-width:40px; background:#e9f4f1; color:#365b57; font-weight:700; }
       @media (max-width:600px) {
         .references-card { padding:12px; }
         .references-reader-file { flex-wrap:wrap; }
@@ -9477,6 +9485,7 @@ function renderPaxLoadTable() {
     var referenceReaderSequence = 0;
     var referenceReaderUrl = null;
     var referenceReaderTrigger = null;
+    var referenceSpreadsheetLibrary = null;
 
     function referenceStatus(message, isError) {
       var el = document.getElementById('references-status');
@@ -9688,6 +9697,131 @@ function renderPaxLoadTable() {
       referenceReaderTrigger = null;
     }
 
+    function loadReferenceSpreadsheetLibrary() {
+      if (window.XLSX) return Promise.resolve(window.XLSX);
+      if (!referenceSpreadsheetLibrary) {
+        referenceSpreadsheetLibrary = new Promise(function(resolve, reject) {
+          var script = document.createElement('script');
+          script.src = 'xlsx.full.min.js';
+          script.onload = function() {
+            if (window.XLSX) resolve(window.XLSX);
+            else { script.remove(); referenceSpreadsheetLibrary = null; reject(new Error('Excel viewer did not initialize')); }
+          };
+          script.onerror = function() { script.remove(); referenceSpreadsheetLibrary = null; reject(new Error('Excel viewer could not be loaded')); };
+          document.head.appendChild(script);
+        });
+      }
+      return referenceSpreadsheetLibrary;
+    }
+
+    function renderReferenceSpreadsheet(library, buffer, content) {
+      var workbook = library.read(buffer, { type:'array', cellHTML:false });
+      var names = workbook.SheetNames.filter(function(name, index) {
+        var metadata = workbook.Workbook && workbook.Workbook.Sheets && workbook.Workbook.Sheets[index];
+        return !metadata || !metadata.Hidden;
+      });
+      if (!names.length) throw new Error('The workbook has no visible worksheets');
+      var toolbar = document.createElement('div');
+      toolbar.className = 'references-sheet-toolbar';
+      var notice = document.createElement('span');
+      notice.className = 'references-sheet-range';
+      notice.textContent = 'Read-only · Saved values; formulas are not recalculated.';
+      toolbar.appendChild(notice);
+      var select = document.createElement('select');
+      select.setAttribute('aria-label', 'Select worksheet');
+      names.forEach(function(name) { select.add(new Option(name, name)); });
+      toolbar.appendChild(select);
+      var previousRows = document.createElement('button');
+      var nextRows = document.createElement('button');
+      var previousColumns = document.createElement('button');
+      var nextColumns = document.createElement('button');
+      [[previousRows, 'Previous rows'], [nextRows, 'Next rows'], [previousColumns, 'Previous columns'], [nextColumns, 'Next columns']].forEach(function(item) {
+        item[0].type = 'button';
+        item[0].className = 'references-button secondary';
+        item[0].textContent = item[1];
+        toolbar.appendChild(item[0]);
+      });
+      var rangeLabel = document.createElement('span');
+      rangeLabel.className = 'references-sheet-range';
+      rangeLabel.setAttribute('role', 'status');
+      toolbar.appendChild(rangeLabel);
+      var area = document.createElement('div');
+      content.replaceChildren(toolbar, area);
+      var rowStart = 0;
+      var columnStart = 0;
+
+      function renderSheet() {
+        try {
+          var sheet = workbook.Sheets[select.value];
+          if (!sheet || !sheet['!ref']) {
+            area.textContent = 'This worksheet is empty.';
+            area.className = 'references-reader-status';
+            rangeLabel.textContent = '';
+            previousRows.disabled = nextRows.disabled = previousColumns.disabled = nextColumns.disabled = true;
+            return;
+          }
+          var range = library.utils.decode_range(sheet['!ref']);
+          rowStart = Math.max(range.s.r, Math.min(rowStart, range.e.r));
+          columnStart = Math.max(range.s.c, Math.min(columnStart, range.e.c));
+          var rowEnd = Math.min(rowStart + 99, range.e.r);
+          var columnEnd = Math.min(columnStart + 49, range.e.c);
+          previousRows.disabled = rowStart <= range.s.r;
+          nextRows.disabled = rowEnd >= range.e.r;
+          previousColumns.disabled = columnStart <= range.s.c;
+          nextColumns.disabled = columnEnd >= range.e.c;
+          rangeLabel.textContent = 'Rows ' + (rowStart + 1) + '–' + (rowEnd + 1) + ' · Columns ' + library.utils.encode_col(columnStart) + '–' + library.utils.encode_col(columnEnd);
+          var table = document.createElement('table');
+          table.className = 'references-sheet-table';
+          table.setAttribute('aria-label', 'Worksheet ' + select.value);
+          var header = document.createElement('tr');
+          header.appendChild(document.createElement('th'));
+          for (var c = columnStart; c <= columnEnd; c++) {
+            var column = document.createElement('th');
+            column.scope = 'col';
+            column.textContent = library.utils.encode_col(c);
+            header.appendChild(column);
+          }
+          table.appendChild(header);
+          for (var r = rowStart; r <= rowEnd; r++) {
+            var row = document.createElement('tr');
+            var number = document.createElement('th');
+            number.scope = 'row';
+            number.textContent = String(r + 1);
+            row.appendChild(number);
+            for (var col = columnStart; col <= columnEnd; col++) {
+              var cell = sheet[library.utils.encode_cell({r:r,c:col})];
+              var td = document.createElement('td');
+              if (cell) td.textContent = library.utils.format_cell(cell);
+              row.appendChild(td);
+            }
+            table.appendChild(row);
+          }
+          area.className = '';
+          area.replaceChildren(table);
+        } catch (error) {
+          console.error('Could not display worksheet', error);
+          area.className = 'references-reader-status error';
+          area.textContent = 'Could not display this worksheet: ' + (error.message || 'Invalid worksheet');
+        }
+      }
+      select.addEventListener('change', function() { rowStart = 0; columnStart = 0; renderSheet(); });
+      previousRows.addEventListener('click', function() { rowStart -= 100; renderSheet(); });
+      nextRows.addEventListener('click', function() { rowStart += 100; renderSheet(); });
+      previousColumns.addEventListener('click', function() { columnStart -= 50; renderSheet(); });
+      nextColumns.addEventListener('click', function() { columnStart += 50; renderSheet(); });
+      renderSheet();
+    }
+
+    function validateReferenceSpreadsheet(buffer, extension) {
+      var bytes = new Uint8Array(buffer);
+      var zip = bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4;
+      var compound = bytes.length >= 8 && [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1].every(function(byte, i) { return bytes[i] === byte; });
+      var biff = bytes.length >= 4 && bytes[0] === 9 && [0, 2, 4, 8].indexOf(bytes[1]) !== -1;
+      if (extension === 'XLS' ? !(compound || biff) : !zip) {
+        throw new Error('This Excel file is invalid, encrypted, or does not match its file extension');
+      }
+    }
+
     async function accessReference(doc, trigger) {
       if (!supabaseClient || !cloudUser || cloudUser.id !== doc.userId) {
         showToast('Sign in to access this document.', 'red');
@@ -9695,7 +9829,8 @@ function renderPaxLoadTable() {
       }
       var types = { PDF:'application/pdf', PNG:'image/png', JPG:'image/jpeg', JPEG:'image/jpeg', TXT:'text/plain' };
       var authGeneration = referenceAuthGeneration;
-      var previewType = types[referenceType(doc.name)];
+      var spreadsheet = /^(XLSX|XLS|XLSM|XLSB)$/.test(referenceType(doc.name));
+      var previewType = spreadsheet ? 'spreadsheet' : types[referenceType(doc.name)];
       var sequence;
       if (previewType) {
         closeReferenceReader(false);
@@ -9720,7 +9855,15 @@ function renderPaxLoadTable() {
         if (!result.data) throw new Error('No document was returned');
         if (previewType && sequence !== referenceReaderSequence) return;
         if (!cloudUser || cloudUser.id !== doc.userId || authGeneration !== referenceAuthGeneration) throw new Error('Your account changed while loading the document');
-        var blob = result.data.slice(0, result.data.size, previewType || 'application/octet-stream');
+        var blob = result.data.slice(0, result.data.size, spreadsheet ? 'application/octet-stream' : (previewType || 'application/octet-stream'));
+        if (spreadsheet) {
+          var buffer = await blob.arrayBuffer();
+          validateReferenceSpreadsheet(buffer, referenceType(doc.name));
+          var library = await loadReferenceSpreadsheetLibrary();
+          if (sequence !== referenceReaderSequence || !cloudUser || cloudUser.id !== doc.userId || authGeneration !== referenceAuthGeneration) return;
+          renderReferenceSpreadsheet(library, buffer, document.getElementById('references-reader-content'));
+          return;
+        }
         var text;
         if (previewType === 'text/plain') {
           text = await blob.text();
