@@ -398,13 +398,13 @@ document.addEventListener('DOMContentLoaded', function() {
         min-height: 32px;
       }
 
-      .act-edit-btn, .references-folder-options-icon {
+      .act-edit-btn {
         background: var(--cx-green); color: #fff; border: none; border-radius: 50%;
         width: 26px; height: 26px; font-size: 14px; cursor: pointer;
         display: inline-flex; align-items: center; justify-content: center;
         padding: 0; line-height: 1; flex-shrink: 0;
       }
-      .act-edit-btn:hover, .references-folder-options:hover .references-folder-options-icon { background: #14573d; }
+      .act-edit-btn:hover { background: #14573d; }
       .act-del-btn {
         background: #EF4444; color: #fff; border: none; border-radius: 50%;
         width: 26px; height: 26px; font-size: 18px; cursor: pointer;
@@ -9727,11 +9727,7 @@ function renderPaxLoadTable() {
           var options = document.createElement('button');
           options.type = 'button';
           options.className = 'references-folder-options';
-          var icon = document.createElement('span');
-          icon.className = 'references-folder-options-icon';
-          icon.textContent = '\u270e';
-          icon.setAttribute('aria-hidden', 'true');
-          options.appendChild(icon);
+          options.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16px" height="16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19h9M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
           options.setAttribute('aria-label', 'Options for ' + folder.name + ' folder');
           options.setAttribute('aria-haspopup', 'dialog');
           options.title = 'Folder options';
