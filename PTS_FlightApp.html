@@ -1442,8 +1442,8 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-folder-choice select { flex:1; }
       .references-folder-choice button { flex-shrink:0; }
       .references-file-name { overflow-wrap:anywhere; font-size:13px; }
-      .references-layout { display:grid; grid-template-columns:205px minmax(0,1fr); gap:18px; margin-top:18px; }
-      .references-folders { border:1px solid #d5e6e3; border-radius:8px; background:#f6faf9; padding:12px; }
+      .references-layout { display:grid; grid-template-columns:fit-content(45%) minmax(0,1fr); gap:18px; margin-top:18px; }
+      .references-folders { align-self:start; min-width:205px; border:1px solid #d5e6e3; border-radius:8px; background:#f6faf9; padding:12px; }
       .references-folders h3 { margin:2px 6px 10px; color:#365b57; font-size:12px; text-transform:uppercase; }
       .references-folders button { display:flex; width:100%; justify-content:space-between; gap:8px; padding:9px; border:0; border-radius:6px; background:transparent; color:#365b57; text-align:left; cursor:pointer; }
       .references-folders button[aria-current="true"] { background:#dcefe9; color:#005c5c; font-weight:700; }
@@ -1457,11 +1457,10 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; }
       .references-table th { background:#e9f4f1; color:#365b57; text-align:left; font-size:12px; padding:9px 10px; }
       .references-table td { border-bottom:1px solid #e3eeeb; padding:8px 10px; vertical-align:middle; overflow-wrap:anywhere; }
-      .references-table th:nth-child(1) { width:29%; }
-      .references-table th:nth-child(2) { width:17%; }
-      .references-table th:nth-child(3) { width:15%; }
-      .references-table th:nth-child(4) { width:16%; }
-      .references-table th:nth-child(5) { width:23%; }
+      .references-table th:nth-child(1) { width:34%; }
+      .references-table th:nth-child(2) { width:20%; }
+      .references-table th:nth-child(3) { width:16%; }
+      .references-table th:nth-child(4) { width:30%; }
       .references-name-link { padding:0; border:0; background:none; color:#00645e; font:inherit; text-align:left; text-decoration:underline; overflow-wrap:anywhere; cursor:pointer; }
       .references-name-link:hover { color:#004545; }
       .references-name-link:focus-visible { outline:2px solid #d97706; outline-offset:2px; }
@@ -1492,7 +1491,7 @@ document.addEventListener('DOMContentLoaded', function() {
       @media (max-width:600px) {
         .references-card { padding:12px; }
         .references-layout { grid-template-columns:1fr; }
-        .references-folders { display:flex; flex-wrap:wrap; gap:4px; }
+        .references-folders { min-width:0; display:flex; flex-wrap:wrap; gap:4px; }
         .references-folders h3 { width:100%; }
         .references-folders button { width:auto; }
         .references-folder-item { width:auto; min-width:140px; }
@@ -2994,7 +2993,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                   </select>
                 </div>
                 <table class="references-table">
-                  <thead><tr><th>Document Name</th><th>File Type &amp; Size</th><th>Category</th><th>Folder</th><th>Actions</th></tr></thead>
+                  <thead><tr><th>Document Name</th><th>File Type &amp; Size</th><th>Category</th><th>Actions</th></tr></thead>
                   <tbody id="references-list"></tbody>
                 </table>
                 <p id="references-status" class="references-status" role="status" aria-live="polite"></p>
@@ -9611,12 +9610,6 @@ function renderPaxLoadTable() {
       return extension ? extension[1].toUpperCase() : 'FILE';
     }
 
-    function referenceFolderName(id) {
-      if (!id) return 'No folder';
-      var folder = referenceFolders.find(function(item) { return item.id === id; });
-      return folder ? folder.name : 'Folder unavailable';
-    }
-
     function referenceFolderOptions(select, selected) {
       select.replaceChildren(new Option('No folder', ''));
       referenceFolders.forEach(function(folder) { select.add(new Option(folder.name, folder.id)); });
@@ -9695,7 +9688,7 @@ function renderPaxLoadTable() {
         nameLink.addEventListener('click', function() { accessReference(doc, nameLink); });
         nameCell.appendChild(nameLink);
         row.appendChild(nameCell);
-        [referenceType(doc.name) + ' · ' + referenceSize(doc.size), doc.category, referenceFolderName(doc.folderId)].forEach(function(text) {
+        [referenceType(doc.name) + ' · ' + referenceSize(doc.size), doc.category].forEach(function(text) {
           var cell = document.createElement('td');
           cell.textContent = text;
           row.appendChild(cell);
