@@ -38,6 +38,22 @@ using (
   and (storage.foldername(name))[1] = (select auth.uid()::text)
 );
 
+drop policy if exists "PTS references update own folder assignments" on storage.objects;
+create policy "PTS references update own folder assignments"
+on storage.objects for update to authenticated
+using (
+  bucket_id = 'pts-references'
+  and (storage.foldername(name))[1] = (select auth.uid()::text)
+  and (storage.foldername(name))[2] = '_pts_reference_folders'
+  and (storage.filename(name)) like 'd.%'
+)
+with check (
+  bucket_id = 'pts-references'
+  and (storage.foldername(name))[1] = (select auth.uid()::text)
+  and (storage.foldername(name))[2] = '_pts_reference_folders'
+  and (storage.filename(name)) like 'd.%'
+);
+
 drop policy if exists "PTS references enforce account isolation" on storage.objects;
 create policy "PTS references enforce account isolation"
 on storage.objects as restrictive for all to public

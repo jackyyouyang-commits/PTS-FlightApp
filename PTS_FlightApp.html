@@ -1427,22 +1427,37 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-button.danger { background:white; border-color:#c53030; color:#b42318; }
       .references-button:disabled { opacity:.55; cursor:wait; }
       .references-controls { display:flex; gap:10px; margin:18px 0 12px; flex-wrap:wrap; }
-      .references-controls input, .references-controls select, .references-upload input { min-width:0; border:1px solid #b9cdca; border-radius:7px; padding:8px 10px; background:#fff; font-size:14px; }
+      .references-controls input, .references-controls select, .references-upload input, .references-upload select { min-width:0; border:1px solid #b9cdca; border-radius:7px; padding:8px 10px; background:#fff; font-size:14px; }
       .references-controls input { flex:1 1 220px; }
       .references-controls select { flex:0 1 200px; }
-      .references-upload { margin:14px 0; padding:12px; border:1px solid #cfe4df; border-radius:8px; background:#f4faf8; }
-      .references-upload[hidden] { display:none !important; }
+      .references-dialog[hidden] { display:none !important; }
+      .references-upload { max-width:460px; text-align:left; }
+      .references-upload h3 { margin:0 0 8px; color:#005c5c; font-size:20px; }
+      .references-upload p { margin:0 0 14px; color:#526a68; font-size:13px; }
       .references-upload label { display:block; font-size:13px; font-weight:700; margin:8px 0 5px; }
-      .references-upload input { width:100%; max-width:320px; box-sizing:border-box; }
-      .references-upload-actions { display:flex; gap:8px; margin-top:10px; }
+      .references-upload input, .references-upload select { width:100%; box-sizing:border-box; }
+      .references-upload-actions { display:flex; gap:8px; flex-wrap:wrap; }
+      .references-dialog-actions { justify-content:flex-end; margin-top:20px; }
+      .references-folder-choice { display:flex; gap:8px; align-items:center; }
+      .references-folder-choice select { flex:1; }
+      .references-folder-choice button { flex-shrink:0; }
       .references-file-name { overflow-wrap:anywhere; font-size:13px; }
+      .references-layout { display:grid; grid-template-columns:205px minmax(0,1fr); gap:18px; margin-top:18px; }
+      .references-folders { border:1px solid #d5e6e3; border-radius:8px; background:#f6faf9; padding:12px; }
+      .references-folders h3 { margin:2px 6px 10px; color:#365b57; font-size:12px; text-transform:uppercase; }
+      .references-folders button { display:flex; width:100%; justify-content:space-between; gap:8px; padding:9px; border:0; border-radius:6px; background:transparent; color:#365b57; text-align:left; cursor:pointer; }
+      .references-folders button[aria-current="true"] { background:#dcefe9; color:#005c5c; font-weight:700; }
+      .references-folders button span:first-child { overflow-wrap:anywhere; }
+      .references-main { min-width:0; }
+      .references-main .references-controls { margin-top:0; }
       .references-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; }
       .references-table th { background:#e9f4f1; color:#365b57; text-align:left; font-size:12px; padding:9px 10px; }
       .references-table td { border-bottom:1px solid #e3eeeb; padding:8px 10px; vertical-align:middle; overflow-wrap:anywhere; }
-      .references-table th:nth-child(1) { width:34%; }
-      .references-table th:nth-child(2) { width:20%; }
-      .references-table th:nth-child(3) { width:16%; }
-      .references-table th:nth-child(4) { width:30%; }
+      .references-table th:nth-child(1) { width:29%; }
+      .references-table th:nth-child(2) { width:17%; }
+      .references-table th:nth-child(3) { width:15%; }
+      .references-table th:nth-child(4) { width:16%; }
+      .references-table th:nth-child(5) { width:23%; }
       .references-name-link { padding:0; border:0; background:none; color:#00645e; font:inherit; text-align:left; text-decoration:underline; overflow-wrap:anywhere; cursor:pointer; }
       .references-name-link:hover { color:#004545; }
       .references-name-link:focus-visible { outline:2px solid #d97706; outline-offset:2px; }
@@ -1472,6 +1487,10 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-sheet-table th { min-width:40px; background:#e9f4f1; color:#365b57; font-weight:700; }
       @media (max-width:600px) {
         .references-card { padding:12px; }
+        .references-layout { grid-template-columns:1fr; }
+        .references-folders { display:flex; flex-wrap:wrap; gap:4px; }
+        .references-folders h3 { width:100%; }
+        .references-folders button { width:auto; }
         .references-reader-file { flex-wrap:wrap; }
         .references-reader-content { height:65vh; min-height:300px; }
         .references-table, .references-table tbody, .references-table tr, .references-table td { display:block; width:100%; box-sizing:border-box; }
@@ -2947,35 +2966,72 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <div><h2>References</h2></div>
             <div class="references-upload-actions" id="references-library-actions">
               <button type="button" class="references-button secondary" id="references-refresh">Refresh library</button>
+              <button type="button" class="references-button secondary" id="references-new-folder">+ New folder</button>
               <button type="button" class="references-button" id="references-choose">Upload document</button>
             </div>
             <button type="button" class="references-button secondary" id="references-reader-close" hidden>&times; Close document</button>
           </div>
           <div class="references-library" id="references-library">
             <input type="file" id="references-file" hidden>
-            <form id="references-upload-form" class="references-upload" hidden>
-              <div class="references-file-name" id="references-selected-file"></div>
-              <label for="references-upload-category">Category</label>
-              <input id="references-upload-category" list="references-category-options" maxlength="100" placeholder="e.g. Policies">
-              <datalist id="references-category-options"></datalist>
-              <div class="references-upload-actions">
-                <button type="submit" class="references-button" id="references-upload-submit">Upload</button>
-                <button type="button" class="references-button secondary" id="references-upload-cancel">Cancel</button>
+            <datalist id="references-category-options"></datalist>
+            <div class="references-layout">
+              <nav class="references-folders" aria-label="Reference folders">
+                <h3>Folders</h3><div id="references-folders-list" style="display:contents"></div>
+              </nav>
+              <div class="references-main">
+                <div class="references-controls">
+                  <input type="search" id="references-search" aria-label="Search reference documents" placeholder="Search documents">
+                  <select id="references-filter" aria-label="Filter by category"><option value="">All categories</option></select>
+                  <select id="references-sort" aria-label="Sort documents by name">
+                    <option value="asc">Name: A to Z</option>
+                    <option value="desc">Name: Z to A</option>
+                  </select>
+                </div>
+                <table class="references-table">
+                  <thead><tr><th>Document Name</th><th>File Type &amp; Size</th><th>Category</th><th>Folder</th><th>Actions</th></tr></thead>
+                  <tbody id="references-list"></tbody>
+                </table>
+                <p id="references-status" class="references-status" role="status" aria-live="polite"></p>
               </div>
-            </form>
-            <div class="references-controls">
-              <input type="search" id="references-search" aria-label="Search reference documents" placeholder="Search documents">
-              <select id="references-filter" aria-label="Filter by category"><option value="">All categories</option></select>
-              <select id="references-sort" aria-label="Sort documents by name">
-                <option value="asc">Name: A to Z</option>
-                <option value="desc">Name: Z to A</option>
-              </select>
             </div>
-            <table class="references-table">
-              <thead><tr><th>Document Name</th><th>File Type &amp; Size</th><th>Category</th><th>Actions</th></tr></thead>
-              <tbody id="references-list"></tbody>
-            </table>
-            <p id="references-status" class="references-status" role="status" aria-live="polite"></p>
+            <div id="references-upload-dialog" class="modal-overlay references-dialog" role="dialog" aria-modal="true" aria-labelledby="references-upload-title" hidden>
+              <form id="references-upload-form" class="modal-card references-upload">
+                <h3 id="references-upload-title">Upload document</h3>
+                <p>Choose where to keep your document in the References library.</p>
+                <div class="references-file-name" id="references-selected-file"></div>
+                <label for="references-upload-category">Category</label>
+                <input id="references-upload-category" list="references-category-options" maxlength="100" placeholder="e.g. Policies">
+                <label for="references-upload-folder">Folder</label>
+                <div class="references-folder-choice"><select id="references-upload-folder"></select><button type="button" class="references-button secondary" id="references-upload-new-folder">+ New folder</button></div>
+                <div class="references-upload-actions references-dialog-actions">
+                  <button type="button" class="references-button secondary" id="references-upload-cancel">Cancel</button>
+                  <button type="submit" class="references-button" id="references-upload-submit">Upload document</button>
+                </div>
+              </form>
+            </div>
+            <div id="references-move-dialog" class="modal-overlay references-dialog" role="dialog" aria-modal="true" aria-labelledby="references-move-title" hidden>
+              <form id="references-move-form" class="modal-card references-upload">
+                <h3 id="references-move-title">Move document</h3>
+                <p id="references-move-name" class="references-file-name"></p>
+                <label for="references-move-folder">Folder</label>
+                <div class="references-folder-choice"><select id="references-move-folder"></select><button type="button" class="references-button secondary" id="references-move-new-folder">+ New folder</button></div>
+                <div class="references-upload-actions references-dialog-actions">
+                  <button type="button" class="references-button secondary" id="references-move-cancel">Cancel</button>
+                  <button type="submit" class="references-button" id="references-move-submit">Move</button>
+                </div>
+              </form>
+            </div>
+            <div id="references-folder-dialog" class="modal-overlay references-dialog" role="dialog" aria-modal="true" aria-labelledby="references-folder-title" hidden>
+              <form id="references-folder-form" class="modal-card references-upload">
+                <h3 id="references-folder-title">New folder</h3>
+                <label for="references-folder-name">Folder name</label>
+                <input id="references-folder-name" maxlength="100" required>
+                <div class="references-upload-actions references-dialog-actions">
+                  <button type="button" class="references-button secondary" id="references-folder-cancel">Cancel</button>
+                  <button type="submit" class="references-button" id="references-folder-submit">Create folder</button>
+                </div>
+              </form>
+            </div>
           </div>
           <section class="references-reader" id="references-reader" aria-label="Document reader" hidden>
             <div class="references-reader-file">
@@ -9472,7 +9528,15 @@ function renderPaxLoadTable() {
 
     // References are separate Storage objects, never part of a flight snapshot.
     var REFERENCES_BUCKET = 'pts-references';
+    var REFERENCES_FOLDER_META = '_pts_reference_folders';
     var referenceDocuments = [];
+    var referenceFolders = [];
+    var referenceSelectedFolder = 'all';
+    var referenceFolderBusy = false;
+    var referenceMoving = false;
+    var referenceFolderOrigin = null;
+    var pendingReferenceMove = null;
+    var referenceMoveTrigger = null;
     var referenceLoadSequence = 0;
     var referenceUploading = false;
     var referenceLoaded = false;
@@ -9501,12 +9565,15 @@ function renderPaxLoadTable() {
     }
 
     function referenceMetadataDecode(name) {
-      var encoded = name.slice(name.indexOf('.') + 1).replace(/-/g, '+').replace(/_/g, '/');
-      var binary = atob(encoded);
-      var bytes = Uint8Array.from(binary, function(c) { return c.charCodeAt(0); });
-      var value = JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(bytes));
+      var value = referenceDecodeValue(name.slice(name.indexOf('.') + 1));
       if (!Array.isArray(value) || value.length !== 2 || typeof value[0] !== 'string' || !value[0] || typeof value[1] !== 'string' || !value[1]) throw new Error('Invalid document metadata');
       return value;
+    }
+
+    function referenceDecodeValue(encoded) {
+      var binary = atob(encoded.replace(/-/g, '+').replace(/_/g, '/'));
+      var bytes = Uint8Array.from(binary, function(c) { return c.charCodeAt(0); });
+      return JSON.parse(new TextDecoder('utf-8', { fatal:true }).decode(bytes));
     }
 
     function referenceSize(size) {
@@ -9521,8 +9588,39 @@ function renderPaxLoadTable() {
       return extension ? extension[1].toUpperCase() : 'FILE';
     }
 
+    function referenceFolderName(id) {
+      if (!id) return 'Unfiled';
+      var folder = referenceFolders.find(function(item) { return item.id === id; });
+      return folder ? folder.name : 'Folder unavailable';
+    }
+
+    function referenceFolderOptions(select, selected) {
+      select.replaceChildren(new Option('Unfiled', ''));
+      referenceFolders.forEach(function(folder) { select.add(new Option(folder.name, folder.id)); });
+      select.value = referenceFolders.some(function(folder) { return folder.id === selected; }) ? selected : '';
+    }
+
+    function renderReferenceFolders() {
+      var list = document.getElementById('references-folders-list');
+      list.replaceChildren();
+      var entries = [{ id:'all', name:'All documents' }, { id:'', name:'Unfiled' }].concat(referenceFolders);
+      entries.forEach(function(folder) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-current', String(referenceSelectedFolder === folder.id));
+        var label = document.createElement('span');
+        label.textContent = folder.name;
+        var count = document.createElement('span');
+        count.textContent = String(folder.id === 'all' ? referenceDocuments.length : referenceDocuments.filter(function(doc) { return doc.folderId === folder.id; }).length);
+        button.append(label, count);
+        button.addEventListener('click', function() { referenceSelectedFolder = folder.id; renderReferences(); });
+        list.appendChild(button);
+      });
+    }
+
     function renderReferences() {
       if (!referenceLoaded) return;
+      renderReferenceFolders();
       var search = document.getElementById('references-search').value.trim().toLocaleLowerCase();
       var filter = document.getElementById('references-filter');
       var category = filter.value;
@@ -9537,7 +9635,8 @@ function renderPaxLoadTable() {
       if (categories.indexOf(category) !== -1) filter.value = category;
       else category = '';
       var matches = referenceDocuments.filter(function(doc) {
-        return (!category || doc.category === category) && (!search || (doc.name + ' ' + doc.category).toLocaleLowerCase().indexOf(search) !== -1);
+        return (referenceSelectedFolder === 'all' || doc.folderId === referenceSelectedFolder) &&
+          (!category || doc.category === category) && (!search || (doc.name + ' ' + doc.category).toLocaleLowerCase().indexOf(search) !== -1);
       });
       var descending = document.getElementById('references-sort').value === 'desc';
       matches.sort(function(a,b) { return descending ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name); });
@@ -9553,7 +9652,7 @@ function renderPaxLoadTable() {
         nameLink.addEventListener('click', function() { accessReference(doc, nameLink); });
         nameCell.appendChild(nameLink);
         row.appendChild(nameCell);
-        [referenceType(doc.name) + ' · ' + referenceSize(doc.size), doc.category].forEach(function(text) {
+        [referenceType(doc.name) + ' · ' + referenceSize(doc.size), doc.category, referenceFolderName(doc.folderId)].forEach(function(text) {
           var cell = document.createElement('td');
           cell.textContent = text;
           row.appendChild(cell);
@@ -9561,7 +9660,7 @@ function renderPaxLoadTable() {
         var actionCell = document.createElement('td');
         var actions = document.createElement('div');
         actions.className = 'references-actions';
-        ['Open', 'Remove'].forEach(function(label) {
+        ['Move', 'Remove'].forEach(function(label) {
           var button = document.createElement('button');
           button.type = 'button';
           button.className = 'references-button ' + (label === 'Remove' ? 'danger' : 'secondary');
@@ -9569,7 +9668,7 @@ function renderPaxLoadTable() {
           button.setAttribute('aria-label', label + ' ' + doc.name);
           button.addEventListener('click', function() {
             if (label === 'Remove') confirmReferenceRemoval(doc, button);
-            else accessReference(doc, button);
+            else openReferenceMove(doc, button);
           });
           actions.appendChild(button);
         });
@@ -9582,10 +9681,24 @@ function renderPaxLoadTable() {
       else referenceStatus(referenceDocuments.length ? (matches.length ? matches.length + ' document' + (matches.length === 1 ? '' : 's') : 'No documents match your search.') : 'No documents yet. Upload your first reference.', false);
     }
 
+    async function listReferenceObjects(prefix) {
+      var files = [], offset = 0, page;
+      do {
+        var result = await supabaseClient.storage.from(REFERENCES_BUCKET).list(prefix, { limit:100, offset:offset, sortBy:{column:'name', order:'asc'} });
+        if (result.error) throw result.error;
+        page = result.data;
+        if (!Array.isArray(page)) throw new Error('Invalid response from storage');
+        files = files.concat(page);
+        offset += page.length;
+      } while (page.length === 100);
+      return files;
+    }
+
     async function loadReferences() {
       var sequence = ++referenceLoadSequence;
       var userId = cloudUser && cloudUser.id;
       referenceDocuments = [];
+      referenceFolders = [];
       referenceLoaded = false;
       referenceInvalidCount = 0;
       referenceNotice = '';
@@ -9596,18 +9709,25 @@ function renderPaxLoadTable() {
       }
       referenceStatus('Loading documents…', false);
       try {
-        var files = [];
-        var offset = 0;
-        var page;
-        do {
-          var result = await supabaseClient.storage.from(REFERENCES_BUCKET).list(userId, { limit:100, offset:offset, sortBy:{column:'name', order:'asc'} });
-          if (result.error) throw result.error;
-          page = result.data;
-          if (!Array.isArray(page)) throw new Error('Invalid response from storage');
-          files = files.concat(page);
-          offset += page.length;
-        } while (page.length === 100);
+        var listings = await Promise.all([listReferenceObjects(userId), listReferenceObjects(userId + '/' + REFERENCES_FOLDER_META)]);
         if (sequence !== referenceLoadSequence || !cloudUser || cloudUser.id !== userId) return;
+        var files = listings[0], metadataFiles = listings[1];
+        var folders = [], documents = [], assignments = new Set();
+        metadataFiles.forEach(function(file) {
+          if (!file.id) return;
+          var folderMatch = /^f\.([0-9a-f-]{36})\.([A-Za-z0-9_-]+)$/i.exec(file.name);
+          var assignmentMatch = /^d\.([0-9a-f-]{36})$/i.exec(file.name);
+          if (folderMatch) {
+            var name = referenceDecodeValue(folderMatch[2]);
+            if (typeof name !== 'string' || !name.trim()) throw new Error('Invalid folder metadata');
+            folders.push({ id:folderMatch[1], name:name });
+          } else if (assignmentMatch) {
+            assignments.add(assignmentMatch[1]);
+          } else {
+            throw new Error('Unrecognized folder metadata');
+          }
+        });
+        folders.sort(function(a,b) { return a.name.localeCompare(b.name); });
         var invalid = 0;
         files.forEach(function(file) {
           if (!file.id) return;
@@ -9615,9 +9735,25 @@ function renderPaxLoadTable() {
             if (!/^[0-9a-f-]{36}\.[A-Za-z0-9_-]+$/i.test(file.name)) throw new Error('Unrecognized file name');
             var metadata = referenceMetadataDecode(file.name);
             var size = file.metadata && file.metadata.size != null ? Number(file.metadata.size) : NaN;
-            referenceDocuments.push({ name:metadata[0], category:metadata[1], size:size, path:userId + '/' + file.name, userId:userId });
+            documents.push({ id:file.name.slice(0, 36), name:metadata[0], category:metadata[1], size:size, path:userId + '/' + file.name, userId:userId, folderId:'', hasFolderAssignment:false });
           } catch (error) { invalid++; }
         });
+        var assignedDocuments = documents.filter(function(doc) { return assignments.has(doc.id); });
+        for (var start = 0; start < assignedDocuments.length; start += 8) {
+          await Promise.all(assignedDocuments.slice(start, start + 8).map(async function(doc) {
+            var result = await supabaseClient.storage.from(REFERENCES_BUCKET).download(userId + '/' + REFERENCES_FOLDER_META + '/d.' + doc.id);
+            if (result.error) throw result.error;
+            if (!result.data) throw new Error('Folder assignment could not be read');
+            var value = JSON.parse(await result.data.text());
+            if (!value || typeof value.folderId !== 'string' || (value.folderId && !folders.some(function(folder) { return folder.id === value.folderId; }))) throw new Error('Invalid or missing folder assignment');
+            doc.folderId = value.folderId;
+            doc.hasFolderAssignment = true;
+          }));
+          if (sequence !== referenceLoadSequence || !cloudUser || cloudUser.id !== userId) return;
+        }
+        referenceFolders = folders;
+        referenceDocuments = documents;
+        if (referenceSelectedFolder !== 'all' && referenceSelectedFolder && !folders.some(function(folder) { return folder.id === referenceSelectedFolder; })) referenceSelectedFolder = 'all';
         referenceInvalidCount = invalid;
         referenceLoaded = true;
         renderReferences();
@@ -9636,8 +9772,13 @@ function renderPaxLoadTable() {
       var fileInput = document.getElementById('references-file');
       var file = fileInput.files[0];
       var category = document.getElementById('references-upload-category').value.trim() || 'Uncategorized';
-      if (!supabaseClient || !userId || !file) {
-        showToast('Sign in and select a document before uploading.', 'red');
+      var folderId = document.getElementById('references-upload-folder').value;
+      if (!referenceLoaded || !supabaseClient || !userId || !file) {
+        showToast('Sign in, refresh the library, and select a document before uploading.', 'red');
+        return;
+      }
+      if (folderId && !referenceFolders.some(function(folder) { return folder.id === folderId; })) {
+        showToast('That folder is unavailable. Refresh the library.', 'red');
         return;
       }
       var path;
@@ -9653,20 +9794,40 @@ function renderPaxLoadTable() {
       document.getElementById('references-upload-submit').disabled = true;
       document.getElementById('references-upload-cancel').disabled = true;
       document.getElementById('references-choose').disabled = true;
+      document.getElementById('references-upload-folder').disabled = true;
+      document.getElementById('references-upload-new-folder').disabled = true;
       referenceStatus('Uploading ' + file.name + '…', false);
       try {
         var result = await supabaseClient.storage.from(REFERENCES_BUCKET).upload(path, file, { contentType:'application/octet-stream', upsert:false });
         if (result.error) throw result.error;
+        if (!result.data) throw new Error('Storage did not confirm the upload');
+        if (!cloudUser || cloudUser.id !== userId || authGeneration !== referenceAuthGeneration) return;
+        var assignmentError = null;
+        if (folderId) {
+          try {
+            await writeReferenceAssignment({ id:path.slice(userId.length + 1, userId.length + 37), userId:userId, hasFolderAssignment:false }, folderId);
+          } catch (error) { assignmentError = error; }
+        }
+        if (!cloudUser || cloudUser.id !== userId || authGeneration !== referenceAuthGeneration) return;
         fileInput.value = '';
-        document.getElementById('references-upload-form').hidden = true;
+        document.getElementById('references-upload-dialog').hidden = true;
         document.getElementById('references-upload-category').value = '';
-        if (cloudUser && cloudUser.id === userId && authGeneration === referenceAuthGeneration) {
+        if (assignmentError) {
+          console.error('Could not assign uploaded reference folder', assignmentError);
+          await loadReferences();
+          if (!cloudUser || cloudUser.id !== userId || authGeneration !== referenceAuthGeneration) return;
+          referenceNotice = 'Document uploaded, but its folder could not be confirmed. Refresh the library before moving it.';
+          referenceStatus(referenceNotice, true);
+          showToast('Document uploaded; folder assignment could not be confirmed.', 'red');
+        } else {
           showToast('Reference uploaded.', 'green');
           await loadReferences();
         }
       } catch (error) {
         console.error('Could not upload reference', error);
         if (authGeneration === referenceAuthGeneration) {
+          referenceLoadSequence++;
+          referenceLoaded = false;
           referenceNotice = 'Upload could not be confirmed: ' + (error.message || 'Storage is unavailable') + '. Refresh the library before retrying.';
           referenceStatus(referenceNotice, true);
           showToast('Reference upload could not be confirmed.', 'red');
@@ -9676,6 +9837,165 @@ function renderPaxLoadTable() {
         document.getElementById('references-upload-submit').disabled = false;
         document.getElementById('references-upload-cancel').disabled = false;
         document.getElementById('references-choose').disabled = false;
+        document.getElementById('references-upload-folder').disabled = false;
+        document.getElementById('references-upload-new-folder').disabled = false;
+      }
+    }
+
+    async function writeReferenceAssignment(doc, folderId) {
+      var path = doc.userId + '/' + REFERENCES_FOLDER_META + '/d.' + doc.id;
+      var body = new Blob([JSON.stringify({ folderId:folderId })], { type:'application/json' });
+      var storage = supabaseClient.storage.from(REFERENCES_BUCKET);
+      var result = doc.hasFolderAssignment
+        ? await storage.update(path, body, { contentType:'application/json', cacheControl:'0' })
+        : await storage.upload(path, body, { contentType:'application/json', cacheControl:'0', upsert:false });
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error('Storage did not confirm the folder assignment');
+    }
+
+    function openReferenceMove(doc, trigger) {
+      if (!referenceLoaded || !cloudUser || cloudUser.id !== doc.userId || referenceMoving) {
+        showToast('Refresh the library and sign in before moving a document.', 'red');
+        return;
+      }
+      pendingReferenceMove = doc;
+      referenceMoveTrigger = trigger;
+      document.getElementById('references-move-name').textContent = doc.name;
+      referenceFolderOptions(document.getElementById('references-move-folder'), doc.folderId);
+      document.getElementById('references-move-dialog').hidden = false;
+      document.getElementById('references-move-folder').focus();
+    }
+
+    function closeReferenceMove(restoreFocus) {
+      document.getElementById('references-move-dialog').hidden = true;
+      pendingReferenceMove = null;
+      if (restoreFocus && referenceMoveTrigger && referenceMoveTrigger.isConnected) referenceMoveTrigger.focus();
+      referenceMoveTrigger = null;
+    }
+
+    async function moveReference(event) {
+      event.preventDefault();
+      var doc = pendingReferenceMove;
+      if (!doc || referenceMoving) return;
+      if (!referenceLoaded || !cloudUser || cloudUser.id !== doc.userId) {
+        closeReferenceMove(false);
+        showToast('Refresh the library and sign in before moving a document.', 'red');
+        return;
+      }
+      var folderId = document.getElementById('references-move-folder').value;
+      if (folderId && !referenceFolders.some(function(folder) { return folder.id === folderId; })) {
+        showToast('That folder is unavailable. Refresh the library.', 'red');
+        return;
+      }
+      if (folderId === doc.folderId) { closeReferenceMove(true); return; }
+      var generation = referenceAuthGeneration;
+      referenceMoving = true;
+      document.getElementById('references-move-submit').disabled = true;
+      document.getElementById('references-move-cancel').disabled = true;
+      document.getElementById('references-move-new-folder').disabled = true;
+      try {
+        await writeReferenceAssignment(doc, folderId);
+        if (!cloudUser || cloudUser.id !== doc.userId || generation !== referenceAuthGeneration) return;
+        closeReferenceMove(false);
+        await loadReferences();
+        if (!cloudUser || cloudUser.id !== doc.userId || generation !== referenceAuthGeneration) return;
+        if (referenceLoaded) showToast('Document moved.', 'green');
+      } catch (error) {
+        console.error('Could not move reference', error);
+        if (cloudUser && cloudUser.id === doc.userId && generation === referenceAuthGeneration) {
+          closeReferenceMove(true);
+          referenceLoadSequence++;
+          referenceLoaded = false;
+          referenceNotice = 'Move could not be confirmed: ' + (error.message || 'Storage is unavailable') + '. Refresh the library before retrying. Check the folder setup if this persists.';
+          referenceStatus(referenceNotice, true);
+          showToast('Document move could not be confirmed.', 'red');
+        }
+      } finally {
+        referenceMoving = false;
+        document.getElementById('references-move-submit').disabled = false;
+        document.getElementById('references-move-cancel').disabled = false;
+        document.getElementById('references-move-new-folder').disabled = false;
+      }
+    }
+
+    function openReferenceFolder(origin) {
+      if (!referenceLoaded || !supabaseClient || !cloudUser) {
+        showToast('Sign in and load your library before creating a folder.', 'red');
+        return;
+      }
+      referenceFolderOrigin = origin;
+      if (origin === 'upload') document.getElementById('references-upload-dialog').hidden = true;
+      if (origin === 'move') document.getElementById('references-move-dialog').hidden = true;
+      document.getElementById('references-folder-name').value = '';
+      document.getElementById('references-folder-dialog').hidden = false;
+      document.getElementById('references-folder-name').focus();
+    }
+
+    function closeReferenceFolder(restoreFocus) {
+      document.getElementById('references-folder-dialog').hidden = true;
+      var origin = referenceFolderOrigin;
+      referenceFolderOrigin = null;
+      if (restoreFocus && origin === 'upload') {
+        document.getElementById('references-upload-dialog').hidden = false;
+        document.getElementById('references-upload-new-folder').focus();
+      } else if (restoreFocus && origin === 'move') {
+        document.getElementById('references-move-dialog').hidden = false;
+        document.getElementById('references-move-new-folder').focus();
+      } else if (restoreFocus) document.getElementById('references-new-folder').focus();
+    }
+
+    async function createReferenceFolder(event) {
+      event.preventDefault();
+      if (referenceFolderBusy) return;
+      var name = document.getElementById('references-folder-name').value.trim();
+      var userId = cloudUser && cloudUser.id;
+      var generation = referenceAuthGeneration;
+      if (!referenceLoaded || !supabaseClient || !userId) {
+        showToast('Sign in and refresh the library before creating a folder.', 'red');
+        return;
+      }
+      if (!name || name.length > 100 || ['unfiled', 'all documents'].indexOf(name.toLocaleLowerCase()) !== -1 ||
+          referenceFolders.some(function(folder) { return folder.name.toLocaleLowerCase() === name.toLocaleLowerCase(); })) {
+        showToast('Choose a unique folder name other than All documents or Unfiled.', 'red');
+        return;
+      }
+      var id = crypto.randomUUID();
+      var path = userId + '/' + REFERENCES_FOLDER_META + '/f.' + id + '.' + referenceMetadataEncode(name);
+      if (path.length > 1024) { showToast('Folder name is too long.', 'red'); return; }
+      var origin = referenceFolderOrigin;
+      referenceFolderBusy = true;
+      document.getElementById('references-folder-submit').disabled = true;
+      document.getElementById('references-folder-cancel').disabled = true;
+      try {
+        var result = await supabaseClient.storage.from(REFERENCES_BUCKET).upload(path, new Blob([]), { contentType:'application/octet-stream', upsert:false });
+        if (result.error) throw result.error;
+        if (!result.data) throw new Error('Storage did not confirm folder creation');
+        if (!cloudUser || cloudUser.id !== userId || generation !== referenceAuthGeneration) return;
+        await loadReferences();
+        if (!cloudUser || cloudUser.id !== userId || generation !== referenceAuthGeneration) return;
+        closeReferenceFolder(true);
+        if (!referenceLoaded || !referenceFolders.some(function(folder) { return folder.id === id; })) {
+          showToast('Folder created, but the library could not be refreshed.', 'red');
+          return;
+        }
+        if (origin === 'upload') referenceFolderOptions(document.getElementById('references-upload-folder'), id);
+        else if (origin === 'move') referenceFolderOptions(document.getElementById('references-move-folder'), id);
+        else { referenceSelectedFolder = id; renderReferences(); }
+        showToast('Folder created.', 'green');
+      } catch (error) {
+        console.error('Could not create reference folder', error);
+        if (cloudUser && cloudUser.id === userId && generation === referenceAuthGeneration) {
+          closeReferenceFolder(true);
+          referenceLoadSequence++;
+          referenceLoaded = false;
+          referenceNotice = 'Folder creation could not be confirmed: ' + (error.message || 'Storage is unavailable') + '. Refresh the library before retrying.';
+          referenceStatus(referenceNotice, true);
+          showToast('Folder creation could not be confirmed.', 'red');
+        }
+      } finally {
+        referenceFolderBusy = false;
+        document.getElementById('references-folder-submit').disabled = false;
+        document.getElementById('references-folder-cancel').disabled = false;
       }
     }
 
@@ -9958,9 +10278,25 @@ function renderPaxLoadTable() {
           throw new Error('Storage did not confirm removal. Check the delete policy.');
         }
         if (!cloudUser || cloudUser.id !== doc.userId || authGeneration !== referenceAuthGeneration) return;
+        var cleanupError = null;
+        if (doc.hasFolderAssignment) {
+          try {
+            var assignmentPath = doc.userId + '/' + REFERENCES_FOLDER_META + '/d.' + doc.id;
+            var cleanup = await supabaseClient.storage.from(REFERENCES_BUCKET).remove([assignmentPath]);
+            if (cleanup.error) throw cleanup.error;
+            if (!Array.isArray(cleanup.data) || !cleanup.data.some(function(item) { return item.name === assignmentPath; })) throw new Error('Storage did not confirm metadata cleanup');
+          } catch (error) { cleanupError = error; }
+        }
+        if (!cloudUser || cloudUser.id !== doc.userId || authGeneration !== referenceAuthGeneration) return;
         closeReferenceRemoval(false);
-        showToast('Document removed from your library.', 'green');
         await loadReferences();
+        if (!cloudUser || cloudUser.id !== doc.userId || authGeneration !== referenceAuthGeneration) return;
+        if (cleanupError) {
+          console.error('Could not remove reference folder assignment', cleanupError);
+          referenceNotice = 'Document removed, but its folder metadata could not be cleaned up.';
+          referenceStatus(referenceNotice, true);
+          showToast('Document removed; folder metadata cleanup failed.', 'red');
+        } else showToast('Document removed from your library.', 'green');
         if (cloudUser && cloudUser.id === doc.userId && authGeneration === referenceAuthGeneration && document.getElementById('tab-references').classList.contains('active')) {
           document.getElementById('references-refresh').focus();
         }
@@ -9984,15 +10320,50 @@ function renderPaxLoadTable() {
       var input = document.getElementById('references-file');
       var form = document.getElementById('references-upload-form');
       safeOn('references-refresh', loadReferences);
-      safeOn('references-choose', function() { input.click(); });
+      safeOn('references-choose', function() {
+        if (!referenceLoaded || !cloudUser) { showToast('Sign in and load your library before uploading.', 'red'); return; }
+        input.click();
+      });
       input.addEventListener('change', function() {
         if (!input.files.length) return;
         document.getElementById('references-selected-file').textContent = input.files[0].name;
-        form.hidden = false;
+        referenceFolderOptions(document.getElementById('references-upload-folder'), referenceSelectedFolder === 'all' ? '' : referenceSelectedFolder);
+        document.getElementById('references-upload-dialog').hidden = false;
         document.getElementById('references-upload-category').focus();
       });
-      safeOn('references-upload-cancel', function() { input.value = ''; form.hidden = true; });
+      function cancelUpload() {
+        if (referenceUploading) return;
+        input.value = '';
+        document.getElementById('references-upload-dialog').hidden = true;
+        document.getElementById('references-choose').focus();
+      }
+      safeOn('references-upload-cancel', cancelUpload);
       form.addEventListener('submit', uploadReference);
+      safeOn('references-new-folder', function() { openReferenceFolder('library'); });
+      safeOn('references-upload-new-folder', function() { openReferenceFolder('upload'); });
+      safeOn('references-move-new-folder', function() { openReferenceFolder('move'); });
+      safeOn('references-folder-cancel', function() { if (!referenceFolderBusy) closeReferenceFolder(true); });
+      safeOn('references-move-cancel', function() { if (!referenceMoving) closeReferenceMove(true); });
+      document.getElementById('references-folder-form').addEventListener('submit', createReferenceFolder);
+      document.getElementById('references-move-form').addEventListener('submit', moveReference);
+      [
+        ['references-upload-dialog', cancelUpload, function() { return referenceUploading; }],
+        ['references-move-dialog', function() { closeReferenceMove(true); }, function() { return referenceMoving; }],
+        ['references-folder-dialog', function() { closeReferenceFolder(true); }, function() { return referenceFolderBusy; }]
+      ].forEach(function(dialog) {
+        var element = document.getElementById(dialog[0]);
+        element.addEventListener('click', function(event) { if (event.target === element && !dialog[2]()) dialog[1](); });
+        element.addEventListener('keydown', function(event) {
+          if (event.key === 'Escape' && !dialog[2]()) { event.preventDefault(); dialog[1](); }
+          if (event.key === 'Tab') {
+            var focusable = Array.from(element.querySelectorAll('input:not([disabled]), select:not([disabled]), button:not([disabled])'));
+            if (!focusable.length) return;
+            var first = focusable[0], last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+          }
+        });
+      });
       document.getElementById('references-search').addEventListener('input', renderReferences);
       document.getElementById('references-filter').addEventListener('change', renderReferences);
       document.getElementById('references-sort').addEventListener('change', renderReferences);
@@ -10020,16 +10391,23 @@ function renderPaxLoadTable() {
       referenceLoadSequence++;
       referenceAuthGeneration++;
       referenceDocuments = [];
+      referenceFolders = [];
+      referenceSelectedFolder = 'all';
       referenceLoaded = false;
       referenceInvalidCount = 0;
       referenceNotice = '';
       closeReferenceReader(false);
       closeReferenceRemoval(false);
+      closeReferenceMove(false);
+      closeReferenceFolder(false);
       document.getElementById('references-list').replaceChildren();
+      document.getElementById('references-folders-list').replaceChildren();
       document.getElementById('references-file').value = '';
       document.getElementById('references-search').value = '';
       document.getElementById('references-upload-category').value = '';
-      document.getElementById('references-upload-form').hidden = true;
+      document.getElementById('references-upload-dialog').hidden = true;
+      document.getElementById('references-move-dialog').hidden = true;
+      document.getElementById('references-folder-dialog').hidden = true;
       document.getElementById('references-filter').replaceChildren(new Option('All categories', ''));
       document.getElementById('references-sort').value = 'asc';
       document.getElementById('references-category-options').replaceChildren();
