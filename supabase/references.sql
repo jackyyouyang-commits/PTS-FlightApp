@@ -30,6 +30,14 @@ with check (
   and (storage.foldername(name))[1] = (select auth.uid()::text)
 );
 
+drop policy if exists "PTS references delete own files" on storage.objects;
+create policy "PTS references delete own files"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'pts-references'
+  and (storage.foldername(name))[1] = (select auth.uid()::text)
+);
+
 drop policy if exists "PTS references enforce account isolation" on storage.objects;
 create policy "PTS references enforce account isolation"
 on storage.objects as restrictive for all to public

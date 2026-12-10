@@ -1407,6 +1407,7 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-heading p { margin:5px 0 0; color:#526a68; font-size:13px; }
       .references-button { border:1px solid #00645e; border-radius:7px; background:#00645e; color:white; padding:8px 13px; font-size:13px; font-weight:700; cursor:pointer; }
       .references-button.secondary { background:white; color:#00645e; }
+      .references-button.danger { background:white; border-color:#c53030; color:#b42318; }
       .references-button:disabled { opacity:.55; cursor:wait; }
       .references-controls { display:flex; gap:10px; margin:18px 0 12px; flex-wrap:wrap; }
       .references-controls input, .references-controls select, .references-upload input { min-width:0; border:1px solid #b9cdca; border-radius:7px; padding:8px 10px; background:#fff; font-size:14px; }
@@ -1421,10 +1422,10 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; }
       .references-table th { background:#e9f4f1; color:#365b57; text-align:left; font-size:12px; padding:9px 10px; }
       .references-table td { border-bottom:1px solid #e3eeeb; padding:8px 10px; vertical-align:middle; overflow-wrap:anywhere; }
-      .references-table th:nth-child(1) { width:38%; }
-      .references-table th:nth-child(2) { width:22%; }
-      .references-table th:nth-child(3) { width:18%; }
-      .references-table th:nth-child(4) { width:22%; }
+      .references-table th:nth-child(1) { width:34%; }
+      .references-table th:nth-child(2) { width:20%; }
+      .references-table th:nth-child(3) { width:16%; }
+      .references-table th:nth-child(4) { width:30%; }
       .references-actions { display:flex; gap:6px; flex-wrap:wrap; }
       .references-actions button { padding:5px 8px; font-size:12px; }
       .references-status { margin:12px 0 0; color:#526a68; font-size:13px; }
@@ -1893,6 +1894,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         <div style="margin-top:18px;display:flex;gap:12px;justify-content:center;">
           <button id="signout-confirm-yes" type="button" style="background:#F3F4F6;color:#111827;border:1px solid #E5E7EB;padding:10px 18px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;min-height:40px;">Yes</button>
           <button id="signout-confirm-no" type="button" style="background:#374151;color:white;border:none;padding:10px 18px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;min-height:40px;">No</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="reference-remove-modal" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="reference-remove-title" aria-describedby="reference-remove-description">
+      <div class="modal-card" style="max-width:460px;padding:20px;text-align:center;">
+        <div id="reference-remove-title" style="font-size:15px;font-weight:700;color:#7f1d1d;">Remove this document?</div>
+        <div id="reference-remove-description" style="margin-top:12px;color:#374151;font-size:13px;overflow-wrap:anywhere;">
+          <strong id="reference-remove-name"></strong>
+          <div>This permanently removes the document from your library on all devices.</div>
+        </div>
+        <div style="margin-top:18px;display:flex;gap:12px;justify-content:center;">
+          <button type="button" class="references-button secondary" id="reference-remove-cancel">Cancel</button>
+          <button type="button" class="references-button" id="reference-remove-confirm" style="background:#b42318;border-color:#b42318;">Remove document</button>
         </div>
       </div>
     </div>
@@ -9397,6 +9412,9 @@ function renderPaxLoadTable() {
     var referenceInvalidCount = 0;
     var referenceNotice = '';
     var referenceAuthGeneration = 0;
+    var pendingReferenceRemoval = null;
+    var referenceRemovalTrigger = null;
+    var referenceRemoving = false;
 
     function referenceStatus(message, isError) {
       var el = document.getElementById('references-status');
@@ -9462,13 +9480,16 @@ function renderPaxLoadTable() {
         var actionCell = document.createElement('td');
         var actions = document.createElement('div');
         actions.className = 'references-actions';
-        ['Open', 'Download'].forEach(function(label) {
+        ['Open', 'Download', 'Remove'].forEach(function(label) {
           var button = document.createElement('button');
           button.type = 'button';
-          button.className = 'references-button secondary';
+          button.className = 'references-button ' + (label === 'Remove' ? 'danger' : 'secondary');
           button.textContent = label;
           button.setAttribute('aria-label', label + ' ' + doc.name);
-          button.addEventListener('click', function() { accessReference(doc, label === 'Open'); });
+          button.addEventListener('click', function() {
+            if (label === 'Remove') confirmReferenceRemoval(doc, button);
+            else accessReference(doc, label === 'Open');
+          });
           actions.appendChild(button);
         });
         actionCell.appendChild(actions);
@@ -9620,6 +9641,68 @@ function renderPaxLoadTable() {
       }
     }
 
+    function confirmReferenceRemoval(doc, trigger) {
+      if (!supabaseClient || !cloudUser || cloudUser.id !== doc.userId) {
+        showToast('Sign in to remove this document.', 'red');
+        return;
+      }
+      if (referenceRemoving) return;
+      pendingReferenceRemoval = doc;
+      referenceRemovalTrigger = trigger;
+      document.getElementById('reference-remove-name').textContent = doc.name;
+      document.getElementById('reference-remove-modal').style.display = 'flex';
+      document.getElementById('reference-remove-cancel').focus();
+    }
+
+    function closeReferenceRemoval(restoreFocus) {
+      document.getElementById('reference-remove-modal').style.display = 'none';
+      document.getElementById('reference-remove-name').textContent = '';
+      pendingReferenceRemoval = null;
+      if (restoreFocus && referenceRemovalTrigger && referenceRemovalTrigger.isConnected) referenceRemovalTrigger.focus();
+      referenceRemovalTrigger = null;
+    }
+
+    async function removeReference() {
+      var doc = pendingReferenceRemoval;
+      if (referenceRemoving || !doc) return;
+      if (!supabaseClient || !cloudUser || cloudUser.id !== doc.userId) {
+        closeReferenceRemoval(false);
+        showToast('Sign in to remove this document.', 'red');
+        return;
+      }
+      var authGeneration = referenceAuthGeneration;
+      referenceRemoving = true;
+      document.getElementById('reference-remove-confirm').disabled = true;
+      document.getElementById('reference-remove-cancel').disabled = true;
+      try {
+        var result = await supabaseClient.storage.from(REFERENCES_BUCKET).remove([doc.path]);
+        if (result.error) throw result.error;
+        if (!Array.isArray(result.data) || !result.data.some(function(item) { return item.name === doc.path; })) {
+          throw new Error('Storage did not confirm removal. Check the delete policy.');
+        }
+        if (!cloudUser || cloudUser.id !== doc.userId || authGeneration !== referenceAuthGeneration) return;
+        closeReferenceRemoval(false);
+        showToast('Document removed from your library.', 'green');
+        await loadReferences();
+        if (cloudUser && cloudUser.id === doc.userId && authGeneration === referenceAuthGeneration && document.getElementById('tab-references').classList.contains('active')) {
+          document.getElementById('references-refresh').focus();
+        }
+      } catch (error) {
+        console.error('Could not remove reference', error);
+        if (authGeneration === referenceAuthGeneration && cloudUser && cloudUser.id === doc.userId) {
+          referenceLoadSequence++;
+          closeReferenceRemoval(true);
+          referenceNotice = 'Removal could not be confirmed: ' + (error.message || 'Storage is unavailable') + ' Refresh the library before retrying.';
+          referenceStatus(referenceNotice, true);
+          showToast('Document removal could not be confirmed.', 'red');
+        }
+      } finally {
+        referenceRemoving = false;
+        document.getElementById('reference-remove-confirm').disabled = false;
+        document.getElementById('reference-remove-cancel').disabled = false;
+      }
+    }
+
     function initReferences() {
       var input = document.getElementById('references-file');
       var form = document.getElementById('references-upload-form');
@@ -9635,6 +9718,23 @@ function renderPaxLoadTable() {
       form.addEventListener('submit', uploadReference);
       document.getElementById('references-search').addEventListener('input', renderReferences);
       document.getElementById('references-filter').addEventListener('change', renderReferences);
+      safeOn('reference-remove-confirm', removeReference);
+      safeOn('reference-remove-cancel', function() { if (!referenceRemoving) closeReferenceRemoval(true); });
+      var removeModal = document.getElementById('reference-remove-modal');
+      removeModal.addEventListener('click', function(event) {
+        if (event.target === removeModal && !referenceRemoving) closeReferenceRemoval(true);
+      });
+      removeModal.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape' && !referenceRemoving) {
+          event.preventDefault();
+          closeReferenceRemoval(true);
+        } else if (event.key === 'Tab' && !referenceRemoving) {
+          var cancel = document.getElementById('reference-remove-cancel');
+          var confirm = document.getElementById('reference-remove-confirm');
+          if (event.shiftKey && document.activeElement === cancel) { event.preventDefault(); confirm.focus(); }
+          else if (!event.shiftKey && document.activeElement === confirm) { event.preventDefault(); cancel.focus(); }
+        }
+      });
     }
 
     function clearReferencesOnSignOut() {
@@ -9644,6 +9744,7 @@ function renderPaxLoadTable() {
       referenceLoaded = false;
       referenceInvalidCount = 0;
       referenceNotice = '';
+      closeReferenceRemoval(false);
       document.getElementById('references-list').replaceChildren();
       document.getElementById('references-file').value = '';
       document.getElementById('references-search').value = '';
