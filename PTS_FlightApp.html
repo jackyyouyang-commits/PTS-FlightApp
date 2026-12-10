@@ -1449,9 +1449,8 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-folders button[aria-current="true"] { background:#dcefe9; color:#005c5c; font-weight:700; }
       .references-folders button span:first-child { overflow-wrap:anywhere; }
       .references-folder-item { width:100%; min-width:0; max-width:100%; }
-      .references-folder-tools { display:flex; gap:4px; padding-left:5px; }
-      .references-folders .references-folder-tools button { width:auto; padding:3px 5px; font-size:11px; text-decoration:underline; }
-      .references-folders .references-folder-tools .danger { color:#b42318; }
+      .references-folder-action-trigger { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+      .references-folder-hint { max-width:180px; margin:0 6px 8px; color:#526a68; font-size:11px; }
       .references-main { min-width:0; }
       .references-main .references-controls { margin-top:0; }
       .references-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; }
@@ -1493,6 +1492,7 @@ document.addEventListener('DOMContentLoaded', function() {
         .references-layout { grid-template-columns:1fr; }
         .references-folders { min-width:0; display:flex; flex-wrap:wrap; gap:4px; }
         .references-folders h3 { width:100%; }
+        .references-folder-hint { width:100%; }
         .references-folders button { width:auto; }
         .references-folder-item { width:auto; min-width:140px; }
         .references-folders .references-folder-item > button { width:100%; }
@@ -2981,7 +2981,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <datalist id="references-category-options"></datalist>
             <div class="references-layout">
               <nav class="references-folders" aria-label="Reference folders">
-                <h3>Folders</h3><div id="references-folders-list" style="display:contents"></div>
+                <h3>Folders</h3>
+                <p id="references-folder-hint" class="references-folder-hint">Press and hold or right-click a folder for options. Keyboard: Shift+F10.</p>
+                <div id="references-folders-list" style="display:contents"></div>
               </nav>
               <div class="references-main">
                 <div class="references-controls">
@@ -3045,6 +3047,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 <div class="references-upload-actions references-dialog-actions">
                   <button type="button" class="references-button secondary" id="references-folder-delete-cancel">Cancel</button>
                   <button type="button" class="references-button danger" id="references-folder-delete-confirm">Delete folder</button>
+                </div>
+              </div>
+            </div>
+            <div id="references-folder-actions-dialog" class="modal-overlay references-dialog" role="dialog" aria-modal="true" aria-labelledby="references-folder-actions-title" aria-describedby="references-folder-actions-name" hidden>
+              <div class="modal-card references-upload">
+                <h3 id="references-folder-actions-title">Folder options</h3>
+                <p id="references-folder-actions-name" class="references-file-name"></p>
+                <div class="references-upload-actions references-dialog-actions">
+                  <button type="button" class="references-button secondary" id="references-folder-actions-rename">Rename</button>
+                  <button type="button" class="references-button danger" id="references-folder-actions-delete">Delete</button>
+                  <button type="button" class="references-button secondary" id="references-folder-actions-cancel">Cancel</button>
                 </div>
               </div>
             </div>
@@ -9555,6 +9568,10 @@ function renderPaxLoadTable() {
     var referenceFolderOrigin = null;
     var referenceFolderEditing = null;
     var referenceFolderTrigger = null;
+    var referenceFolderHold = null;
+    var referenceFolderSuppressClick = null;
+    var pendingReferenceFolderActions = null;
+    var referenceFolderActionsTrigger = null;
     var pendingReferenceFolderDeletion = null;
     var referenceFolderDeleteTrigger = null;
     var pendingReferenceMove = null;
@@ -9616,7 +9633,71 @@ function renderPaxLoadTable() {
       select.value = referenceFolders.some(function(folder) { return folder.id === selected; }) ? selected : '';
     }
 
+    function cancelReferenceFolderHold() {
+      if (referenceFolderHold) clearTimeout(referenceFolderHold.timer);
+      referenceFolderHold = null;
+    }
+
+    function openReferenceFolderActions(folder, trigger) {
+      if (!referenceLoaded || !supabaseClient || !cloudUser || referenceFolderBusy) {
+        showToast('Sign in and refresh the library before changing a folder.', 'red');
+        return;
+      }
+      pendingReferenceFolderActions = folder;
+      referenceFolderActionsTrigger = trigger;
+      document.getElementById('references-folder-actions-name').textContent = folder.name;
+      document.getElementById('references-folder-actions-dialog').hidden = false;
+      document.getElementById('references-folder-actions-rename').focus();
+    }
+
+    function closeReferenceFolderActions(restoreFocus) {
+      document.getElementById('references-folder-actions-dialog').hidden = true;
+      pendingReferenceFolderActions = null;
+      if (restoreFocus && referenceFolderActionsTrigger && referenceFolderActionsTrigger.isConnected) referenceFolderActionsTrigger.focus();
+      else if (restoreFocus) document.getElementById('references-new-folder').focus();
+      referenceFolderActionsTrigger = null;
+    }
+
+    function attachReferenceFolderActions(button, folder) {
+      button.classList.add('references-folder-action-trigger');
+      button.setAttribute('aria-describedby', 'references-folder-hint');
+      button.addEventListener('pointerdown', function(event) {
+        if (event.button !== 0 || event.isPrimary === false) return;
+        cancelReferenceFolderHold();
+        referenceFolderSuppressClick = null;
+        var hold = { button:button, pointerId:event.pointerId, x:event.clientX, y:event.clientY };
+        referenceFolderHold = hold;
+        hold.timer = setTimeout(function() {
+          if (referenceFolderHold !== hold) return;
+          cancelReferenceFolderHold();
+          if (!button.isConnected || !button.getClientRects().length || document.visibilityState !== 'visible') return;
+          referenceFolderSuppressClick = button;
+          openReferenceFolderActions(folder, button);
+        }, 650);
+      });
+      button.addEventListener('pointerleave', function(event) {
+        if (referenceFolderHold && referenceFolderHold.button === button && referenceFolderHold.pointerId === event.pointerId) cancelReferenceFolderHold();
+      });
+      button.addEventListener('contextmenu', function(event) {
+        event.preventDefault();
+        referenceFolderSuppressClick = button;
+        cancelReferenceFolderHold();
+        if (document.getElementById('references-folder-actions-dialog').hidden) openReferenceFolderActions(folder, button);
+      });
+      button.addEventListener('keydown', function(event) {
+        referenceFolderSuppressClick = null;
+        if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+          event.preventDefault();
+          cancelReferenceFolderHold();
+          openReferenceFolderActions(folder, button);
+        }
+      });
+    }
+
     function renderReferenceFolders() {
+      cancelReferenceFolderHold();
+      closeReferenceFolderActions(false);
+      referenceFolderSuppressClick = null;
       var list = document.getElementById('references-folders-list');
       list.replaceChildren();
       var entries = [{ id:'all', name:'All documents' }].concat(referenceFolders);
@@ -9631,25 +9712,18 @@ function renderPaxLoadTable() {
         var count = document.createElement('span');
         count.textContent = String(folder.id === 'all' ? referenceDocuments.length : referenceDocuments.filter(function(doc) { return doc.folderId === folder.id; }).length);
         button.append(label, count);
-        button.addEventListener('click', function() { referenceSelectedFolder = folder.id; renderReferences(); });
+        button.addEventListener('click', function(event) {
+          if (referenceFolderSuppressClick === button) {
+            referenceFolderSuppressClick = null;
+            event.preventDefault();
+            return;
+          }
+          referenceFolderSuppressClick = null;
+          referenceSelectedFolder = folder.id;
+          renderReferences();
+        });
         item.appendChild(button);
-        if (folder.id !== 'all') {
-          var tools = document.createElement('div');
-          tools.className = 'references-folder-tools';
-          ['Rename', 'Delete'].forEach(function(action) {
-            var control = document.createElement('button');
-            control.type = 'button';
-            control.textContent = action;
-            control.setAttribute('aria-label', action + ' folder ' + folder.name);
-            if (action === 'Delete') control.className = 'danger';
-            control.addEventListener('click', function() {
-              if (action === 'Rename') openReferenceFolder('rename', folder, control);
-              else confirmReferenceFolderDeletion(folder, control);
-            });
-            tools.appendChild(control);
-          });
-          item.appendChild(tools);
-        }
+        if (folder.id !== 'all') attachReferenceFolderActions(button, folder);
         list.appendChild(item);
       });
     }
@@ -9733,6 +9807,8 @@ function renderPaxLoadTable() {
     async function loadReferences() {
       var sequence = ++referenceLoadSequence;
       var userId = cloudUser && cloudUser.id;
+      cancelReferenceFolderHold();
+      closeReferenceFolderActions(false);
       referenceDocuments = [];
       referenceFolders = [];
       referenceLoaded = false;
@@ -10513,6 +10589,17 @@ function renderPaxLoadTable() {
       safeOn('references-folder-cancel', function() { if (!referenceFolderBusy) closeReferenceFolder(true); });
       safeOn('references-folder-delete-cancel', function() { if (!referenceFolderBusy) closeReferenceFolderDeletion(true); });
       safeOn('references-folder-delete-confirm', deleteReferenceFolder);
+      safeOn('references-folder-actions-cancel', function() { closeReferenceFolderActions(true); });
+      ['rename', 'delete'].forEach(function(action) {
+        safeOn('references-folder-actions-' + action, function() {
+          var folder = pendingReferenceFolderActions;
+          var trigger = referenceFolderActionsTrigger;
+          if (!folder) return;
+          closeReferenceFolderActions(false);
+          if (action === 'rename') openReferenceFolder('rename', folder, trigger);
+          else confirmReferenceFolderDeletion(folder, trigger);
+        });
+      });
       safeOn('references-move-cancel', function() { if (!referenceMoving) closeReferenceMove(true); });
       document.getElementById('references-folder-form').addEventListener('submit', createReferenceFolder);
       document.getElementById('references-move-form').addEventListener('submit', moveReference);
@@ -10520,7 +10607,8 @@ function renderPaxLoadTable() {
         ['references-upload-dialog', cancelUpload, function() { return referenceUploading; }],
         ['references-move-dialog', function() { closeReferenceMove(true); }, function() { return referenceMoving; }],
         ['references-folder-dialog', function() { closeReferenceFolder(true); }, function() { return referenceFolderBusy; }],
-        ['references-folder-delete-dialog', function() { closeReferenceFolderDeletion(true); }, function() { return referenceFolderBusy; }]
+        ['references-folder-delete-dialog', function() { closeReferenceFolderDeletion(true); }, function() { return referenceFolderBusy; }],
+        ['references-folder-actions-dialog', function() { closeReferenceFolderActions(true); }, function() { return false; }]
       ].forEach(function(dialog) {
         var element = document.getElementById(dialog[0]);
         element.addEventListener('click', function(event) { if (event.target === element && !dialog[2]()) dialog[1](); });
@@ -10538,6 +10626,22 @@ function renderPaxLoadTable() {
       document.getElementById('references-search').addEventListener('input', renderReferences);
       document.getElementById('references-filter').addEventListener('change', renderReferences);
       document.getElementById('references-sort').addEventListener('change', renderReferences);
+      document.addEventListener('pointerdown', function(event) {
+        if (referenceFolderHold && event.pointerId !== referenceFolderHold.pointerId) cancelReferenceFolderHold();
+      }, true);
+      document.addEventListener('pointermove', function(event) {
+        var hold = referenceFolderHold;
+        if (hold && event.pointerId === hold.pointerId && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > 10) cancelReferenceFolderHold();
+      }, true);
+      ['pointerup', 'pointercancel'].forEach(function(type) {
+        document.addEventListener(type, function(event) {
+          if (referenceFolderHold && event.pointerId === referenceFolderHold.pointerId) cancelReferenceFolderHold();
+        }, true);
+      });
+      document.addEventListener('scroll', cancelReferenceFolderHold, true);
+      document.addEventListener('visibilitychange', cancelReferenceFolderHold);
+      window.addEventListener('blur', cancelReferenceFolderHold);
+      document.getElementById('references-folder-actions-dialog').addEventListener('contextmenu', function(event) { event.preventDefault(); });
       safeOn('reference-remove-confirm', removeReference);
       safeOn('references-reader-close', function() { closeReferenceReader(true); });
       safeOn('reference-remove-cancel', function() { if (!referenceRemoving) closeReferenceRemoval(true); });
@@ -10567,6 +10671,9 @@ function renderPaxLoadTable() {
       referenceLoaded = false;
       referenceInvalidCount = 0;
       referenceNotice = '';
+      cancelReferenceFolderHold();
+      referenceFolderSuppressClick = null;
+      closeReferenceFolderActions(false);
       closeReferenceReader(false);
       closeReferenceRemoval(false);
       closeReferenceMove(false);
