@@ -5,7 +5,9 @@ Use the account icon in the top-right banner to refresh the shared flight, check
 
 ## Jump Seat Requests
 
-The **Jump Seat** tab sits between Staff Acceptance and Arrival PTM. Paste text or Excel content into **Jump Seat Requests**, then choose **Save & Lock** to save the complete flight and prevent further pasting until unlocked. **Clear** removes the tab's content. Like other operational tabs, its text, formatted clipboard content and pasted images are included in flight saves and transfers; the generated report includes the section when it contains information.
+The **Jump Seat** tab sits between Staff Acceptance and Disruption PPM / Departure. Paste text or Excel content into **Jump Seat Requests**, then choose **Save & Lock** to save the complete flight and prevent further pasting until unlocked. **Clear** removes the tab's content. Like other operational tabs, its text, formatted clipboard content and pasted images are included in flight saves and transfers; the generated report includes the section when it contains information.
+
+The **Disruption PPM / Departure** tab currently contains a placeholder only; no entry or storage functionality has been added to it.
 
 ## References library setup
 

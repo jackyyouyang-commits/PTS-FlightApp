@@ -426,10 +426,13 @@ document.addEventListener('DOMContentLoaded', function() {
         flex: 1 0 auto;
         min-width: 70px;
         min-height: 52px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
+        display: grid;
+        grid-template-columns: max-content;
+        grid-template-rows: 16px 26px;
+        align-content: center;
         justify-content: center;
+        justify-items: center;
+        align-items: start;
         font-size: 11px;
         gap: 2px;
         border: none;
@@ -437,7 +440,7 @@ document.addEventListener('DOMContentLoaded', function() {
         padding: 6px 8px;
         cursor: pointer;
         color: #6B7280;
-        border-top: 2px solid transparent;
+        border-top: 3px solid transparent;
         transition: all 0.15s ease;
         white-space: nowrap;
         position: relative;
@@ -448,6 +451,8 @@ document.addEventListener('DOMContentLoaded', function() {
         font-weight: 700;
       }
       .bottom-tab:not(.active) { color: #9CA3AF; }
+      .bottom-tab > svg, .bottom-tab > i { width: 16px; height: 16px; }
+      .bottom-tab > span { line-height: 1.15; text-align: center; }
       /* Vertical separator between the sticky action-bar buttons, matching .etd-divider. */
       .nav-divider {
         width: 1px;
@@ -1417,6 +1422,15 @@ document.addEventListener('DOMContentLoaded', function() {
           margin:0!important;
         }
       }
+      #bottom-nav-k1>div>button { min-height:66px!important; }
+      @media (max-width: 767px) {
+        #bottom-nav-k1>div>button.nav-two-line {
+          flex:0 0 auto!important; min-width:92px!important; max-width:none!important;
+        }
+        #bottom-nav-k1>div>button span.nav-two-line-label {
+          max-width:none!important; overflow:visible!important;
+        }
+      }
       .references-card { background:#fff; border:1px solid #d5e6e3; border-radius:12px; padding:20px; box-shadow:0 2px 12px rgba(0,0,0,.06); }
       .references-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
       .references-heading h2 { margin:0; color:#005c5c; font-size:22px; }
@@ -2361,6 +2375,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3a2 2 0 0 1 2.4 1.5l1.5 7h5.6A2.5 2.5 0 0 1 18 14v1H9.8a3.5 3.5 0 0 1-3.4-2.7L4.5 5.4A2 2 0 0 1 6 3zM9 15v4m-2 2h10m-3-6 2 6M14 9h3"></path></svg>
           <span class="text-[11px] font-semibold">Jump Seat</span>
         </button>
+        <button class="bottom-tab nav-two-line" data-tab="dep-disruption-ppm" aria-label="Disruption PPM Departure">
+          <i data-lucide="unlink" class="w-5 h-5"></i>
+          <span class="text-[11px] font-semibold nav-two-line-label">Disruption PPM<br>Departure</span>
+        </button>
         <button data-id="573" class="bottom-tab" data-tab="arr-ptm">
          <i data-id="574" data-lucide="plane-landing" class="w-5 h-5"></i>
          <span data-id="575" class="text-[11px] font-semibold">Arrival PTM</span>
@@ -2369,13 +2387,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
          <i data-lucide="luggage" class="w-5 h-5"></i>
          <span class="text-[11px] font-semibold">Arrival BNL</span>
         </button>
-        <button data-id="573b" class="bottom-tab" data-tab="arr-disruption-ppm">
+        <button data-id="573b" class="bottom-tab nav-two-line" data-tab="arr-disruption-ppm" aria-label="Disruption PPM Arrival">
          <i data-id="574b" data-lucide="unlink" class="w-5 h-5"></i>
-         <span data-id="575b" class="text-[11px] font-semibold">Arrival Disruption PPM</span>
+         <span data-id="575b" class="text-[11px] font-semibold nav-two-line-label">Disruption PPM<br>Arrival</span>
         </button>
-        <button data-id="612" class="bottom-tab" data-tab="itd-tag-card">
+        <button data-id="612" class="bottom-tab nav-two-line" data-tab="itd-tag-card" aria-label="Bag Tag Card Arrival">
          <i data-id="613" data-lucide="baggage-transfer" class="w-5 h-5"></i>
-         <span data-id="614" class="text-[11px] font-semibold">Bag Tag Card</span>
+         <span data-id="614" class="text-[11px] font-semibold nav-two-line-label">Bag Tag Card<br>Arrival</span>
         </button>
         <button data-id="579" class="bottom-tab" data-tab="arr-offload">
           <i data-id="580" data-lucide="clipboard-list" class="w-5 h-5"></i>
@@ -2787,6 +2805,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <button type="button" id="jump-seat-save-btn" style="background:#1a6e4e;color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;">Save &amp; Lock</button>
             <button type="button" id="jump-seat-clear-btn" style="background:#1a6e4e;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;">Clear</button>
           </div>
+        </div>
+      </div>
+
+      <!-- ========== TAB: DEPARTURE DISRUPTION PPM ========== -->
+      <div id="tab-dep-disruption-ppm" class="tab-content">
+        <div class="card">
+          <h2 style="font-size:18px;font-weight:700;margin:0;">Disruption PPM - Departure</h2>
+          <p>Page content has not yet been specified.</p>
         </div>
       </div>
 
