@@ -9273,22 +9273,17 @@ function renderPaxLoadTable() {
         // === Page 2: Staff Acceptance ===
         '<div class="page-break">'+contentReportSection('Staff Acceptance', 'staff-acc-textarea', staffAccContent)+'</div>',
 
-        (jumpSeatContent || contentRichHtml['jump-seat-textarea'] || (pastedImages['jump-seat-textarea'] || []).length)
-          ? '<div class="page-break">'+contentReportSection('Jump Seat Requests', 'jump-seat-textarea', jumpSeatContent)+'</div>'
-          : '',
+        '<div class="page-break">'+contentReportSection('Jump Seat Requests', 'jump-seat-textarea', jumpSeatContent)+'</div>',
 
-        (depDisruptionPpmContent || contentRichHtml['dep-disruption-ppm-textarea'] || (pastedImages['dep-disruption-ppm-textarea'] || []).length)
-          ? '<div class="page-break">'+contentReportSection('Departure Disruption PPM', 'dep-disruption-ppm-textarea', depDisruptionPpmContent)+'</div>'
-          : '',
+        '<div class="page-break">'+contentReportSection('Arrival Disruption PPM', 'arr-disruption-ppm-textarea', arrDisruptionPpmContent)+'</div>',
+
+        '<div class="page-break">'+contentReportSection('Departure Disruption PPM', 'dep-disruption-ppm-textarea', depDisruptionPpmContent)+'</div>',
 
         // === Page 3: Arrival PTM ===
         '<div class="page-break">'+contentReportSection('Arrival PTM', 'arr-ptm-textarea', arrPtmContent)+'</div>',
 
         // === Page 3a: Arrival BNL ===
         '<div class="page-break">'+contentReportSection('Arrival BNL', 'arr-bnl-textarea', arrBnlContent)+'</div>',
-
-        // === Page 3b: Arrival Disruption PPM ===
-        '<div class="page-break">'+contentReportSection('Arrival Disruption PPM', 'arr-disruption-ppm-textarea', arrDisruptionPpmContent)+'</div>',
 
         // === Page 4: ITD Tag Card ===
         '<div class="page-break">'+contentReportSection('ITD Tag Card', 'itd-tag-card-textarea', itdTagCardContent)+'</div>',
@@ -9565,7 +9560,7 @@ function renderPaxLoadTable() {
       // Paginate a temporary copy so downloading does not change the report preview.
       var renderRoot = doc.createElement('div');
       renderRoot.className = captureRoot.className;
-      renderRoot.style.cssText = 'position:absolute;top:0;left:0;z-index:-1;pointer-events:none;box-sizing:border-box;min-height:0;max-height:none;overflow:visible;padding:0;border:0;background:#fff;';
+      renderRoot.style.cssText = 'position:absolute;top:0;left:-100000px;z-index:-1;pointer-events:none;box-sizing:border-box;min-height:0;max-height:none;overflow:visible;padding:0;border:0;background:#fff;';
       renderRoot.style.width = captureWidth + 'px';
       renderRoot.style.fontFamily = rootStyle.fontFamily;
       renderRoot.style.fontSize = rootStyle.fontSize;

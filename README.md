@@ -5,9 +5,9 @@ Use the account icon in the top-right banner to refresh the shared flight, check
 
 ## Jump Seat Requests
 
-The **Jump Seat** tab sits between Staff Acceptance and Disruption PPM. Paste text or Excel content into **Jump Seat Requests**, then choose **Save & Lock** to save the complete flight and prevent further pasting until unlocked. **Clear** removes the tab's content. Like other operational tabs, its text, formatted clipboard content and pasted images are included in flight saves and transfers; the generated report includes the section when it contains information.
+The **Jump Seat** tab sits between Staff Acceptance and Disruption PPM. Paste text or Excel content into **Jump Seat Requests**, then choose **Save & Lock** to save the complete flight and prevent further pasting until unlocked. **Clear** removes the tab's content. Like other operational tabs, its text, formatted clipboard content and pasted images are included in flight saves and transfers; the generated report always includes its section.
 
-Use **Disruption PPM** to choose **Arrival PPM** or **Departure PPM**. Departure PPM accepts pasted Excel content and offers **Save & Lock**, **Unlock**, and **Clear**. Its text, formatting and images are kept separately from Arrival PPM and included in flight saves and transfers; the report includes Departure PPM when it contains information.
+Use **Disruption PPM** to choose **Arrival PPM** or **Departure PPM**. Departure PPM accepts pasted Excel content and offers **Save & Lock**, **Unlock**, and **Clear**. Its text, formatting and images are kept separately from Arrival PPM and included in flight saves and transfers; the report always includes Departure PPM immediately after Arrival Disruption PPM.
 
 ## References library setup
 
