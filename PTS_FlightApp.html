@@ -298,7 +298,8 @@ document.addEventListener('DOMContentLoaded', function() {
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
         white-space: nowrap;
-        gap: 0;
+        gap: 4px;
+        padding: 6px;
       }
       #bottom-nav-k1 > div::-webkit-scrollbar { display: none; }
 
@@ -432,22 +433,21 @@ document.addEventListener('DOMContentLoaded', function() {
         justify-content: center;
         font-size: 11px;
         gap: 2px;
-        border: none;
-        background: transparent;
+        border: 1px solid #194554;
+        border-radius: 7px;
+        background: #fff;
         padding: 6px 8px;
         cursor: pointer;
-        color: #6B7280;
-        border-top: 2px solid transparent;
+        color: #35718d;
+        font-weight: 700;
         transition: all 0.15s ease;
         white-space: nowrap;
         position: relative;
       }
       .bottom-tab.active {
-        color: var(--cx-teal);
-        border-top-color: var(--cx-teal);
-        font-weight: 700;
+        box-shadow: inset 0 3px 0 #194554;
       }
-      .bottom-tab:not(.active) { color: #9CA3AF; }
+      .bottom-tab svg, .bottom-tab i { color: #194554; }
       /* Vertical separator between the sticky action-bar buttons, matching .etd-divider. */
       .nav-divider {
         width: 1px;
@@ -455,18 +455,6 @@ document.addEventListener('DOMContentLoaded', function() {
         background: rgba(255,255,255,0.3);
         flex-shrink: 0;
       }
-      /* Vertical divider between tabs, matching the header's .etd-divider look. */
-      .bottom-tab + .bottom-tab::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 1px;
-        height: 28px;
-        background: #E5E7EB;
-      }
-      /* Remove the old ::after indicator since we use border-top now */
       .bottom-tab.active::after { display: none; }
 
       .toast {
@@ -739,7 +727,7 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       textarea[data-key], #oir-textarea, #dep-lir-textarea,
       #crew-textarea, #dep-crew-textarea,
-      #staff-acc-textarea, #arr-ptm-textarea, #arr-bnl-textarea, #ramp-roster-textarea {
+      #staff-acc-textarea, #jump-seat-textarea, #arr-ptm-textarea, #arr-bnl-textarea, #ramp-roster-textarea {
         color: #111827 !important;
         font-size: 13px;
         line-height: 1.5;
@@ -797,7 +785,7 @@ document.addEventListener('DOMContentLoaded', function() {
         flex-direction: column;
         height: 100%;
       }
-      #staff-acc-textarea, #arr-ptm-textarea, #arr-bnl-textarea, #oir-textarea, #ramp-roster-textarea,
+      #staff-acc-textarea, #jump-seat-textarea, #arr-ptm-textarea, #arr-bnl-textarea, #oir-textarea, #ramp-roster-textarea,
       #dep-lir-textarea, #crew-textarea, #dep-crew-textarea {
         flex: 1 1 0;
         width: 100%;
@@ -1200,7 +1188,7 @@ document.addEventListener('DOMContentLoaded', function() {
       /* overflow guard */
       .tab-content>div,.tab-content>section{max-width:100%!important;width:100%!important;}
       button{min-height:36px;}
-      #bottom-nav-k1>div>button.active,.bottom-tab.active{color:#005c5c!important;border-top:3px solid #005c5c!important;font-weight:700!important;background:rgba(0,92,92,0.07)!important;}
+      #bottom-nav-k1>div>button.active,.bottom-tab.active{color:#35718d!important;font-weight:700!important;background:#fff!important;}
 
       /* Phone browsers: keep the app inside the viewport and make menus swipe-scrollable */
       @media(max-width:767px){
@@ -1424,6 +1412,7 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-heading h2 { margin:0; color:#005c5c; font-size:22px; }
       .references-button { border:1px solid #00645e; border-radius:7px; background:#00645e; color:white; padding:8px 13px; font-size:13px; font-weight:700; cursor:pointer; }
       .references-button.secondary { background:white; color:#00645e; }
+      #references-refresh, #references-new-folder { color:#194554; }
       .references-button.danger { background:white; border-color:#c53030; color:#b42318; }
       .references-button:disabled { opacity:.55; cursor:wait; }
       .references-controls { display:flex; gap:10px; margin:18px 0 12px; flex-wrap:wrap; }
@@ -2358,6 +2347,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
          <i data-id="571" data-lucide="check-circle" class="w-5 h-5"></i>
          <span data-id="572" class="text-[11px] font-semibold">Staff Acceptance</span>
         </button>
+        <button class="bottom-tab" data-tab="jump-seat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3a2 2 0 0 1 2.4 1.5l1.5 7h5.6A2.5 2.5 0 0 1 18 14v1H9.8a3.5 3.5 0 0 1-3.4-2.7L4.5 5.4A2 2 0 0 1 6 3zM9 15v4m-2 2h10m-3-6 2 6M14 9h3"></path></svg>
+          <span class="text-[11px] font-semibold">Jump Seat</span>
+        </button>
         <button data-id="573" class="bottom-tab" data-tab="arr-ptm">
          <i data-id="574" data-lucide="plane-landing" class="w-5 h-5"></i>
          <span data-id="575" class="text-[11px] font-semibold">Arrival PTM</span>
@@ -2771,6 +2764,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         </div>
       </div>
 
+      <!-- ========== TAB: JUMP SEAT ========== -->
+      <div id="tab-jump-seat" class="tab-content tab-flex-panel">
+        <div class="textarea-panel-wrapper">
+          <div class="panel-header">
+            <h2 style="font-size:18px;font-weight:700;margin:0;">Jump Seat Requests</h2>
+            <span id="jump-seat-lock-badge" style="display:none;align-items:center;gap:4px;font-size:11px;font-weight:600;background:#374151;border-radius:99px;padding:4px 10px;color:#fff;white-space:nowrap;"></span>
+          </div>
+          <textarea id="jump-seat-textarea" aria-label="Jump Seat Requests" style="width:100%;flex:1 1 0;min-height:120px;resize:none;border-radius:0;border-left:none;border-right:none;border-top:none;box-sizing:border-box;padding:12px;font-family:monospace;font-size:13px;line-height:1.5;"></textarea>
+          <div class="panel-footer">
+            <button type="button" id="jump-seat-paste-btn" style="background:#1a6e4e;color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;margin-right:6px;">Paste from Excel</button>
+            <button type="button" id="jump-seat-save-btn" style="background:#1a6e4e;color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;">Save &amp; Lock</button>
+            <button type="button" id="jump-seat-clear-btn" style="background:#1a6e4e;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;">Clear</button>
+          </div>
+        </div>
+      </div>
+
       <!-- ========== TAB: ARRIVAL PTM ========== -->
       <div data-id="515" id="tab-arr-ptm" class="tab-content tab-flex-panel">
         <div data-id="516" class="textarea-panel-wrapper">
@@ -3154,6 +3163,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       clearCrew();
       clearDepCrew();
       clearStaffAcc();
+      clearJumpSeat(false);
       clearArrPTM();
       clearArrBNL();
       clearArrDisruptionPPM();
@@ -4630,6 +4640,11 @@ function renderPaxLoadTable() {
       if(staffAccVal.trim()) lines.push(staffAccVal.trim());
       lines.push('');
 
+      sec('JUMP SEAT REQUESTS');
+      var jumpSeatVal = (document.getElementById('jump-seat-textarea')||{}).value||'';
+      if(jumpSeatVal.trim()) lines.push(jumpSeatVal.trim());
+      lines.push('');
+
       sec('ARRIVAL PTM');
       var arrPtmVal = (document.getElementById('arr-ptm-textarea')||{}).value||'';
       if(arrPtmVal.trim()) lines.push(arrPtmVal.trim());
@@ -4736,7 +4751,7 @@ function renderPaxLoadTable() {
     // the image is captured as a data-URL and shown in a small gallery under the textarea,
     // and travels with saveToLocal/generateShareCode just like the textarea's text.
     var OPERATIONAL_TEXT_FIELDS = {
-      'staff-acc-textarea':'_staff_acc','arr-ptm-textarea':'_arr_ptm','arr-bnl-textarea':'_arr_bnl',
+      'staff-acc-textarea':'_staff_acc','jump-seat-textarea':'_jump_seat','arr-ptm-textarea':'_arr_ptm','arr-bnl-textarea':'_arr_bnl',
       'arr-disruption-ppm-textarea':'_arr_disruption_ppm','itd-tag-card-textarea':'_itd_tag_card',
       'oir-textarea':'_oir','dep-lir-textarea':'_dep_lir','crew-textarea':'_crew',
       'dep-crew-textarea':'_dep_crew','dep-gen-dec-textarea':'_dep_gen_dec',
@@ -5441,6 +5456,10 @@ function renderPaxLoadTable() {
     }
 
     function processRichContentPaste(textareaId, html, text) {
+      if (textareaId === 'jump-seat-textarea' && document.getElementById(textareaId).readOnly) {
+        showToast('Unlock Jump Seat Requests before pasting', 'red');
+        return;
+      }
       removeImportedPdfForTextarea(textareaId);
       var sanitized = sanitizePastedHtml(html);
       if (!sanitized.trim()) {
@@ -5456,6 +5475,10 @@ function renderPaxLoadTable() {
     }
 
     function processPlainContentPaste(textareaId, text) {
+      if (textareaId === 'jump-seat-textarea' && document.getElementById(textareaId).readOnly) {
+        showToast('Unlock Jump Seat Requests before pasting', 'red');
+        return;
+      }
       removeImportedPdfForTextarea(textareaId);
       contentRichHtml[textareaId] = '';
       renderRichContent(textareaId);
@@ -5544,12 +5567,20 @@ function renderPaxLoadTable() {
     }
 
     function addPastedImage(id, dataUrl) {
+      if (id === 'jump-seat-textarea' && document.getElementById(id).readOnly) {
+        showToast('Unlock Jump Seat Requests before adding an image', 'red');
+        return;
+      }
       if (!pastedImages[id]) pastedImages[id] = [];
       pastedImages[id].push(dataUrl);
       renderPastedImageGallery(id);
     }
 
     function removePastedImage(id, idx) {
+      if (id === 'jump-seat-textarea' && document.getElementById(id).readOnly) {
+        showToast('Unlock Jump Seat Requests before removing an image', 'red');
+        return;
+      }
       if (pastedImages[id]) pastedImages[id].splice(idx, 1);
       renderPastedImageGallery(id);
     }
@@ -5564,6 +5595,11 @@ function renderPaxLoadTable() {
       if (!ta || ta._imagePasteAttached) return;
       ta._imagePasteAttached = true;
       ta.addEventListener('paste', function(e) {
+        if (id === 'jump-seat-textarea' && ta.readOnly) {
+          e.preventDefault();
+          showToast('Unlock Jump Seat Requests before pasting', 'red');
+          return;
+        }
         var richHtml = e.clipboardData && e.clipboardData.getData('text/html');
         if (richHtml) {
           e.preventDefault();
@@ -8337,6 +8373,48 @@ function renderPaxLoadTable() {
       if(ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
+    function setJumpSeatLock(locked) {
+      try {
+        localStorage.setItem('pts_jump_seat_locked', locked ? '1' : '0');
+      } catch (error) {
+        showToast('Could not save Jump Seat lock state: ' + error.message, 'red');
+        return false;
+      }
+      var ta = document.getElementById('jump-seat-textarea');
+      ta.readOnly = locked;
+      ta.style.background = locked ? '#F9FAFB' : '';
+      var badge = document.getElementById('jump-seat-lock-badge');
+      badge.style.display = 'inline-flex';
+      badge.textContent = locked ? 'Locked ' : 'Unlocked ';
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'lock-badge-btn';
+      button.style.cssText = 'background:rgba(255,255,255,0.2);border:none;border-radius:99px;color:#fff;font-size:10px;font-weight:700;padding:2px 8px;cursor:pointer;margin-left:4px;';
+      button.textContent = locked ? 'Unlock' : 'Lock';
+      button.addEventListener('click', function() { setJumpSeatLock(!locked); });
+      badge.appendChild(button);
+      return true;
+    }
+
+    function saveJumpSeat() {
+      if (!persistCompleteFlight(true)) return;
+      if (setJumpSeatLock(true)) showToast('Jump Seat Requests saved & locked', 'green');
+    }
+
+    function clearJumpSeat(persist) {
+      if (!setJumpSeatLock(false) && persist !== false) return;
+      var ta = document.getElementById('jump-seat-textarea');
+      ta.value = '';
+      ta.style.display = '';
+      var preview = document.getElementById('jump-seat-textarea-preview');
+      if (preview) preview.remove();
+      clearRichContent('jump-seat-textarea');
+      clearPastedImages('jump-seat-textarea');
+      document.getElementById('jump-seat-lock-badge').style.display = 'none';
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      if (persist !== false) persistCompleteFlight(true);
+    }
+
     // ===========================
     // ARRIVAL PTM FUNCTIONS
     // ===========================
@@ -8856,6 +8934,7 @@ function renderPaxLoadTable() {
       // Textarea content helpers
       function taVal(id){ var el=document.getElementById(id); return el&&el.value?el.value:''; }
       var staffAccContent = taVal('staff-acc-textarea');
+      var jumpSeatContent = taVal('jump-seat-textarea');
       var arrPtmContent   = taVal('arr-ptm-textarea');
       var arrBnlContent   = taVal('arr-bnl-textarea');
       var arrDisruptionPpmContent = taVal('arr-disruption-ppm-textarea');
@@ -9114,6 +9193,10 @@ function renderPaxLoadTable() {
 
         // === Page 2: Staff Acceptance ===
         '<div class="page-break">'+contentReportSection('Staff Acceptance', 'staff-acc-textarea', staffAccContent)+'</div>',
+
+        (jumpSeatContent || contentRichHtml['jump-seat-textarea'] || (pastedImages['jump-seat-textarea'] || []).length)
+          ? '<div class="page-break">'+contentReportSection('Jump Seat Requests', 'jump-seat-textarea', jumpSeatContent)+'</div>'
+          : '',
 
         // === Page 3: Arrival PTM ===
         '<div class="page-break">'+contentReportSection('Arrival PTM', 'arr-ptm-textarea', arrPtmContent)+'</div>',
@@ -11320,6 +11403,9 @@ function renderPaxLoadTable() {
       safeOn('staff-acc-save-btn', saveStaffAcc);
       safeOn('staff-acc-clear-btn', clearStaffAcc);
 
+      safeOn('jump-seat-save-btn', saveJumpSeat);
+      safeOn('jump-seat-clear-btn', function() { clearJumpSeat(true); });
+
       // Arrival PTM buttons
       safeOn('arr-ptm-save-btn', saveArrPTM);
       safeOn('arr-ptm-clear-btn', clearArrPTM);
@@ -11393,6 +11479,13 @@ function renderPaxLoadTable() {
 
       // Paste from Excel buttons
       safeOn('staff-acc-paste-btn', function() { pasteFromExcel('staff-acc-textarea'); });
+      safeOn('jump-seat-paste-btn', function() {
+        if (document.getElementById('jump-seat-textarea').readOnly) {
+          showToast('Unlock Jump Seat Requests before pasting', 'red');
+          return;
+        }
+        pasteFromExcel('jump-seat-textarea');
+      });
       safeOn('arr-ptm-paste-btn', function() { pasteFromExcel('arr-ptm-textarea'); });
       safeOn('arr-bnl-paste-btn', function() { pasteFromExcel('arr-bnl-textarea'); });
       safeOn('arr-disruption-ppm-paste-btn', function() { pasteFromExcel('arr-disruption-ppm-textarea'); });
@@ -12067,6 +12160,13 @@ function renderPaxLoadTable() {
         if(l==='1'&&ta&&ta.value) lockStaffAcc();
       })();
 
+      if (!hashCode) (function() {
+        var locked = '0';
+        try { locked = localStorage.getItem('pts_jump_seat_locked') || '0'; }
+        catch (error) { showToast('Could not restore Jump Seat lock state: ' + error.message, 'red'); }
+        if (locked === '1') setJumpSeatLock(true);
+      })();
+
       // Restore Arrival PTM
       if (!hashCode) (function(){
         var v=''; try{v=localStorage.getItem('pts_arr_ptm')||'';}catch(e){}
@@ -12310,7 +12410,6 @@ function renderPaxLoadTable() {
       document.querySelectorAll('.bottom-tab').forEach(function(b){
         var on=b.getAttribute('data-tab')===tabId;
         b.classList.toggle('active', on);
-        b.style.color=on?'#005c5c':'';b.style.borderTop=on?'3px solid #005c5c':'';b.style.fontWeight=on?'700':'';b.style.background=on?'rgba(0,92,92,0.07)':'';
       });
       if(tabId==='summary'){try{refreshSummarySpans();}catch(e){}}
       if(tabId==='references') loadReferences();
