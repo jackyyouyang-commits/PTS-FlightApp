@@ -453,6 +453,11 @@ document.addEventListener('DOMContentLoaded', function() {
       .bottom-tab:not(.active) { color: #9CA3AF; }
       .bottom-tab > svg, .bottom-tab > i { width: 16px; height: 16px; }
       .bottom-tab > span { line-height: 1.15; text-align: center; }
+      .disruption-trigger-label::after { content:''; display:inline-block; margin:0 0 2px 5px; border:4px solid transparent; border-top-color:currentColor; vertical-align:middle; }
+      .disruption-ppm-menu { position:fixed; z-index:120; width:160px; padding:5px; border:1px solid #d5e6e3; border-radius:8px; background:#fff; box-shadow:0 5px 16px rgba(0,0,0,.15); }
+      .disruption-ppm-menu[hidden] { display:none; }
+      .disruption-ppm-menu button { display:block; width:100%; min-height:40px; padding:10px 12px; border:0; border-radius:5px; background:transparent; color:#263f3d; text-align:left; font:600 12px Arial,sans-serif; cursor:pointer; }
+      .disruption-ppm-menu button:hover, .disruption-ppm-menu button:focus-visible, .disruption-ppm-menu button[aria-current="page"] { background:#e9f4f1; color:#005c5c; }
       /* Vertical separator between the sticky action-bar buttons, matching .etd-divider. */
       .nav-divider {
         width: 1px;
@@ -2375,9 +2380,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3a2 2 0 0 1 2.4 1.5l1.5 7h5.6A2.5 2.5 0 0 1 18 14v1H9.8a3.5 3.5 0 0 1-3.4-2.7L4.5 5.4A2 2 0 0 1 6 3zM9 15v4m-2 2h10m-3-6 2 6M14 9h3"></path></svg>
           <span class="text-[11px] font-semibold">Jump Seat</span>
         </button>
-        <button class="bottom-tab nav-two-line" data-tab="dep-disruption-ppm" aria-label="Disruption PPM Departure">
+        <button type="button" class="bottom-tab nav-two-line" id="disruption-ppm-trigger" aria-expanded="false" aria-controls="disruption-ppm-menu">
           <i data-lucide="unlink" class="w-5 h-5"></i>
-          <span class="text-[11px] font-semibold nav-two-line-label">Disruption PPM<br>Departure</span>
+          <span class="text-[11px] font-semibold nav-two-line-label disruption-trigger-label">Disruption PPM</span>
         </button>
         <button data-id="573" class="bottom-tab" data-tab="arr-ptm">
          <i data-id="574" data-lucide="plane-landing" class="w-5 h-5"></i>
@@ -2386,10 +2391,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         <button class="bottom-tab" data-tab="arr-bnl">
          <i data-lucide="luggage" class="w-5 h-5"></i>
          <span class="text-[11px] font-semibold">Arrival BNL</span>
-        </button>
-        <button data-id="573b" class="bottom-tab nav-two-line" data-tab="arr-disruption-ppm" aria-label="Disruption PPM Arrival">
-         <i data-id="574b" data-lucide="unlink" class="w-5 h-5"></i>
-         <span data-id="575b" class="text-[11px] font-semibold nav-two-line-label">Disruption PPM<br>Arrival</span>
         </button>
         <button data-id="612" class="bottom-tab nav-two-line" data-tab="itd-tag-card" aria-label="Bag Tag Card Arrival">
          <i data-id="613" data-lucide="baggage-transfer" class="w-5 h-5"></i>
@@ -2425,6 +2426,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         </button>
       </div>
     </nav>
+    <div id="disruption-ppm-menu" class="disruption-ppm-menu" role="group" aria-label="Disruption PPM options" hidden>
+      <button type="button" data-disruption-tab="arr-disruption-ppm">Arrival PPM</button>
+      <button type="button" data-disruption-tab="dep-disruption-ppm">Departure PPM</button>
+    </div>
 
         <!-- Outside main so the toolbar never participates in content scrolling. -->
         <div id="flight-info-toolbar">
@@ -2809,10 +2814,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       </div>
 
       <!-- ========== TAB: DEPARTURE DISRUPTION PPM ========== -->
-      <div id="tab-dep-disruption-ppm" class="tab-content">
-        <div class="card">
-          <h2 style="font-size:18px;font-weight:700;margin:0;">Disruption PPM - Departure</h2>
-          <p>Page content has not yet been specified.</p>
+      <div id="tab-dep-disruption-ppm" class="tab-content tab-flex-panel">
+        <div class="textarea-panel-wrapper">
+          <div class="panel-header">
+            <h2 style="font-size:18px;font-weight:700;margin:0;">Disruption PPM - Departure</h2>
+            <span id="dep-disruption-ppm-lock-badge" style="display:none;align-items:center;gap:4px;font-size:11px;font-weight:600;background:#374151;border-radius:99px;padding:4px 10px;color:#fff;white-space:nowrap;"></span>
+          </div>
+          <textarea id="dep-disruption-ppm-textarea" aria-label="Departure Disruption PPM" placeholder="Paste or type Departure PPM information here" style="width:100%;flex:1 1 0;min-height:120px;resize:none;border-radius:0;border-left:none;border-right:none;border-top:none;box-sizing:border-box;padding:12px;font-family:monospace;font-size:13px;line-height:1.5;"></textarea>
+          <div class="panel-footer">
+            <button type="button" id="dep-disruption-ppm-paste-btn" style="background:#1a6e4e;color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;margin-right:6px;">Paste from Excel</button>
+            <button type="button" id="dep-disruption-ppm-save-btn" style="background:#1a6e4e;color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;">Save &amp; Lock</button>
+            <button type="button" id="dep-disruption-ppm-clear-btn" style="background:#1a6e4e;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;">Clear</button>
+          </div>
         </div>
       </div>
 
@@ -3200,6 +3213,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       clearDepCrew();
       clearStaffAcc();
       clearJumpSeat(false);
+      clearDepDisruptionPPM(false);
       clearArrPTM();
       clearArrBNL();
       clearArrDisruptionPPM();
@@ -4681,6 +4695,11 @@ function renderPaxLoadTable() {
       if(jumpSeatVal.trim()) lines.push(jumpSeatVal.trim());
       lines.push('');
 
+      sec('DEPARTURE DISRUPTION PPM');
+      var depDisruptionPpmVal = (document.getElementById('dep-disruption-ppm-textarea')||{}).value||'';
+      if(depDisruptionPpmVal.trim()) lines.push(depDisruptionPpmVal.trim());
+      lines.push('');
+
       sec('ARRIVAL PTM');
       var arrPtmVal = (document.getElementById('arr-ptm-textarea')||{}).value||'';
       if(arrPtmVal.trim()) lines.push(arrPtmVal.trim());
@@ -4788,7 +4807,7 @@ function renderPaxLoadTable() {
     // and travels with saveToLocal/generateShareCode just like the textarea's text.
     var OPERATIONAL_TEXT_FIELDS = {
       'staff-acc-textarea':'_staff_acc','jump-seat-textarea':'_jump_seat','arr-ptm-textarea':'_arr_ptm','arr-bnl-textarea':'_arr_bnl',
-      'arr-disruption-ppm-textarea':'_arr_disruption_ppm','itd-tag-card-textarea':'_itd_tag_card',
+      'arr-disruption-ppm-textarea':'_arr_disruption_ppm','dep-disruption-ppm-textarea':'_dep_disruption_ppm','itd-tag-card-textarea':'_itd_tag_card',
       'oir-textarea':'_oir','dep-lir-textarea':'_dep_lir','crew-textarea':'_crew',
       'dep-crew-textarea':'_dep_crew','dep-gen-dec-textarea':'_dep_gen_dec',
       'agent-pos-textarea':'_agent_pos','ramp-roster-textarea':'_ramp_roster'
@@ -5491,9 +5510,19 @@ function renderPaxLoadTable() {
       fitOperationalPastePreview(preview);
     }
 
+    function lockedOperationalLabel(textareaId) {
+      var labels = {
+        'jump-seat-textarea': 'Jump Seat Requests',
+        'dep-disruption-ppm-textarea': 'Departure Disruption PPM'
+      };
+      var ta = document.getElementById(textareaId);
+      return ta && ta.readOnly ? labels[textareaId] : null;
+    }
+
     function processRichContentPaste(textareaId, html, text) {
-      if (textareaId === 'jump-seat-textarea' && document.getElementById(textareaId).readOnly) {
-        showToast('Unlock Jump Seat Requests before pasting', 'red');
+      var lockedLabel = lockedOperationalLabel(textareaId);
+      if (lockedLabel) {
+        showToast('Unlock ' + lockedLabel + ' before pasting', 'red');
         return;
       }
       removeImportedPdfForTextarea(textareaId);
@@ -5511,8 +5540,9 @@ function renderPaxLoadTable() {
     }
 
     function processPlainContentPaste(textareaId, text) {
-      if (textareaId === 'jump-seat-textarea' && document.getElementById(textareaId).readOnly) {
-        showToast('Unlock Jump Seat Requests before pasting', 'red');
+      var lockedLabel = lockedOperationalLabel(textareaId);
+      if (lockedLabel) {
+        showToast('Unlock ' + lockedLabel + ' before pasting', 'red');
         return;
       }
       removeImportedPdfForTextarea(textareaId);
@@ -5603,8 +5633,9 @@ function renderPaxLoadTable() {
     }
 
     function addPastedImage(id, dataUrl) {
-      if (id === 'jump-seat-textarea' && document.getElementById(id).readOnly) {
-        showToast('Unlock Jump Seat Requests before adding an image', 'red');
+      var lockedLabel = lockedOperationalLabel(id);
+      if (lockedLabel) {
+        showToast('Unlock ' + lockedLabel + ' before adding an image', 'red');
         return;
       }
       if (!pastedImages[id]) pastedImages[id] = [];
@@ -5613,8 +5644,9 @@ function renderPaxLoadTable() {
     }
 
     function removePastedImage(id, idx) {
-      if (id === 'jump-seat-textarea' && document.getElementById(id).readOnly) {
-        showToast('Unlock Jump Seat Requests before removing an image', 'red');
+      var lockedLabel = lockedOperationalLabel(id);
+      if (lockedLabel) {
+        showToast('Unlock ' + lockedLabel + ' before removing an image', 'red');
         return;
       }
       if (pastedImages[id]) pastedImages[id].splice(idx, 1);
@@ -5631,9 +5663,10 @@ function renderPaxLoadTable() {
       if (!ta || ta._imagePasteAttached) return;
       ta._imagePasteAttached = true;
       ta.addEventListener('paste', function(e) {
-        if (id === 'jump-seat-textarea' && ta.readOnly) {
+        var lockedLabel = lockedOperationalLabel(id);
+        if (lockedLabel) {
           e.preventDefault();
-          showToast('Unlock Jump Seat Requests before pasting', 'red');
+          showToast('Unlock ' + lockedLabel + ' before pasting', 'red');
           return;
         }
         var richHtml = e.clipboardData && e.clipboardData.getData('text/html');
@@ -8409,17 +8442,17 @@ function renderPaxLoadTable() {
       if(ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
-    function setJumpSeatLock(locked) {
+    function setOperationalTabLock(textareaId, badgeId, storageKey, label, locked) {
       try {
-        localStorage.setItem('pts_jump_seat_locked', locked ? '1' : '0');
+        localStorage.setItem(storageKey, locked ? '1' : '0');
       } catch (error) {
-        showToast('Could not save Jump Seat lock state: ' + error.message, 'red');
+        showToast('Could not save ' + label + ' lock state: ' + error.message, 'red');
         return false;
       }
-      var ta = document.getElementById('jump-seat-textarea');
+      var ta = document.getElementById(textareaId);
       ta.readOnly = locked;
       ta.style.background = locked ? '#F9FAFB' : '';
-      var badge = document.getElementById('jump-seat-lock-badge');
+      var badge = document.getElementById(badgeId);
       badge.style.display = 'inline-flex';
       badge.textContent = locked ? 'Locked ' : 'Unlocked ';
       var button = document.createElement('button');
@@ -8427,29 +8460,38 @@ function renderPaxLoadTable() {
       button.className = 'lock-badge-btn';
       button.style.cssText = 'background:rgba(255,255,255,0.2);border:none;border-radius:99px;color:#fff;font-size:10px;font-weight:700;padding:2px 8px;cursor:pointer;margin-left:4px;';
       button.textContent = locked ? 'Unlock' : 'Lock';
-      button.addEventListener('click', function() { setJumpSeatLock(!locked); });
+      button.addEventListener('click', function() { setOperationalTabLock(textareaId, badgeId, storageKey, label, !locked); });
       badge.appendChild(button);
       return true;
     }
 
-    function saveJumpSeat() {
-      if (!persistCompleteFlight(true)) return;
-      if (setJumpSeatLock(true)) showToast('Jump Seat Requests saved & locked', 'green');
+    function setJumpSeatLock(locked) {
+      return setOperationalTabLock('jump-seat-textarea', 'jump-seat-lock-badge', 'pts_jump_seat_locked', 'Jump Seat', locked);
     }
-
-    function clearJumpSeat(persist) {
-      if (!setJumpSeatLock(false) && persist !== false) return;
-      var ta = document.getElementById('jump-seat-textarea');
+    function setDepDisruptionPPMLock(locked) {
+      return setOperationalTabLock('dep-disruption-ppm-textarea', 'dep-disruption-ppm-lock-badge', 'pts_dep_disruption_ppm_locked', 'Departure Disruption PPM', locked);
+    }
+    function saveLockableOperationalTab(setLock, label) {
+      if (!persistCompleteFlight(true)) return;
+      if (setLock(true)) showToast(label + ' saved & locked', 'green');
+    }
+    function clearLockableOperationalTab(textareaId, badgeId, setLock, persist) {
+      if (!setLock(false) && persist !== false) return;
+      var ta = document.getElementById(textareaId);
       ta.value = '';
       ta.style.display = '';
-      var preview = document.getElementById('jump-seat-textarea-preview');
+      var preview = document.getElementById(textareaId + '-preview');
       if (preview) preview.remove();
-      clearRichContent('jump-seat-textarea');
-      clearPastedImages('jump-seat-textarea');
-      document.getElementById('jump-seat-lock-badge').style.display = 'none';
+      clearRichContent(textareaId);
+      clearPastedImages(textareaId);
+      document.getElementById(badgeId).style.display = 'none';
       ta.dispatchEvent(new Event('input', { bubbles: true }));
       if (persist !== false) persistCompleteFlight(true);
     }
+    function saveJumpSeat() { saveLockableOperationalTab(setJumpSeatLock, 'Jump Seat Requests'); }
+    function clearJumpSeat(persist) { clearLockableOperationalTab('jump-seat-textarea', 'jump-seat-lock-badge', setJumpSeatLock, persist); }
+    function saveDepDisruptionPPM() { saveLockableOperationalTab(setDepDisruptionPPMLock, 'Departure Disruption PPM'); }
+    function clearDepDisruptionPPM(persist) { clearLockableOperationalTab('dep-disruption-ppm-textarea', 'dep-disruption-ppm-lock-badge', setDepDisruptionPPMLock, persist); }
 
     // ===========================
     // ARRIVAL PTM FUNCTIONS
@@ -8974,6 +9016,7 @@ function renderPaxLoadTable() {
       var arrPtmContent   = taVal('arr-ptm-textarea');
       var arrBnlContent   = taVal('arr-bnl-textarea');
       var arrDisruptionPpmContent = taVal('arr-disruption-ppm-textarea');
+      var depDisruptionPpmContent = taVal('dep-disruption-ppm-textarea');
       var itdTagCardContent = taVal('itd-tag-card-textarea');
       var oirContent      = taVal('oir-textarea');
       var depLirContent   = taVal('dep-lir-textarea');
@@ -9232,6 +9275,10 @@ function renderPaxLoadTable() {
 
         (jumpSeatContent || contentRichHtml['jump-seat-textarea'] || (pastedImages['jump-seat-textarea'] || []).length)
           ? '<div class="page-break">'+contentReportSection('Jump Seat Requests', 'jump-seat-textarea', jumpSeatContent)+'</div>'
+          : '',
+
+        (depDisruptionPpmContent || contentRichHtml['dep-disruption-ppm-textarea'] || (pastedImages['dep-disruption-ppm-textarea'] || []).length)
+          ? '<div class="page-break">'+contentReportSection('Departure Disruption PPM', 'dep-disruption-ppm-textarea', depDisruptionPpmContent)+'</div>'
           : '',
 
         // === Page 3: Arrival PTM ===
@@ -11408,6 +11455,7 @@ function renderPaxLoadTable() {
       document.querySelectorAll('.bottom-tab').forEach(function(btn) {
         btn.addEventListener('click', function() {
           var tab = btn.dataset.tab;
+          if (!tab) return;
           document.querySelectorAll('.tab-content').forEach(function(el){ el.classList.remove('active'); });
           var targetTab = document.getElementById('tab-' + tab);
           if (targetTab) targetTab.classList.add('active');
@@ -11441,6 +11489,8 @@ function renderPaxLoadTable() {
 
       safeOn('jump-seat-save-btn', saveJumpSeat);
       safeOn('jump-seat-clear-btn', function() { clearJumpSeat(true); });
+      safeOn('dep-disruption-ppm-save-btn', saveDepDisruptionPPM);
+      safeOn('dep-disruption-ppm-clear-btn', function() { clearDepDisruptionPPM(true); });
 
       // Arrival PTM buttons
       safeOn('arr-ptm-save-btn', saveArrPTM);
@@ -11521,6 +11571,13 @@ function renderPaxLoadTable() {
           return;
         }
         pasteFromExcel('jump-seat-textarea');
+      });
+      safeOn('dep-disruption-ppm-paste-btn', function() {
+        if (document.getElementById('dep-disruption-ppm-textarea').readOnly) {
+          showToast('Unlock Departure Disruption PPM before pasting', 'red');
+          return;
+        }
+        pasteFromExcel('dep-disruption-ppm-textarea');
       });
       safeOn('arr-ptm-paste-btn', function() { pasteFromExcel('arr-ptm-textarea'); });
       safeOn('arr-bnl-paste-btn', function() { pasteFromExcel('arr-bnl-textarea'); });
@@ -12203,6 +12260,12 @@ function renderPaxLoadTable() {
         if (locked === '1') setJumpSeatLock(true);
       })();
 
+      if (!hashCode) (function() {
+        var locked = '0';
+        try { locked = localStorage.getItem('pts_dep_disruption_ppm_locked') || '0'; }
+        catch (error) { showToast('Could not restore Departure Disruption PPM lock state: ' + error.message, 'red'); }
+        if (locked === '1') setDepDisruptionPPMLock(true);
+      })();
       // Restore Arrival PTM
       if (!hashCode) (function(){
         var v=''; try{v=localStorage.getItem('pts_arr_ptm')||'';}catch(e){}
@@ -12435,18 +12498,96 @@ function renderPaxLoadTable() {
       }
     }
 
+    function initDisruptionMenu() {
+      var trigger = document.getElementById('disruption-ppm-trigger');
+      var menu = document.getElementById('disruption-ppm-menu');
+      if (trigger._menuWired) return;
+      trigger._menuWired = true;
+      document.body.appendChild(menu);
+      function closeMenu(restoreFocus) {
+        if (menu.hidden) return;
+        menu.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) trigger.focus({ preventScroll: true });
+      }
+      function openMenu() {
+        menu.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        var rect = trigger.getBoundingClientRect();
+        var viewport = window.visualViewport;
+        var left = viewport ? viewport.offsetLeft : 0;
+        var top = viewport ? viewport.offsetTop : 0;
+        var width = viewport ? viewport.width : window.innerWidth;
+        var height = viewport ? viewport.height : window.innerHeight;
+        menu.style.width = Math.min(160, width - 16) + 'px';
+        var below = top + height - rect.bottom - 8;
+        var above = rect.top - top - 8;
+        var upwards = below < menu.offsetHeight && above > below;
+        menu.style.left = Math.max(left + 8, Math.min(rect.left, left + width - menu.offsetWidth - 8)) + 'px';
+        menu.style.top = (upwards ? rect.top - menu.offsetHeight : rect.bottom) + 'px';
+        (menu.querySelector('[aria-current="page"]') || menu.querySelector('button')).focus({ preventScroll: true });
+      }
+      trigger.addEventListener('click', function() {
+        if (menu.hidden) openMenu(); else closeMenu(false);
+      });
+      trigger.addEventListener('keydown', function(event) {
+        if (event.key === 'ArrowDown') { event.preventDefault(); openMenu(); }
+      });
+      menu.addEventListener('click', function(event) {
+        var option = event.target.closest('button[data-disruption-tab]');
+        if (!option) return;
+        switchToTab(option.getAttribute('data-disruption-tab'));
+        trigger.focus({ preventScroll: true });
+        var main = document.getElementById('main-content-w3x4');
+        if (main) main.scrollTo({top:0, behavior:'smooth'});
+      });
+      menu.addEventListener('keydown', function(event) {
+        if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(event.key) < 0) return;
+        event.preventDefault();
+        var options = Array.from(menu.querySelectorAll('button'));
+        var index = options.indexOf(document.activeElement);
+        var next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1
+          : (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+        options[next].focus({ preventScroll: true });
+      });
+      document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape' && !menu.hidden) { event.preventDefault(); closeMenu(true); }
+      });
+      document.addEventListener('pointerdown', function(event) {
+        if (!menu.hidden && !menu.contains(event.target) && !trigger.contains(event.target)) closeMenu(false);
+      });
+      document.addEventListener('focusin', function(event) {
+        if (!menu.hidden && !menu.contains(event.target) && !trigger.contains(event.target)) closeMenu(false);
+      });
+      document.addEventListener('scroll', function(event) {
+        if (!menu.hidden && event.target !== menu && !menu.contains(event.target)) closeMenu(false);
+      }, true);
+      menu.addEventListener('close-disruption-menu', function() { closeMenu(false); });
+      window.addEventListener('resize', function() { closeMenu(false); });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', function() { closeMenu(false); });
+        window.visualViewport.addEventListener('scroll', function() { closeMenu(false); });
+      }
+    }
+
     function switchToTab(tabId){
       var toolbar = document.getElementById('flight-info-toolbar');
       toolbar.dispatchEvent(new Event('close-flight-info-dropdowns'));
+      document.getElementById('disruption-ppm-menu').dispatchEvent(new Event('close-disruption-menu'));
       if (tabId !== 'references') closeReferenceReader(false);
       document.querySelectorAll('.tab-content').forEach(function(p){p.classList.remove('active');p.style.display='none';});
       var t=document.getElementById('tab-'+tabId);
       if(t){t.classList.add('active');t.style.display=t.classList.contains('tab-flex-panel')?'flex':'block';if(t.classList.contains('tab-flex-panel'))t.style.flexDirection='column';}
       toolbar.hidden = !t;
       document.querySelectorAll('.bottom-tab').forEach(function(b){
-        var on=b.getAttribute('data-tab')===tabId;
+        var on=b.getAttribute('data-tab')===tabId ||
+          (b.id==='disruption-ppm-trigger' && (tabId==='arr-disruption-ppm' || tabId==='dep-disruption-ppm'));
         b.classList.toggle('active', on);
         b.style.color=on?'#005c5c':'';b.style.borderTop=on?'3px solid #005c5c':'';b.style.fontWeight=on?'700':'';b.style.background=on?'rgba(0,92,92,0.07)':'';
+      });
+      document.querySelectorAll('#disruption-ppm-menu button').forEach(function(option) {
+        if (option.getAttribute('data-disruption-tab') === tabId) option.setAttribute('aria-current', 'page');
+        else option.removeAttribute('aria-current');
       });
       if(tabId==='summary'){try{refreshSummarySpans();}catch(e){}}
       if(tabId==='references') loadReferences();
@@ -12455,6 +12596,7 @@ function renderPaxLoadTable() {
       setTimeout(fitAllOperationalPastePreviews, 300);
     }
     function wireNavTabs(){
+      initDisruptionMenu();
       document.querySelectorAll('.bottom-tab').forEach(function(btn){
         btn.addEventListener('click',function(){var id=btn.getAttribute('data-tab');if(id)switchToTab(id);});
       });
