@@ -298,8 +298,7 @@ document.addEventListener('DOMContentLoaded', function() {
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
         white-space: nowrap;
-        gap: 4px;
-        padding: 6px;
+        gap: 0;
       }
       #bottom-nav-k1 > div::-webkit-scrollbar { display: none; }
 
@@ -433,27 +432,38 @@ document.addEventListener('DOMContentLoaded', function() {
         justify-content: center;
         font-size: 11px;
         gap: 2px;
-        border: 1px solid #194554;
-        border-radius: 7px;
-        background: #fff;
+        border: none;
+        background: transparent;
         padding: 6px 8px;
         cursor: pointer;
-        color: #35718d;
-        font-weight: 700;
+        color: #6B7280;
+        border-top: 2px solid transparent;
         transition: all 0.15s ease;
         white-space: nowrap;
         position: relative;
       }
       .bottom-tab.active {
-        box-shadow: inset 0 3px 0 #194554;
+        color: var(--cx-teal);
+        border-top-color: var(--cx-teal);
+        font-weight: 700;
       }
-      .bottom-tab svg, .bottom-tab i { color: #194554; }
+      .bottom-tab:not(.active) { color: #9CA3AF; }
       /* Vertical separator between the sticky action-bar buttons, matching .etd-divider. */
       .nav-divider {
         width: 1px;
         height: 24px;
         background: rgba(255,255,255,0.3);
         flex-shrink: 0;
+      }
+      .bottom-tab + .bottom-tab::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 1px;
+        height: 28px;
+        background: #E5E7EB;
       }
       .bottom-tab.active::after { display: none; }
 
@@ -1188,7 +1198,7 @@ document.addEventListener('DOMContentLoaded', function() {
       /* overflow guard */
       .tab-content>div,.tab-content>section{max-width:100%!important;width:100%!important;}
       button{min-height:36px;}
-      #bottom-nav-k1>div>button.active,.bottom-tab.active{color:#35718d!important;font-weight:700!important;background:#fff!important;}
+      #bottom-nav-k1>div>button.active,.bottom-tab.active{color:#005c5c!important;border-top:3px solid #005c5c!important;font-weight:700!important;background:rgba(0,92,92,0.07)!important;}
 
       /* Phone browsers: keep the app inside the viewport and make menus swipe-scrollable */
       @media(max-width:767px){
@@ -12410,6 +12420,7 @@ function renderPaxLoadTable() {
       document.querySelectorAll('.bottom-tab').forEach(function(b){
         var on=b.getAttribute('data-tab')===tabId;
         b.classList.toggle('active', on);
+        b.style.color=on?'#005c5c':'';b.style.borderTop=on?'3px solid #005c5c':'';b.style.fontWeight=on?'700':'';b.style.background=on?'rgba(0,92,92,0.07)':'';
       });
       if(tabId==='summary'){try{refreshSummarySpans();}catch(e){}}
       if(tabId==='references') loadReferences();
