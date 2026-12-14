@@ -1,5 +1,5 @@
 /* PTS Flight App service worker - offline cache */
-var CACHE = 'pts-flightapp-v181';
+var CACHE = 'pts-flightapp-v182';
 var ASSETS = [
   './',
   './PTS_FlightApp.html',
@@ -9,6 +9,10 @@ var ASSETS = [
   './pts-icon-192.png',
   './pts-icon-512.png',
   './pts-icon-maskable-512.png',
+  './yvr-eportal-logo.png',
+  './smartbag-icon.png',
+  './casper-icon.png',
+  './amms-icon.png',
   './lz-string.min.js',
   './qrcode.min.js',
   './jsqr.js',
