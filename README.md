@@ -11,7 +11,7 @@ Use **Disruption PPM** to choose **Arrival PPM** or **Departure PPM**. Departure
 
 ## Applications and useful links
 
-The **Application** tab provides shortcuts to external systems. Each opens in a new tab and may require network access, sign-in, or specific permissions. The ADD Defects shortcut omits temporary sign-in parameters; its destination has not been verified.
+The **Applications** tab provides shortcuts to external systems. Each opens in a new tab and may require network access, sign-in, or specific permissions. The ADD Defects shortcut omits temporary sign-in parameters; its destination has not been verified.
 
 ## References library setup
 
