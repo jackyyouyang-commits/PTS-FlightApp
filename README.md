@@ -3,11 +3,17 @@ Flight Details and Precision Timing Schedule (PTS) - Interactive web application
 
 Use the account icon in the top-right banner to refresh the shared flight, check its sync status, or sign out. Signing out still asks for confirmation and syncs pending flight changes first.
 
+## Navigation and displayed weights
+
+The section menu appears beside the selected tab on larger screens. On phones, select a section and use the back button to return to the menu. **Upload** on the operational text tabs pastes from the clipboard; **Save** saves and locks the content, as before.
+
+Enter fuel, MZFW, EZFW and AZFW in tonnes. These fields show a rounded value when not being edited and the exact entered value below it; reports, saved data and calculations use the original values. Underload is shown in kilograms and is calculated from MZFW and AZFW, or EZFW when AZFW is absent. The overweight warning uses that same selected weight. Existing values are interpreted as tonnes, not converted.
+
 ## Jump Seat Requests
 
-The **Jump Seat** tab sits between Staff Acceptance and Disruption PPM. Paste text or Excel content into **Jump Seat Requests**, then choose **Save & Lock** to save the complete flight and prevent further pasting until unlocked. **Clear** removes the tab's content. Like other operational tabs, its text, formatted clipboard content and pasted images are included in flight saves and transfers; the generated report always includes its section.
+The **Jump Seat** tab sits between Staff Acceptance and Disruption PPM. Paste text or Excel content into **Jump Seat Requests**, then choose **Save** to save the complete flight and prevent further pasting until unlocked. **Clear** removes the tab's content. Like other operational tabs, its text, formatted clipboard content and pasted images are included in flight saves and transfers; the generated report always includes its section.
 
-Use **Disruption PPM** to choose **Arrival PPM** or **Departure PPM**. Departure PPM accepts pasted Excel content and offers **Save & Lock**, **Unlock**, and **Clear**. Its text, formatting and images are kept separately from Arrival PPM and included in flight saves and transfers; the report always includes Departure PPM immediately after Arrival Disruption PPM.
+Use **Disruption PPM** to choose **Arrival PPM** or **Departure PPM**. Departure PPM accepts pasted Excel content and offers **Save**, **Unlock**, and **Clear**. Its text, formatting and images are kept separately from Arrival PPM and included in flight saves and transfers; the report always includes Departure PPM immediately after Arrival Disruption PPM.
 
 ## Applications and useful links
 
