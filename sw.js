@@ -1,10 +1,10 @@
 /* PTS Flight App service worker - offline cache */
-var CACHE = 'pts-flightapp-v186';
+var CACHE = 'pts-flightapp-v187';
 var ASSETS = [
   './',
   './PTS_FlightApp.html',
-  './app-navigation.css',
-  './app-navigation.js',
+  './app-navigation-v187.css',
+  './app-navigation-v187.js',
   './manifest.webmanifest',
   './pts-icon.svg',
   './pts-icon-180.png',

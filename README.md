@@ -1,13 +1,13 @@
 # PTS-FlightApp
 Flight Details and Precision Timing Schedule (PTS) - Interactive web application for flight operations management
 
-Use the account icon in the top-right banner to refresh the shared flight, check its sync status, or sign out. Signing out still asks for confirmation and syncs pending flight changes first.
+Use the sync icon beside the last-updated time to save and upload the current flight. Its tooltip shows the cloud sync status. The app saves, syncs and reloads every five minutes, waiting while an input or dialog is active; a failed save or upload prevents the reload. Signing out still asks for confirmation and syncs pending flight changes first.
 
 ## Navigation and displayed weights
 
-The section menu appears beside the selected tab on larger screens. On phones, select a section and use the back button to return to the menu. **Upload** on the operational text tabs pastes from the clipboard; **Save** saves and locks the content, as before.
+The section menu appears beside the selected tab on larger screens; use its arrow tab to collapse or expand it. On phones, select a section and use the back button to return to the menu. **Upload** on the operational text tabs pastes from the clipboard; **Save** saves and locks the content, as before.
 
-Enter fuel, MZFW, EZFW and AZFW in tonnes. These fields show a rounded value when not being edited and the exact entered value below it; reports, saved data and calculations use the original values. Underload is shown in kilograms and is calculated from MZFW and AZFW, or EZFW when AZFW is absent. The overweight warning uses that same selected weight. Existing values are interpreted as tonnes, not converted.
+Enter pre fuel, total fuel, actual fuel, MZFW, EZFW and AZFW in kilograms. While editing, the fields show kilograms; otherwise they show metric tonnes rounded to one decimal. The full converted values remain in reports, saved data and calculations. Existing saved and imported values remain in tonnes. Underload is shown in kilograms and is calculated from MZFW and AZFW, or EZFW when AZFW is absent. The overweight warning uses that same selected weight.
 
 ## Jump Seat Requests
 

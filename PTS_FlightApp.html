@@ -16,7 +16,7 @@
     <script src="qrcode.min.js"></script>
     <script src="jsqr.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <link rel="stylesheet" href="app-navigation.css">
+    <link rel="stylesheet" href="app-navigation-v187.css">
     <style>
       #supabase-auth-gate {
         position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center;
@@ -261,6 +261,18 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       #account-menu button:hover, #account-menu button:focus-visible { background:#f0f7f5; }
       #account-menu button:disabled { opacity:.55; cursor:wait; }
+      #account-menu button[hidden] { display:none; }
+      .header-cloud-refresh {
+        display:inline-flex; align-items:center; justify-content:center; flex:0 0 44px;
+        width:44px; height:36px; min-height:36px; padding:0; border:0;
+        background:transparent; color:inherit; cursor:pointer;
+      }
+      .header-cloud-refresh:focus-visible { outline:2px solid #d97706; outline-offset:0; }
+      .header-cloud-refresh:disabled { opacity:.55; cursor:wait; }
+      .header-cloud-refresh + .last-updated-time { margin-left:-7.6px; }
+      @media (pointer:coarse) {
+        .act-inline-input { font-size:16px !important; }
+      }
       #auth-refresh-cloud .cloud-sync-status {
         display:inline-flex; align-items:center; margin-left:auto; padding:2px 5px; border-radius:999px;
         background:#e4f5ea; color:#166534; font-size:10px; line-height:1.2;
@@ -405,16 +417,7 @@ document.addEventListener('DOMContentLoaded', function() {
         padding: 0; line-height: 1; flex-shrink: 0;
       }
       .act-edit-btn:hover { background: #14573d; }
-      .act-del-btn {
-        background: #EF4444; color: #fff; border: none; border-radius: 50%;
-        width: 26px; height: 26px; font-size: 18px; cursor: pointer;
-        display: inline-flex; align-items: center; justify-content: center;
-        padding: 0; line-height: 1; flex-shrink: 0;
-        user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-      }
-      .act-del-btn:hover { background: #B91C1C; }
-      .act-del-btn:focus-visible { outline: 3px solid #F59E0B; outline-offset: 2px; }
-      .act-del-btn, .logged-time { position: relative; overflow: hidden; }
+      .logged-time { position: relative; overflow: hidden; }
       .activity-delete-holding::after {
         content: ''; position: absolute; inset: 0; background: rgba(255,255,255,0.35);
         pointer-events: none; transform-origin: left;
@@ -486,6 +489,14 @@ document.addEventListener('DOMContentLoaded', function() {
         white-space: nowrap;
       }
       @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(12px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+      .toast.toast-sync {
+        left: 0; right: 0; bottom: 0; height: 35px; box-sizing: border-box;
+        display: flex; align-items: center; gap: 10px; padding: 7px 20px;
+        background: #111; border-radius: 0; box-shadow: none; transform: none;
+        font: 500 12px Arial, sans-serif; z-index: 20000; pointer-events: none; animation: none;
+      }
+      .toast-sync svg { flex: 0 0 16px; }
+      .toast-sync span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
       .application-links { display: flex; flex-wrap: wrap; gap: 12px; }
       .application-link {
@@ -2228,6 +2239,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <div style="display:flex;flex-direction:column;line-height:1.2;">
             <div style="display:flex;align-items:baseline;gap:8px;min-width:0;">
               <div id="hdr-flight-num" data-summary="flight" style="font-weight:500;letter-spacing:0.02em;"></div>
+              <span id="hdr-flight-route" hidden style="font-size:26px;font-weight:500;white-space:nowrap;margin-left:22.7656px;">YVR-HKG</span>
               <span id="last-updated" aria-label="Last updated --:--" title="Last updated --:--" style="display:inline-flex;align-items:center;gap:3px;font-size:13.33px;font-weight:500;color:rgba(255,255,255,0.75);white-space:nowrap;"><svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"></path><path d="M4 17v-5h5"></path><path d="M5.64 9A7 7 0 0 1 17.5 6.5L20 12"></path><path d="M18.36 15A7 7 0 0 1 6.5 17.5L4 12"></path></svg><span class="last-updated-time">--:--</span></span>
             </div>
             <div id="hdr-aircraft-details" style="display:none;align-items:center;gap:20px;margin-left:0;font-size:18.67px;font-weight:500;color:rgba(255,255,255,0.75);white-space:nowrap;"></div>
@@ -2633,19 +2645,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
         <div data-id="310" id="flightinfo-cargo-fuel" class="section-hdr" tabindex="-1">Cargo &amp; Fuel</div>
         <div data-id="311" class="card">
+          <span id="measurement-entry-instructions" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">Enter kilograms. Values are displayed in metric tonnes, rounded to one decimal place.</span>
           <div class="grid grid-cols-2 gap-3 mb-3">
             <div><label class="field-label">Cargo Type</label><input class="field-input sm" id="f-dep_cargo_type" data-key="dep_cargo_type" placeholder="e.g. 1P 12A Bulk (AVI)" style="min-height:34px;padding:6px 8px;font-size:14px;"></div>
             <div><label class="field-label">Cargo Weight (kg)</label><input class="field-input sm" id="f-dep_cargo_kg" data-key="dep_cargo_kg" inputmode="decimal" placeholder="0" style="min-height:34px;padding:6px 8px;font-size:14px;"></div>
           </div>
           <div data-id="318" class="grid grid-cols-3 gap-3 mb-3">
-            <div data-id="319"><label data-id="320" class="field-label">Pre Fuel (t)</label><input data-id="321" class="field-input sm" id="f-dep_pre_fuel" data-key="dep_pre_fuel" inputmode="decimal" placeholder="0"></div>
-            <div data-id="322"><label data-id="323" class="field-label">Total Fuel (t)</label><input data-id="324" class="field-input sm" id="f-dep_total_fuel" data-key="dep_total_fuel" inputmode="decimal" placeholder="0"></div>
-            <div data-id="325"><label data-id="326" class="field-label">Actual Fuel (t)</label><input data-id="327" class="field-input sm" id="f-dep_actual_fuel" data-key="dep_actual_fuel" inputmode="decimal" placeholder="0"></div>
+            <div data-id="319"><label data-id="320" class="field-label" for="f-dep_pre_fuel">Pre Fuel</label><input data-id="321" class="field-input sm" id="f-dep_pre_fuel" data-key="dep_pre_fuel" inputmode="decimal" placeholder="0" aria-describedby="measurement-entry-instructions"></div>
+            <div data-id="322"><label data-id="323" class="field-label" for="f-dep_total_fuel">Total Fuel</label><input data-id="324" class="field-input sm" id="f-dep_total_fuel" data-key="dep_total_fuel" inputmode="decimal" placeholder="0" aria-describedby="measurement-entry-instructions"></div>
+            <div data-id="325"><label data-id="326" class="field-label" for="f-dep_actual_fuel">Actual Fuel</label><input data-id="327" class="field-input sm" id="f-dep_actual_fuel" data-key="dep_actual_fuel" inputmode="decimal" placeholder="0" aria-describedby="measurement-entry-instructions"></div>
           </div>
           <div data-id="328" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div data-id="329"><label data-id="330" class="field-label">MZFW (t)</label><input data-id="331" class="field-input sm" id="f-dep_mzfw" data-key="dep_mzfw" inputmode="decimal" placeholder="0"></div>
-            <div data-id="332"><label data-id="333" class="field-label">EZFW (t)</label><input data-id="334" class="field-input sm" id="f-dep_ezfw" data-key="dep_ezfw" inputmode="decimal" placeholder="0"></div>
-            <div data-id="335"><label data-id="336" class="field-label">AZFW (t)</label><input data-id="337" class="field-input sm" id="f-dep_azfw" data-key="dep_azfw" inputmode="decimal" placeholder="0"></div>
+            <div data-id="329"><label data-id="330" class="field-label" for="f-dep_mzfw">MZFW</label><input data-id="331" class="field-input sm" id="f-dep_mzfw" data-key="dep_mzfw" inputmode="decimal" placeholder="0" aria-describedby="measurement-entry-instructions"></div>
+            <div data-id="332"><label data-id="333" class="field-label" for="f-dep_ezfw">EZFW</label><input data-id="334" class="field-input sm" id="f-dep_ezfw" data-key="dep_ezfw" inputmode="decimal" placeholder="0" aria-describedby="measurement-entry-instructions"></div>
+            <div data-id="335"><label data-id="336" class="field-label" for="f-dep_azfw">AZFW</label><input data-id="337" class="field-input sm" id="f-dep_azfw" data-key="dep_azfw" inputmode="decimal" placeholder="0" aria-describedby="measurement-entry-instructions"></div>
             <div><label class="field-label">Underload (KG)</label><input class="field-input sm field-locked" id="f-dep_underload" data-key="Q31" inputmode="decimal" placeholder="Auto (MZFW - AZFW)" readonly></div>
           </div>
         </div>
@@ -2772,7 +2785,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       <div data-id="703" id="tab-pts-schedule" class="tab-content">
         <div class="pts-schedule-split" style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;">
           <div style="flex:1 1 340px;min-width:0;">
-            <div data-id="250" class="section-hdr" id="arrival-pts" style="font-size:1rem;padding:3px 5px;">Arrival Precision Timing Schedule</div>
+            <div data-id="250" class="section-hdr" id="arrival-pts" style="font-size:1rem;padding:3px 5px;">Arrival PTS</div>
             <div data-id="251" class="card">
               <div data-id="253" class="table-scroll-wrap">
                 <div class="table-scroll-wrap"><table data-id="254" class="ms-table" id="arr-ms-table">
@@ -2784,7 +2797,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           </div>
 
           <div style="flex:1 1 340px;min-width:0;">
-            <div data-id="489" class="section-hdr" id="departure-pts" style="font-size:1rem;padding:3px 5px;">Departure Precision Timing Schedule</div>
+            <div data-id="489" class="section-hdr" id="departure-pts" style="font-size:1rem;padding:3px 5px;">Departure PTS</div>
             <div data-id="490" class="card">
               <div data-id="492" class="table-scroll-wrap">
                 <div class="table-scroll-wrap"><table data-id="493" class="ms-table" id="dep-ms-table">
@@ -3238,6 +3251,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         el.style.pointerEvents = '';
         el.style.userSelect = '';
         el.dataset.importLocked = '';
+        if (isKgMeasurementKey(el.dataset.key)) {
+          delete el.dataset.kgInvalid;
+          el.removeAttribute('aria-invalid');
+          el.setCustomValidity('');
+        }
       });
       if (typeof arrActual !== 'undefined') { for (var k in arrActual) { delete arrActual[k]; } }
       if (typeof depActual !== 'undefined') { for (var k in depActual) { delete depActual[k]; } }
@@ -3460,6 +3478,33 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var arrActual = {};
     var depActual = {};
     var lastParsedResult = null;
+    var KG_MEASUREMENT_KEYS = ['dep_pre_fuel', 'dep_total_fuel', 'dep_actual_fuel', 'dep_mzfw', 'dep_ezfw', 'dep_azfw'];
+
+    function shiftMeasurementDecimal(value, places) {
+      var text = String(value).trim();
+      if (!text) return '';
+      if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) ||
+          !Number.isFinite(Number(text)) || !Number.isSafeInteger(Math.trunc(Number(text)))) return null;
+      var sign = '';
+      if (text[0] === '-' || text[0] === '+') {
+        sign = text[0] === '-' ? '-' : '';
+        text = text.slice(1);
+      }
+      var parts = text.split('.');
+      var digits = parts[0] + (parts[1] || '');
+      var point = parts[0].length + places;
+      if (point <= 0) digits = '0'.repeat(-point) + digits;
+      if (point >= digits.length) digits += '0'.repeat(point - digits.length);
+      var whole = point <= 0 ? '0' : digits.slice(0, point);
+      var fraction = point <= 0 ? digits : digits.slice(point);
+      whole = whole.replace(/^0+(?=\d)/, '') || '0';
+      fraction = fraction.replace(/0+$/, '');
+      return sign + whole + (fraction ? '.' + fraction : '');
+    }
+
+    function isKgMeasurementKey(key) {
+      return KG_MEASUREMENT_KEYS.indexOf(key) !== -1;
+    }
 
     // ===========================
     // FIELD LABELS (for import preview)
@@ -3595,13 +3640,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     // ===========================
     // TOAST
     // ===========================
-    function showToast(msg, color) {
+    function showToast(msg, color, syncBar) {
       var t = document.createElement('div');
       t.className = 'toast';
-      t.textContent = msg;
-      t.style.background = (color === 'red') ? '#EF4444' : '#065F46';
+      if (syncBar) {
+        t.classList.add('toast-sync');
+        t.setAttribute('role', 'status');
+        t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M7 12.5l3.2 3.2L17 9"></path></svg><span></span>';
+        t.querySelector('span').textContent = msg;
+      } else {
+        t.textContent = msg;
+        t.style.background = (color === 'red') ? '#EF4444' : '#065F46';
+      }
       document.body.appendChild(t);
-      setTimeout(function() { t.style.transition='opacity 0.3s'; t.style.opacity='0'; setTimeout(function(){t.remove();},300); }, 3000);
+      setTimeout(function() { t.style.transition='opacity 0.3s'; t.style.opacity='0'; setTimeout(function(){t.remove();},300); }, syncBar ? 5000 : 3000);
     }
 
     // ===========================
@@ -3615,6 +3667,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
     function updateHeaderFlightNum() {
       var val = getHeaderFlightNumber();
+      document.getElementById('hdr-flight-route').hidden = !val;
       ['hdr-flight-num','hdr-flight-num-m'].forEach(function(id){
         var el = document.getElementById(id); if(el) el.textContent = val;
       });
@@ -3877,7 +3930,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (type === 'dep' && (idx === CLEANING_STARTED_IDX && !hadTime || idx === CLEANING_COMPLETED_IDX)) {
         state._groomingReminderNextAt = 0;
       }
-      renderActivities();
+      renderActivities(type, idx);
       updateETDCountdown();
       maybePromptNotices(type, idx, hadTime);
       persistCompleteFlight(false);
@@ -3896,7 +3949,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         if (idx === LAST_PAX_DOOR_CLOSED_IDX) state._doorClosingReminderNextAt = 0;
         if (idx === CLEANING_STARTED_IDX) state._groomingReminderNextAt = 0;
       }
-      renderActivities();
+      renderActivities(type, idx);
       updateETDCountdown();
       persistCompleteFlight(false);
     }
@@ -4000,6 +4053,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       document.querySelectorAll('[data-key]').forEach(function(el) {
         var k = el.dataset.key;
+        if (isKgMeasurementKey(k) && (el.dataset.kgInvalid === 'true' || (document.activeElement === el && !el.readOnly))) return;
         if (k in state && el.value !== (state[k] || '')) {
           el.value = state[k] || '';
           if (el.tagName === 'TEXTAREA') autosizeTextarea(el);
@@ -4117,7 +4171,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           actualCell = '<span style="display:inline-flex;align-items:center;gap:4px;">' +
             '<span class="logged-time" data-ms-type="' + type + '" data-ms-idx="' + i + '">' + logged + '</span>' +
             '<button class="act-edit-btn" data-ms-type="' + type + '" data-ms-idx="' + i + '" title="Edit">&#9998;</button>' +
-            '<button type="button" class="act-del-btn" data-ms-type="' + type + '" data-ms-idx="' + i + '" title="Hold for 1 second to delete" aria-label="Hold for 1 second to delete actual time">&times;</button>' +
             '</span>';
         } else {
           actualCell = '<span style="display:inline-flex;align-items:center;gap:4px;">' +
@@ -4318,7 +4371,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       persistCompleteFlight(false);
     }
 
-    function renderActivities() {
+    function captureActivityScroll(type, idx) {
+      if ((type !== 'arr' && type !== 'dep') || !Number.isInteger(idx)) return null;
+      var container = document.getElementById('main-content-w3x4');
+      var tbody = document.getElementById(type === 'arr' ? 'arr-milestones-a1' : 'dep-milestones-e5');
+      var row = tbody && tbody.rows[idx];
+      if (!container || !row) return null;
+      var bounds = container.getBoundingClientRect();
+      var rect = row.getBoundingClientRect();
+      if (rect.bottom <= bounds.top || rect.top >= bounds.bottom) return null;
+      return { container: container, tbody: tbody, idx: idx, top: rect.top };
+    }
+
+    function restoreActivityScroll(anchor) {
+      if (!anchor) return;
+      var row = anchor.tbody.rows[anchor.idx];
+      if (row) anchor.container.scrollTop += row.getBoundingClientRect().top - anchor.top;
+    }
+
+    function renderActivities(type, idx) {
+      var scrollAnchor = captureActivityScroll(type, idx);
       handlePointerUp();
       renderActivityTable('arr-milestones-a1', arrActivities, 'eta', 'arr', arrActual);
       var depShift = computeDepTurnaroundShift();
@@ -4329,6 +4401,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       syncDepAutoTimeFields(depTargets, depShift);
       autoCalculateDepDelay();
       if (typeof updateETDCountdown === 'function') updateETDCountdown();
+      restoreActivityScroll(scrollAnchor);
     }
 
     // First Bag / Last Bag auto-populate from logged actual times
@@ -4385,7 +4458,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59 && (ss === null || (ss >= 0 && ss <= 59))) {
               var hadTime = (type === 'arr') ? !!arrActual[idx] : !!depActual[idx];
               if (type === 'arr') arrActual[idx] = n; else depActual[idx] = n;
-              renderActivities(); updateETDCountdown();
+              renderActivities(type, idx); updateETDCountdown();
               maybePromptNotices(type, idx, hadTime);
               persistCompleteFlight(false);
             } else { showToast('Time out of range (HH 0-23, MM/SS 0-59)', 'red'); }
@@ -4394,6 +4467,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           // Replace the button cell with an inline input + confirm/cancel
           var cell = btn.parentNode;
           if (!cell || cell.querySelector('.act-inline-input')) return;
+          var scrollAnchor = captureActivityScroll(type, idx);
           var wrap = document.createElement('span');
           wrap.style.cssText = 'display:inline-flex;align-items:center;gap:4px;';
           wrap.innerHTML = '<input type="text" class="act-inline-input" value="' + cur + '" placeholder="HH:MM" style="width:70px;padding:4px 6px;font-size:13px;font-family:monospace;border:1px solid #005C5C;border-radius:4px;" />' +
@@ -4402,23 +4476,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           cell.innerHTML = '';
           cell.appendChild(wrap);
           var input = wrap.querySelector('.act-inline-input');
-          input.focus(); input.select();
+          input.focus({ preventScroll: true }); input.select();
+          restoreActivityScroll(scrollAnchor);
           function finish(save) {
             if (save) { var v = input.value.trim(); if (v === '') { resetTime(type, idx); return; } commit(normalizeTime(v)); }
-            else renderActivities();
+            else renderActivities(type, idx);
           }
           wrap.querySelector('.act-inline-ok').addEventListener('click', function(ev){ ev.stopPropagation(); finish(true); });
           wrap.querySelector('.act-inline-x').addEventListener('click', function(ev){ ev.stopPropagation(); finish(false); });
           input.addEventListener('keydown', function(ev){ if (ev.key === 'Enter') { ev.preventDefault(); finish(true); } else if (ev.key === 'Escape') { finish(false); } });
-        });
-      });
-      document.querySelectorAll('.act-del-btn').forEach(function(btn) {
-        attachActivityDeleteHold(btn);
-        btn.addEventListener('click', function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          if (lpFired) { lpFired = false; return; }
-          showToast('Hold for 1 second to delete the recorded time', 'orange');
         });
       });
       document.querySelectorAll('.log-btn, .logged-time').forEach(function(el) {
@@ -4846,6 +4912,10 @@ function renderPaxLoadTable() {
     var cloudRealtimeWarningShown = false;
     var cloudAppInitialized = false;
     var cloudAppStarting = false;
+    var cloudRefreshInProgress = false;
+    var autoRefreshTimer = null;
+    var controlledReload = false;
+    var flightChangeVersion = 0;
 
     // ===========================
     // IMAGE PASTE SUPPORT (content boxes)
@@ -5797,6 +5867,10 @@ function renderPaxLoadTable() {
       try {
         var payload = buildLocalSavePayload();
         localStorage.setItem(PTS_SAVE_KEY, JSON.stringify(payload));
+        if (document.querySelector('#tab-pts [data-kg-invalid="true"]')) {
+          throw new Error('Correct the invalid kilogram entry. Other changes were saved locally, but not synced.');
+        }
+        flightChangeVersion++;
         updateLastUpdatedDisplay(payload.savedAt);
         scheduleCloudSave(payload);
         localSaveFailureShown = false;
@@ -5811,6 +5885,10 @@ function renderPaxLoadTable() {
     }
 
     function saveToLocal() {
+      if (document.querySelector('#tab-pts [data-kg-invalid="true"]')) {
+        persistCompleteFlight(true);
+        return;
+      }
       var wasLocked = state._locked;
       state._locked = true;
       if (!persistCompleteFlight(true)) {
@@ -11653,6 +11731,7 @@ function renderPaxLoadTable() {
       document.getElementById('tab-pts').addEventListener('focusout', function(e) {
         var key = e.target && e.target.getAttribute && e.target.getAttribute('data-key');
         if (['dep_mzfw','dep_ezfw','dep_azfw'].indexOf(key) < 0) return;
+        if (e.target.dataset.kgInvalid === 'true') return;
         var underload = underloadDifferenceKg();
         if (isNaN(underload) || underload >= 0) { window._underloadWarnShown = false; return; }
         if (window._underloadWarnShown) return;
@@ -11667,7 +11746,21 @@ function renderPaxLoadTable() {
       document.getElementById('tab-pts').addEventListener('input', function(e) {        var el = e.target;
         var key = el.getAttribute('data-key');
         if (!key) return;
-        state[key] = el.value;
+        if (isKgMeasurementKey(key)) {
+          var tonnes = shiftMeasurementDecimal(el.value, -3);
+          if (tonnes === null) {
+            el.dataset.kgInvalid = 'true';
+            el.setAttribute('aria-invalid', 'true');
+            el.setCustomValidity('Enter a valid kilogram value.');
+            return;
+          }
+          delete el.dataset.kgInvalid;
+          el.removeAttribute('aria-invalid');
+          el.setCustomValidity('');
+          state[key] = tonnes;
+        } else {
+          state[key] = el.value;
+        }
         if (el.tagName === 'TEXTAREA') autosizeTextarea(el);
         if (key === 'flight') updateHeaderFlightNum();
         if (key.indexOf('arr_pax') === 0) updateArrPaxTotal();
@@ -11692,6 +11785,7 @@ function renderPaxLoadTable() {
       function queueFlightAutosave(event) {
         var shell = document.getElementById('app-shell');
         if (!cloudAppInitialized || !shell || !shell.contains(event.target)) return;
+        flightChangeVersion++;
         setCloudStatus('Changes pending…');
         clearTimeout(window._flightAutosaveTimer);
         window._flightAutosaveTimer = setTimeout(function() {
@@ -11707,6 +11801,9 @@ function renderPaxLoadTable() {
     // INIT
     // ===========================
     function setCloudStatus(message) {
+      if (document.querySelector('#tab-pts [data-kg-invalid="true"]')) {
+        message = 'Sync failed: correct the invalid kilogram entry';
+      }
       var button = document.getElementById('auth-refresh-cloud');
       if (button) {
         var status = document.getElementById('cloud-sync-status');
@@ -11736,6 +11833,10 @@ function renderPaxLoadTable() {
         button.title = 'Cloud sync status: ' + message + '. Click to refresh the shared flight.';
         button.setAttribute('aria-label', 'Refresh shared flight from cloud. Status: ' + label + '. ' + message);
       }
+      document.querySelectorAll('.header-cloud-refresh').forEach(function(refreshButton) {
+        refreshButton.title = 'Save and sync flight. Cloud sync status: ' + message;
+        refreshButton.setAttribute('aria-label', 'Save and sync flight. Cloud sync status: ' + message);
+      });
     }
 
     function showAuthGate(message, canRetry) {
@@ -11832,6 +11933,114 @@ function renderPaxLoadTable() {
       return cloudSaveQueue;
     }
 
+    function installHeaderCloudRefresh() {
+      var oldRefresh = document.getElementById('auth-refresh-cloud');
+      if (oldRefresh) oldRefresh.hidden = true;
+      ['last-updated', 'last-updated-m'].forEach(function(id) {
+        var container = document.getElementById(id);
+        var icon = container && container.querySelector('svg');
+        if (!icon) return;
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'header-cloud-refresh';
+        button.title = 'Save and sync flight';
+        button.setAttribute('aria-label', 'Save and sync flight');
+        icon.setAttribute('width', '20');
+        icon.setAttribute('height', '20');
+        icon.setAttribute('stroke-width', '1.8');
+        var paths = icon.querySelectorAll('path');
+        if (paths.length === 4) {
+          paths[0].setAttribute('d', 'M17.25 9.25L20 12l2.75-2.75');
+          paths[1].setAttribute('d', 'M6.75 14.75L4 12l-2.75 2.75');
+          paths[2].setAttribute('d', 'M5.07 8A8 8 0 0 1 20 12');
+          paths[3].setAttribute('d', 'M18.93 16A8 8 0 0 1 4 12');
+        }
+        container.insertBefore(button, icon);
+        button.appendChild(icon);
+        button.addEventListener('click', function() { saveAndSyncFlight(false); });
+      });
+    }
+
+    function autoReloadBlocked() {
+      if (document.visibilityState !== 'visible') return true;
+      var active = document.activeElement;
+      if (active && (active.matches('input, textarea, select') || active.isContentEditable)) return true;
+      if (document.querySelector('.act-inline-input')) return true;
+      return Array.from(document.querySelectorAll('.modal-overlay, [role="dialog"], dialog[open]')).some(function(dialog) {
+        return dialog.getClientRects().length > 0 && getComputedStyle(dialog).visibility !== 'hidden';
+      });
+    }
+
+    function scheduleAutoReload(delay) {
+      clearTimeout(autoRefreshTimer);
+      autoRefreshTimer = setTimeout(runAutoReload, delay);
+    }
+
+    async function runAutoReload() {
+      if (!cloudAppInitialized || !cloudReady || !cloudUser) return;
+      if (autoReloadBlocked() || cloudRefreshInProgress) {
+        scheduleAutoReload(5000);
+        return;
+      }
+      var result = await saveAndSyncFlight(true);
+      if (result === 'wait') scheduleAutoReload(5000);
+      else if (result !== 'reloading') scheduleAutoReload(5 * 60 * 1000);
+    }
+
+    async function saveAndSyncFlight(automatic) {
+      if (cloudRefreshInProgress) return 'wait';
+      if (!cloudAppInitialized || !cloudReady || !cloudUser) {
+        showToast('The shared flight is not ready to sync yet.', 'red');
+        return 'failed';
+      }
+      cloudRefreshInProgress = true;
+      var refreshButtons = document.querySelectorAll('.header-cloud-refresh');
+      refreshButtons.forEach(function(button) { button.disabled = true; });
+      try {
+        clearTimeout(window._flightAutosaveTimer);
+        window._flightAutosaveTimer = null;
+        if (!persistCompleteFlight(true)) return 'failed';
+        var savedVersion = flightChangeVersion;
+        var queue;
+        do {
+          queue = flushCloudSave();
+          await queue;
+        } while (queue !== cloudSaveQueue && !cloudPendingPayload);
+        if (!cloudReady || !cloudUser || (cloudPendingPayload && !cloudSaveTimer && !cloudSaveInProgress)) {
+          showToast('Flight could not be synced. Your local changes were kept.', 'red');
+          return 'failed';
+        }
+        if (flightChangeVersion !== savedVersion || window._flightAutosaveTimer || cloudSaveTimer || cloudPendingPayload || cloudSaveInProgress) {
+          if (!automatic) showToast('New edits are still syncing.', 'green');
+          return 'wait';
+        }
+        if (automatic) {
+          if (autoReloadBlocked()) return 'wait';
+          controlledReload = true;
+          setTimeout(function() {
+            if (!controlledReload) return;
+            controlledReload = false;
+            if (cloudAppInitialized && cloudReady && cloudUser) scheduleAutoReload(5 * 60 * 1000);
+          }, 5000);
+          window.location.reload();
+          return 'reloading';
+        }
+        var syncedAt = new Date();
+        var syncedTime = String(syncedAt.getHours()).padStart(2, '0') + ':' + String(syncedAt.getMinutes()).padStart(2, '0');
+        showToast('Information updated at ' + syncedTime, 'green', true);
+        scheduleAutoReload(5 * 60 * 1000);
+        return 'synced';
+      } catch (error) {
+        controlledReload = false;
+        setCloudStatus('Refresh failed');
+        showToast('Save and sync failed: ' + error.message, 'red');
+        return 'failed';
+      } finally {
+        cloudRefreshInProgress = false;
+        refreshButtons.forEach(function(button) { button.disabled = false; });
+      }
+    }
+
     async function loadCloudFlight(user) {
       cloudUser = user;
       var result = await supabaseClient.from('flight_state')
@@ -11873,6 +12082,11 @@ function renderPaxLoadTable() {
       var currentTime = Date.parse(cloudLastSavedAt);
       if (Number.isFinite(incomingTime) && Number.isFinite(currentTime) && incomingTime <= currentTime) return;
 
+      if (document.querySelector('#tab-pts [data-kg-invalid="true"]')) {
+        setCloudStatus('Sync failed: correct the invalid kilogram entry');
+        showToast('Flight updated on another device. Correct the invalid kilogram entry before syncing.', 'red');
+        return;
+      }
       if (window._flightAutosaveTimer || cloudSaveTimer || cloudPendingPayload || cloudSaveInProgress) {
         setCloudStatus('Another device updated the flight; local edits are syncing');
         showToast('Flight updated on another device. This device has unsynced edits, so they are being kept and synced.', 'red');
@@ -11941,6 +12155,7 @@ function renderPaxLoadTable() {
         cloudAppInitialized = true;
         if (!cloudLastSavedAt && !cloudPendingPayload) persistCompleteFlight(false);
         subscribeToCloudFlight(user);
+        scheduleAutoReload(5 * 60 * 1000);
       } catch (error) {
         cloudUser = user;
         showAuthGate('Could not load cloud flight data: ' + error.message, true);
@@ -11959,10 +12174,10 @@ function renderPaxLoadTable() {
       var signout = document.getElementById('auth-signout');
       var accountTrigger = document.getElementById('account-menu-trigger');
       var accountMenu = document.getElementById('account-menu');
-      var refresh = document.getElementById('auth-refresh-cloud');
       var signoutModal = document.getElementById('signout-confirm-modal');
       var signoutYes = document.getElementById('signout-confirm-yes');
       var signoutNo = document.getElementById('signout-confirm-no');
+      installHeaderCloudRefresh();
       if (!window.supabase || typeof window.supabase.createClient !== 'function') {
         showAuthGate('The sign-in service did not load. Check your internet connection and reload the page.', false);
         return;
@@ -11993,12 +12208,12 @@ function renderPaxLoadTable() {
       accountTrigger.addEventListener('keydown', function(event) {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
-          openAccountMenu(event.key === 'ArrowDown' && !refresh.disabled ? refresh : signout);
+          openAccountMenu(signout);
         }
       });
       accountMenu.addEventListener('keydown', function(event) {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
-        var items = Array.from(accountMenu.querySelectorAll('[role="menuitem"]:not(:disabled)'));
+        var items = Array.from(accountMenu.querySelectorAll('[role="menuitem"]:not(:disabled):not([hidden])'));
         if (!items.length) return;
         event.preventDefault();
         var index = items.indexOf(document.activeElement);
@@ -12096,7 +12311,12 @@ function renderPaxLoadTable() {
       if (signoutYes) signoutYes.addEventListener('click', async function() {
         if (signoutModal) signoutModal.style.display = 'none';
         setSignoutBusy(true);
-        if (cloudAppInitialized) persistCompleteFlight(false);
+        if (cloudAppInitialized && !persistCompleteFlight(true)) {
+          setSignoutBusy(false);
+          showToast('Sign out cancelled because the latest flight changes could not be saved.', 'red');
+          accountTrigger.focus();
+          return;
+        }
         await flushCloudSave();
         if (cloudPendingPayload) {
           setSignoutBusy(false);
@@ -12121,54 +12341,10 @@ function renderPaxLoadTable() {
         }
         window.location.reload();
       });
-      if (refresh) refresh.addEventListener('click', async function() {
-        closeAccountMenu(true);
-        refresh.disabled = true;
-        try {
-          if (!cloudAppInitialized || !cloudReady || !cloudUser) {
-            showToast('The shared flight is not ready to refresh yet.', 'red');
-            return;
-          }
-          if (window._flightAutosaveTimer || cloudSaveTimer || cloudPendingPayload || cloudSaveInProgress) {
-            showToast('Refresh stopped because this device has unsynced changes. Wait for sync to finish, then refresh again.', 'red');
-            return;
-          }
-          var result = await supabaseClient.from('flight_state')
-            .select('state, updated_at').eq('user_id', cloudUser.id).maybeSingle();
-          if (result.error) throw result.error;
-          if (!result.data || !result.data.state || typeof result.data.state !== 'object') {
-            setCloudStatus('No active cloud flight');
-            showToast('No active flight is saved in the cloud.', 'red');
-            return;
-          }
-          var restoredPayload = result.data.state;
-          restoredPayload.savedAt = result.data.updated_at || restoredPayload.savedAt || new Date().toISOString();
-          localStorage.setItem(PTS_SAVE_KEY, JSON.stringify(restoredPayload));
-          var restored = restoreFromLocal();
-          if (!restored) throw new Error('The saved flight could not be restored on this device.');
-          applyRestoredFlight(restored);
-          cloudLastSavedAt = result.data.updated_at || restoredPayload.savedAt;
-          updateLastUpdatedDisplay(cloudLastSavedAt);
-          setCloudStatus('Cloud flight refreshed');
-          var restoredAt = new Date(cloudLastSavedAt);
-          var restoreText = document.getElementById('restore-success-text');
-          var restoreModal = document.getElementById('restore-success-modal');
-          if (restoreText) {
-            restoreText.textContent = 'Flight Information Updated at ' +
-              String(restoredAt.getHours()).padStart(2, '0') + ':' +
-              String(restoredAt.getMinutes()).padStart(2, '0');
-          }
-          if (restoreModal) restoreModal.style.display = 'flex';
-        } catch (error) {
-          setCloudStatus('Refresh failed');
-          showToast('Refresh failed: ' + error.message, 'red');
-        } finally {
-          refresh.disabled = false;
-        }
-      });
       supabaseClient.auth.onAuthStateChange(function(event, session) {
         if (event === 'SIGNED_OUT' && cloudAppInitialized) {
           cloudReady = false;
+          clearTimeout(autoRefreshTimer);
           closeAccountMenu(false);
           clearReferencesOnSignOut();
           showAuthGate('You have been signed out. Sign in again to continue.', false);
@@ -12429,13 +12605,13 @@ function renderPaxLoadTable() {
     // Mobile browsers may suspend or reload the app while it is in the background.
     // Save the complete flight before suspension rather than waiting for the next interval.
     document.addEventListener('visibilitychange', function() {
-      if (document.visibilityState === 'hidden' && cloudAppInitialized) {
+      if (document.visibilityState === 'hidden' && cloudAppInitialized && !controlledReload) {
         persistCompleteFlight(false);
         flushCloudSave();
       }
     });
     window.addEventListener('pagehide', function() {
-      if (!cloudAppInitialized) return;
+      if (!cloudAppInitialized || controlledReload) return;
       persistCompleteFlight(false);
       flushCloudSave();
     });
@@ -12654,6 +12830,6 @@ function renderPaxLoadTable() {
     }
 
     </script>
-    <script src="app-navigation.js"></script>
+    <script src="app-navigation-v187.js"></script>
 </body>
 </html>

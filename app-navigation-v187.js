@@ -17,36 +17,65 @@ function initAppNavigation() {
   workspace.appendChild(content);
   content.appendChild(sectionBar);
   content.appendChild(main);
-
-  var roundedKeys = ['dep_pre_fuel', 'dep_total_fuel', 'dep_actual_fuel', 'dep_mzfw', 'dep_ezfw', 'dep_azfw'];
-  var roundedInputs = roundedKeys.map(function(key) { return document.getElementById('f-' + key); });
-  var formatter = new Intl.NumberFormat('en-US', { useGrouping: false, minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  function showExact(input, value) {
-    input.nextElementSibling.textContent = value === '' ? '' : 'Exact: ' + value + ' t';
+  var navHandle = document.createElement('button');
+  navHandle.type = 'button';
+  navHandle.id = 'preview-nav-handle';
+  navHandle.setAttribute('aria-controls', 'preview-home');
+  navHandle.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>';
+  workspace.appendChild(navHandle);
+  function setNavigationCollapsed(collapsed) {
+    workspace.classList.toggle('nav-collapsed', collapsed);
+    home.inert = collapsed;
+    navHandle.setAttribute('aria-expanded', String(!collapsed));
+    navHandle.setAttribute('aria-label', collapsed ? 'Open navigation' : 'Close navigation');
+    navHandle.title = collapsed ? 'Open navigation' : 'Close navigation';
   }
+  setNavigationCollapsed(false);
+  navHandle.addEventListener('click', function() {
+    setNavigationCollapsed(!workspace.classList.contains('nav-collapsed'));
+  });
+  window.addEventListener('resize', function() {
+    if (window.matchMedia('(max-width: 600px)').matches && workspace.classList.contains('nav-collapsed')) {
+      setNavigationCollapsed(false);
+    }
+  });
+
+  var roundedInputs = KG_MEASUREMENT_KEYS.map(function(key) { return document.getElementById('f-' + key); });
+  var formatter = new Intl.NumberFormat('en-US', { useGrouping: false, minimumFractionDigits: 1, maximumFractionDigits: 1 });
   function displayRounded(input) {
+    if (input.dataset.kgInvalid === 'true' || (document.activeElement === input && !input.readOnly)) return;
     var raw = state[input.dataset.key];
     var value = raw === null || raw === undefined ? '' : String(raw);
     var trimmed = value.trim();
     var number = Number(trimmed);
-    if (document.activeElement !== input && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed) &&
+    if (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed) &&
         Number.isFinite(number) && Number.isSafeInteger(Math.trunc(number))) {
       input.value = formatter.format(trimmed);
     } else {
       input.value = value;
     }
-    showExact(input, value);
   }
   roundedInputs.forEach(function(input) {
-    var exact = document.createElement('span');
-    exact.className = 'measurement-exact';
-    exact.id = input.id + '-exact';
-    input.insertAdjacentElement('afterend', exact);
-    var describedBy = input.getAttribute('aria-describedby');
-    input.setAttribute('aria-describedby', describedBy ? describedBy + ' ' + exact.id : exact.id);
-    input.addEventListener('focus', function() { displayRounded(input); });
-    input.addEventListener('blur', function() { displayRounded(input); });
-    input.addEventListener('input', function() { showExact(input, input.value); });
+    input.addEventListener('focus', function() {
+      if (input.readOnly || input.dataset.kgInvalid === 'true') return;
+      var value = state[input.dataset.key];
+      var kilograms = shiftMeasurementDecimal(value === null || value === undefined ? '' : value, 3);
+      if (kilograms === null) {
+        input.dataset.kgInvalid = 'true';
+        input.setAttribute('aria-invalid', 'true');
+        input.setCustomValidity('Enter a valid kilogram value.');
+        showToast('This saved value is invalid. Enter the value in kilograms.', 'red');
+        return;
+      }
+      input.value = kilograms;
+    });
+    input.addEventListener('blur', function() {
+      if (input.dataset.kgInvalid === 'true') {
+        showToast('Enter a valid kilogram value before saving.', 'red');
+        return;
+      }
+      displayRounded(input);
+    });
   });
   var originalSyncInputsFromState = syncInputsFromState;
   syncInputsFromState = function() {
