@@ -1,7 +1,7 @@
 # PTS-FlightApp
 Flight Details and Precision Timing Schedule (PTS) - Interactive web application for flight operations management
 
-Use the sync icon beside the last-updated time to save and upload the current flight. Its tooltip shows the cloud sync status. The app saves, syncs and reloads every five minutes, waiting while an input or dialog is active; a failed save or upload prevents the reload. Signing out still asks for confirmation and syncs pending flight changes first.
+Use the sync icon beside the last-updated time to save and upload the current flight. Its tooltip shows the cloud sync status. The app saves, syncs and reloads every five minutes, waiting while an input or dialog is active; a failed save or upload prevents the reload. The account menu contains Clear, FX - Cancel or Reinstate, and Sign Out. These actions ask for confirmation; signing out also syncs pending flight changes first.
 
 ## Navigation and displayed weights
 

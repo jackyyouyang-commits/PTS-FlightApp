@@ -138,8 +138,8 @@ function initAppNavigation() {
     document.getElementById('preview-back').hidden = !showingChoices;
     if (showingChoices) {
       var source = document.querySelector('#disruption-ppm-trigger svg');
-      grid.appendChild(tile('Arrival PPM', source, function() { switchToTab('arr-disruption-ppm'); }, activeTab === 'arr-disruption-ppm'));
-      grid.appendChild(tile('Departure PPM', source, function() { switchToTab('dep-disruption-ppm'); }, activeTab === 'dep-disruption-ppm'));
+      grid.appendChild(tile('Arrival', source, function() { switchToTab('arr-disruption-ppm'); }, activeTab === 'arr-disruption-ppm'));
+      grid.appendChild(tile('Departure', source, function() { switchToTab('dep-disruption-ppm'); }, activeTab === 'dep-disruption-ppm'));
       return;
     }
     items.forEach(function(item) {

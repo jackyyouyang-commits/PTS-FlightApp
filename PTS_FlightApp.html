@@ -112,12 +112,13 @@
       #boarding-countdown, #boarding-countdown-m { align-self: center; }
       .flight-info-trigger {
         display: flex; align-items: center; gap: 4px; flex-shrink: 0;
-        padding: 6px 12px; background: #1a6e4e; color: #fff; border: none;
+        padding: 6px 12px; background: #f0f0f0; color: #1375a2; border: none;
         border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
         white-space: nowrap; min-height: 32px;
       }
       .flight-info-trigger::after { content: ''; border: 4px solid transparent; border-top-color: currentColor; margin: 3px 0 0 2px; }
-      .flight-info-trigger[aria-expanded="true"] { background: #104b35; }
+      .flight-info-trigger[aria-expanded="true"] { background: #e0e0e0; }
+      #flight-info-toolbar > .toolbar-action { background: #f0f0f0; color: #1375a2; }
       .flight-info-dropdown {
         position: fixed; z-index: 120; width: 270px; box-sizing: border-box;
         padding: 4px; margin: 0; background: #fff; color: #111827;
@@ -127,7 +128,7 @@
       .flight-info-dropdown[hidden] { display: none; }
       .flight-info-dropdown a {
         display: flex; align-items: center; min-height: 44px; padding: 8px 12px;
-        box-sizing: border-box; color: #005c5c; font: 600 14px/1.4 Arial,sans-serif;
+        box-sizing: border-box; color: #005c5c; font: 600 13px/1.4 Arial,sans-serif;
         text-decoration: none; border-radius: 4px;
       }
       .flight-info-dropdown a:hover, .flight-info-dropdown a:focus-visible { background: #e6f3ef; }
@@ -238,6 +239,13 @@ document.addEventListener('DOMContentLoaded', function() {
         position: relative;
         z-index: 20;
       }
+      #hdr-desktop { background: var(--cx-teal); }
+      .preview-tile { color:#1375a2; }
+      .preview-section-bar { color:#1375a2; }
+      #preview-nav-handle { background:#1375a2; }
+      @media (min-width:768px) {
+        #app-shell:has(> #flight-info-toolbar:not([hidden])) > #app-header { box-shadow:none !important; }
+      }
       #hdr-desktop [data-id="11"] { height:31px !important; }
       #hdr-desktop [data-id="14"] { margin-right:64px !important; }
       #hdr-mobile [data-id="42"] { margin-right:64px !important; }
@@ -262,6 +270,8 @@ document.addEventListener('DOMContentLoaded', function() {
       #account-menu button:hover, #account-menu button:focus-visible { background:#f0f7f5; }
       #account-menu button:disabled { opacity:.55; cursor:wait; }
       #account-menu button[hidden] { display:none; }
+      #account-menu #btn-clear-nav, #account-menu #btn-cancel-flight-nav { color:#991b1b; }
+      #account-menu #btn-cancel-flight-nav[data-flight-cancelled="true"] { color:#166534; }
       .header-cloud-refresh {
         display:inline-flex; align-items:center; justify-content:center; flex:0 0 44px;
         width:44px; height:36px; min-height:36px; padding:0; border:0;
@@ -557,6 +567,7 @@ document.addEventListener('DOMContentLoaded', function() {
       }
 
       textarea.field-input { resize: none; overflow: hidden; }
+      .preview-content #tab-pts textarea { font-size: 13px !important; }
 
       .notice-card {
         background: #FEE2E2; border-left: 4px solid #EF4444; border-radius: 10px;
@@ -2291,6 +2302,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       <button id="auth-refresh-cloud" type="button" role="menuitem" aria-label="Refresh shared flight from cloud" title="Refresh shared flight from cloud">
         <i data-lucide="refresh-cw" style="width:13px;height:13px;"></i><span>Refresh</span><span id="cloud-sync-status" class="cloud-sync-status">Connecting</span>
       </button>
+      <button id="btn-clear-nav" type="button" role="menuitem">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Clear</span>
+      </button>
+      <button id="btn-cancel-flight-nav" type="button" role="menuitem">
+        <i id="cancel-flight-icon-nav" data-lucide="ban" class="w-3.5 h-3.5"></i><span id="cancel-flight-text-nav">FX - Cancel</span>
+      </button>
       <button id="auth-signout" type="button" role="menuitem" aria-label="Sign out of the PTS Flight App">
         <i data-lucide="log-out" style="width:13px;height:13px;"></i>Sign Out
       </button>
@@ -2501,33 +2518,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <div class="nav-divider"></div>
           
           <!-- Action buttons -->
-          <button id="btn-import-nav" class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-white text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="background:#1a6e4e;min-height:32px;white-space:nowrap;border:none;cursor:pointer;">
+          <button id="btn-import-nav" class="toolbar-action flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="min-height:32px;white-space:nowrap;border:none;cursor:pointer;">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload Data
           </button>
-          <button id="btn-share-nav" class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-white text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="background:#1a6e4e;min-height:32px;white-space:nowrap;border:none;cursor:pointer;">
+          <button id="btn-share-nav" class="toolbar-action flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="min-height:32px;white-space:nowrap;border:none;cursor:pointer;">
             <i data-lucide="link" class="w-3.5 h-3.5"></i> Connect
           </button>
           <div class="nav-divider"></div>
-          <button id="btn-save-nav" class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-white text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="background:#1a6e4e;min-height:32px;white-space:nowrap;border:none;cursor:pointer;">
+          <button id="btn-save-nav" class="toolbar-action flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="min-height:32px;white-space:nowrap;border:none;cursor:pointer;">
             <i data-lucide="save" class="w-3.5 h-3.5"></i> Save
           </button>
           <div class="nav-divider"></div>
-          <button id="btn-email-nav" class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-white text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="background:#1a6e4e;color:#fff;min-height:32px;white-space:nowrap;border:none;cursor:pointer;">
+          <button id="btn-email-nav" class="toolbar-action flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="min-height:32px;white-space:nowrap;border:none;cursor:pointer;">
             <i data-lucide="mail" class="w-3.5 h-3.5"></i> Generate Report
           </button>
           <div class="nav-divider"></div>
-          <button id="btn-edit-mode-nav" class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-white text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="background:var(--cx-green);min-height:32px;white-space:nowrap;border:none;cursor:pointer;">
+          <button id="btn-edit-mode-nav" class="toolbar-action flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="min-height:32px;white-space:nowrap;border:none;cursor:pointer;">
             ✎ <span id="edit-mode-text-nav">Edit Off</span>
           </button>
           <div class="nav-divider"></div>
-          <button id="btn-clear-nav" class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-white text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="background:rgba(239,68,68,0.9);min-height:32px;white-space:nowrap;border:none;cursor:pointer;">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear
-          </button>
-          <div class="nav-divider"></div>
-          <button id="btn-cancel-flight-nav" class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-white text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="background:#7F1D1D;min-height:32px;white-space:nowrap;border:none;cursor:pointer;">
-            <i id="cancel-flight-icon-nav" data-lucide="ban" class="w-3.5 h-3.5"></i> <span id="cancel-flight-text-nav">FX - Cancel</span>
-          </button>
-          <button id="btn-etd-reset-nav" type="button" class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-white text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="background:#1a6e4e;min-height:32px;white-space:nowrap;border:none;cursor:pointer;"><i data-lucide="timer" class="w-3.5 h-3.5"></i><span id="etd-reset-nav-label">ETD Reset</span></button>
+          <button id="btn-etd-reset-nav" type="button" class="toolbar-action flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="min-height:32px;white-space:nowrap;border:none;cursor:pointer;"><i data-lucide="timer" class="w-3.5 h-3.5"></i><span id="etd-reset-nav-label">ETD Reset</span></button>
         </div>
 
     <!-- MAIN CONTENT -->
@@ -3334,7 +3344,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var icon = document.getElementById('cancel-flight-icon-nav');
       var cancelled = (typeof state !== 'undefined') && state._flightCancelled;
       if (txt) txt.textContent = cancelled ? 'FX - Reinstate' : 'FX - Cancel';
-      if (btn) btn.style.background = cancelled ? '#1a6e4e' : '#7F1D1D';
+      if (btn) btn.dataset.flightCancelled = String(!!cancelled);
       if (icon) {
         // createIcons() swaps the <i> for an <svg>, so rebuild a fresh placeholder each
         // time rather than mutating an element that no longer carries data-lucide.
@@ -3684,6 +3694,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
            : (state && state[key] && String(state[key]).trim()) ? state[key] : '-';
          el.textContent = val;
        });
+       updateHeaderFlightNum();
        var regn = state && state.regn ? String(state.regn).trim() : '';
        var config = state && state.config ? String(state.config).trim() : '';
        var flightTime = state && state.dep_ft ? String(state.dep_ft).trim() : '';
@@ -4270,10 +4281,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
     function syncEtdResetButton() {
       var label = document.getElementById('etd-reset-nav-label');
-      var button = document.getElementById('btn-etd-reset-nav');
       var isReset = !!state._etdResetOriginal;
       if (label) label.textContent = isReset ? 'Revert ETD' : 'ETD Reset';
-      if (button) button.style.background = '#1a6e4e';
     }
 
     function openEtdRevertConfirm() {
@@ -7717,7 +7726,10 @@ function renderPaxLoadTable() {
       if (textNavEl) textNavEl.textContent = 'Edit Off';
       ['btn-edit-mode', 'btn-edit-mode-nav'].forEach(function(id) {
         var b = document.getElementById(id);
-        if (b) b.style.background = 'var(--cx-green)';
+        if (b) {
+          b.style.background = id === 'btn-edit-mode-nav' ? '#f0f0f0' : 'var(--cx-green)';
+          if (id === 'btn-edit-mode-nav') b.style.color = '#1375a2';
+        }
       });
       wireLockBadgeButtons();
       wireEditModeButtons();
@@ -7737,7 +7749,10 @@ function renderPaxLoadTable() {
       if (textNavEl) textNavEl.textContent = 'Edit On';
       ['btn-edit-mode', 'btn-edit-mode-nav'].forEach(function(id) {
         var b = document.getElementById(id);
-        if (b) b.style.background = 'var(--cx-red)';
+        if (b) {
+          b.style.background = 'var(--cx-red)';
+          if (id === 'btn-edit-mode-nav') b.style.color = '#fff';
+        }
       });
       wireLockBadgeButtons();
       wireEditModeButtons();
@@ -12208,8 +12223,17 @@ function renderPaxLoadTable() {
       accountTrigger.addEventListener('keydown', function(event) {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
-          openAccountMenu(signout);
+          var items = accountMenu.querySelectorAll('[role="menuitem"]:not(:disabled):not([hidden])');
+          openAccountMenu(event.key === 'ArrowDown' ? items[0] : items[items.length - 1]);
         }
+      });
+      accountMenu.addEventListener('click', function(event) {
+        var action = event.target.closest('#btn-clear-nav, #btn-cancel-flight-nav');
+        if (!action) return;
+        closeAccountMenu(false);
+        var dismissId = action.id === 'btn-clear-nav' ? 'clear-confirm-no' :
+          (state._flightCancelled ? 'reinstate-flight-confirm-no' : 'cancel-flight-confirm-no');
+        document.getElementById(dismissId).focus();
       });
       accountMenu.addEventListener('keydown', function(event) {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
@@ -12830,6 +12854,6 @@ function renderPaxLoadTable() {
     }
 
     </script>
-    <script src="app-navigation-v187.js"></script>
+    <script src="app-navigation-v188.js"></script>
 </body>
 </html>
