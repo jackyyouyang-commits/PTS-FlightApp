@@ -3648,7 +3648,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     // ===========================
     // TOAST
     // ===========================
-    function showToast(msg, color, syncBar, timerIcon) {
+    function showToast(msg, color, syncBar, icon) {
       var t = document.createElement('div');
       t.className = 'toast';
       if (syncBar) {
@@ -3658,8 +3658,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           t.style.background = '#b91c1c';
           t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg><span></span>';
           t.querySelector('span').textContent = msg;
-        } else if (timerIcon) {
+        } else if (icon === 'timer') {
           t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v4l3 2M9 2h6"></path></svg><span></span>';
+          t.querySelector('span').textContent = msg;
+        } else if (icon === 'sync') {
+          t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5M5.64 9A7 7 0 0 1 17.5 6.5L20 12M18.36 15A7 7 0 0 1 6.5 17.5L4 12"></path></svg><span></span>';
           t.querySelector('span').textContent = msg;
         } else {
           t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M7 12.5l3.2 3.2L17 9"></path></svg><span></span>';
@@ -4391,7 +4394,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       refreshSummarySpans();
       refreshFinalLoading();
       syncEtdResetButton();
-      if (persistCompleteFlight(true)) showToast('ETD Reset Successful', 'green', true, true);
+      if (persistCompleteFlight(true)) showToast('ETD Reset Successful', 'green', true, 'timer');
     }
 
     function undoEtdReset() {
@@ -12146,7 +12149,7 @@ function renderPaxLoadTable() {
           hour: '2-digit',
           minute: '2-digit'
         }));
-        showToast('Flight updated from another device.', 'green');
+        showToast('Synced with other device', 'green', true, 'sync');
       } catch (error) {
         setCloudStatus('Live sync failed');
         showToast('Could not apply the update from another device: ' + error.message, 'red');
