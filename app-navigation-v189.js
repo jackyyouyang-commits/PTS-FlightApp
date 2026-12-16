@@ -144,14 +144,20 @@ function initAppNavigation() {
     }
     items.forEach(function(item) {
       var label = item.querySelector('span').textContent.trim();
-      grid.appendChild(tile(label, item.querySelector('svg'), function() {
-        if (item.id === 'disruption-ppm-trigger') {
+      var isSubmenu = item.id === 'disruption-ppm-trigger';
+      var button = tile(label, item.querySelector('svg'), function() {
+        if (isSubmenu) {
           showingChoices = true;
           renderGrid();
         } else {
           switchToTab(item.getAttribute('data-tab'));
         }
-      }, item.getAttribute('data-tab') === activeTab || (item.id === 'disruption-ppm-trigger' && (activeTab === 'arr-disruption-ppm' || activeTab === 'dep-disruption-ppm'))));
+      }, item.getAttribute('data-tab') === activeTab || (isSubmenu && (activeTab === 'arr-disruption-ppm' || activeTab === 'dep-disruption-ppm')));
+      if (isSubmenu) {
+        button.classList.add('preview-tile-submenu');
+        button.setAttribute('aria-label', label + ', opens submenu');
+      }
+      grid.appendChild(button);
     });
   }
   document.getElementById('preview-back').addEventListener('click', function() {

@@ -241,6 +241,11 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       #hdr-desktop { background: var(--cx-teal); }
       .preview-tile { color:#1375a2; }
+      .preview-tile-submenu { position:relative; }
+      .preview-tile-submenu::after {
+        content:''; position:absolute; top:9px; right:9px; width:7px; height:7px;
+        border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(-45deg);
+      }
       .preview-section-bar { color:#1375a2; }
       #preview-nav-handle { background:#1375a2; }
       @media (min-width:768px) {
@@ -830,6 +835,10 @@ document.addEventListener('DOMContentLoaded', function() {
         padding: 8px 16px 12px 16px;
         display: flex;
         gap: 6px;
+      }
+      .textarea-panel-wrapper .panel-footer button:not([id$="-remove-pdf-btn"]) {
+        background:#1375a2 !important;
+        color:#fff !important;
       }
       .operational-paste-layout { width: 100%; overflow: hidden; }
       .operational-paste-content { transform-origin: top left; }
@@ -1472,8 +1481,9 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
       .references-heading h2 { margin:0; color:#005c5c; font-size:22px; }
       .references-button { border:1px solid #00645e; border-radius:7px; background:#00645e; color:white; padding:8px 13px; font-size:13px; font-weight:700; cursor:pointer; }
+      #references-choose { border-color:#1375a2; background:#1375a2; color:#fff; }
       .references-button.secondary { background:white; color:#00645e; }
-      #references-refresh, #references-new-folder { color:#194554; }
+      #references-refresh, #references-new-folder { color:#1375a2; }
       .references-button.danger { background:white; border-color:#c53030; color:#b42318; }
       .references-button:disabled { opacity:.55; cursor:wait; }
       .references-controls { display:flex; gap:10px; margin:18px 0 12px; flex-wrap:wrap; }
@@ -1494,7 +1504,7 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-file-name { overflow-wrap:anywhere; font-size:13px; }
       .references-layout { margin-top:18px; }
       .references-folders { border:1px solid #d5e6e3; border-radius:8px; background:#f6faf9; padding:12px; margin-bottom:18px; }
-      .references-folders label { display:block; margin-bottom:7px; color:#365b57; font-size:12px; font-weight:700; text-transform:uppercase; }
+      .references-folders label { display:block; margin-bottom:7px; color:#1375a2; font-size:12px; font-weight:700; text-transform:uppercase; }
       .references-folder-picker { display:flex; align-items:center; gap:8px; }
       .references-folder-picker select { flex:1; min-width:0; padding:9px 10px; border:1px solid #b9cdca; border-radius:7px; background:#fff; font-size:14px; }
       .references-folder-options { display:grid; place-items:center; flex:0 0 40px; width:40px; height:40px; padding:0; border:1px solid #b9cdca; border-radius:7px; background:#fff; color:#365b57; cursor:pointer; }
@@ -1503,7 +1513,7 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-main { min-width:0; }
       .references-main .references-controls { margin-top:0; }
       .references-table { width:100%; border-collapse:collapse; table-layout:auto; font-size:13px; }
-      .references-table th { background:#e9f4f1; color:#365b57; text-align:left; font-size:12px; padding:9px 10px; }
+      .references-table th { background:#1375a2; color:#fff; text-align:left; font-size:12px; padding:9px 10px; }
       .references-table td { border-bottom:1px solid #e3eeeb; padding:8px 10px; vertical-align:middle; overflow-wrap:anywhere; }
       .references-category { display:flex; align-items:center; width:max-content; max-width:100%; }
       .references-category-name { white-space:nowrap; }
@@ -3058,11 +3068,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <iframe id="ramp-roster-pdf-viewer" title="Ramp Roster PDF preview" style="display:none;width:100%;flex:1 1 0;min-height:120px;border:none;box-sizing:border-box;"></iframe>
           <input type="file" id="ramp-roster-pdf-input" accept="application/pdf" style="display:none;">
           <div class="panel-footer">
-            <button id="ramp-roster-paste-btn" style="background:#1a6e4e;color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;margin-right:6px;">Paste from Excel</button>
-            <button id="ramp-roster-import-pdf-btn" style="background:#1a6e4e;color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;margin-right:6px;">Import PDF</button>
+            <button id="ramp-roster-paste-btn" style="background:#1375a2;color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;margin-right:6px;">Paste from Excel</button>
+            <button id="ramp-roster-import-pdf-btn" style="background:#1375a2;color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;margin-right:6px;">Import PDF</button>
             <button id="ramp-roster-remove-pdf-btn" style="display:none;background:#EF4444;color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;margin-right:6px;">Remove PDF</button>
-            <button id="ramp-roster-save-btn" style="background:#1a6e4e;color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;">Save &amp; Lock</button>
-            <button id="ramp-roster-clear-btn" style="background:#1a6e4e;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;">Clear</button>
+            <button id="ramp-roster-save-btn" style="background:#1375a2;color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;">Save &amp; Lock</button>
+            <button id="ramp-roster-clear-btn" style="background:#1375a2;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;">Clear</button>
           </div>
         </div>
       </div>
@@ -12854,6 +12864,6 @@ function renderPaxLoadTable() {
     }
 
     </script>
-    <script src="app-navigation-v188.js"></script>
+    <script src="app-navigation-v189.js"></script>
 </body>
 </html>
