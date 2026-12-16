@@ -119,8 +119,8 @@
       .flight-info-trigger::after { content: ''; border: 4px solid transparent; border-top-color: currentColor; margin: 3px 0 0 2px; }
       .flight-info-trigger[aria-expanded="true"] { background: #e0e0e0; }
       #flight-info-toolbar > .toolbar-action { background: #f0f0f0; color: #1375a2; }
-      #send-download-pdf-btn, #send-copy-btn { background: #1375a2; }
-      #send-download-pdf-btn:hover, #send-copy-btn:hover { background: #0d5c81; }
+      #send-download-pdf-btn { background: #1375a2; }
+      #send-download-pdf-btn:hover { background: #0d5c81; }
       .flight-info-dropdown {
         position: fixed; z-index: 120; width: 270px; box-sizing: border-box;
         padding: 4px; margin: 0; background: #fff; color: #111827;
@@ -2349,15 +2349,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     <div data-id="108" id="send-modal" class="modal-overlay" style="display:none;">
       <div data-id="109" class="modal-card" style="max-width:750px;">
         <div data-id="110" class="flex items-center justify-between mb-4">
-          <h2 data-id="111" id="send-modal-title" class="text-lg font-bold text-cx-teal-dark">Send Report</h2>
+          <h2 data-id="111" id="send-modal-title" class="text-lg font-bold text-cx-teal-dark">Generate Report</h2>
         </div>
         <div data-id="114" id="send-report-pre" class="send-report-pre"></div>
         <div data-id="115" class="flex justify-end gap-3 mt-4">
           <button data-id="116b" id="send-download-pdf-btn" class="flex items-center gap-2 px-5 py-3 rounded-lg text-white font-semibold text-sm min-h-[44px] transition-colors">
-            <i data-lucide="save" class="w-4 h-4"></i> Download PDF
-          </button>
-          <button data-id="116" id="send-copy-btn" class="flex items-center gap-2 px-5 py-3 rounded-lg text-white font-semibold text-sm min-h-[44px] transition-colors">
-            <i data-id="117" data-lucide="clipboard-copy" class="w-4 h-4"></i> Copy Report
+            <i data-lucide="save" class="w-4 h-4"></i> Generate
           </button>
           <button data-id="118" id="send-dismiss-btn" type="button" class="flex items-center gap-2 px-5 py-3 rounded-lg bg-white border-2 border-cx-teal font-semibold text-sm min-h-[44px] hover:bg-cx-bg transition-colors" style="color:#1375a2;">Close</button>
         </div>
@@ -3306,7 +3303,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       refreshSummarySpans();
       refreshFinalLoading();
       persistCompleteFlight(false);
-      if (typeof showToast === 'function') showToast('All flight data cleared, Sync completed', 'red');
     }
 
     function cancelClear() {
@@ -3652,14 +3648,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     // ===========================
     // TOAST
     // ===========================
-    function showToast(msg, color, syncBar) {
+    function showToast(msg, color, syncBar, timerIcon) {
       var t = document.createElement('div');
       t.className = 'toast';
       if (syncBar) {
         t.classList.add('toast-sync');
-        t.setAttribute('role', 'status');
-        t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M7 12.5l3.2 3.2L17 9"></path></svg><span></span>';
-        t.querySelector('span').textContent = msg;
+        t.setAttribute('role', color === 'red' ? 'alert' : 'status');
+        if (color === 'red') {
+          t.style.background = '#b91c1c';
+          t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg><span></span>';
+          t.querySelector('span').textContent = msg;
+        } else if (timerIcon) {
+          t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v4l3 2M9 2h6"></path></svg><span></span>';
+          t.querySelector('span').textContent = msg;
+        } else {
+          t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M7 12.5l3.2 3.2L17 9"></path></svg><span></span>';
+          t.querySelector('span').textContent = msg;
+        }
       } else {
         t.textContent = msg;
         t.style.background = (color === 'red') ? '#EF4444' : '#065F46';
@@ -4340,7 +4345,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var etdValue = input ? input.value.trim() : '';
       var newEtdMin = parseTime(etdValue);
       if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(etdValue) || newEtdMin === null || newEtdMin < 0 || newEtdMin >= 1440) {
-        showToast('Enter a valid ETD time.', 'red');
+        showToast('Enter a valid ETD time.', 'red', true);
         if (input) input.focus();
         return;
       }
@@ -4386,7 +4391,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       refreshSummarySpans();
       refreshFinalLoading();
       syncEtdResetButton();
-      persistCompleteFlight(false);
+      if (persistCompleteFlight(true)) showToast('ETD Reset Successful', 'green', true, true);
     }
 
     function undoEtdReset() {
@@ -9374,7 +9379,7 @@ function renderPaxLoadTable() {
         ),
         section('Arrival Crew', row('CN',v('arr_cn'))+row('ISM',v('arr_ism'))),
         section('Arrival Pax',
-          paxRow('Pax','arr_pax_j','arr_pax_w','arr_pax_y','arr_pax_inf')
+          paxRow('Arrival Loading','arr_pax_j','arr_pax_w','arr_pax_y','arr_pax_inf')
         ),
         section('Arrival Special Handling',
           row('WCHR/S',v('arr_wchr_s'))+row('WCHR/S Details',v('arr_wchr_s_details'))+
@@ -9400,9 +9405,9 @@ function renderPaxLoadTable() {
         section('Departure Crew', row('CN',v('dep_cn'))+row('ISM',v('dep_ism'))+row('Crew Fig',v('dep_crew_fig'))+row('PX/DT Crew',v('dep_px_dt'))),
         section('Weight Fuel Cargo and Baggage Details',
           row('Cargo Type',v('dep_cargo_type'))+row('Cargo Weight',v('dep_cargo_kg'))+
-          row('Pre Fuel (t)',v('dep_pre_fuel'))+row('Total Fuel (t)',v('dep_total_fuel'))+
-          row('Actual Fuel (t)',v('dep_actual_fuel'))+row('MZFW (t)',v('dep_mzfw'))+
-          row('EZFW (t)',v('dep_ezfw'))+row('AZFW (t)',v('dep_azfw'))+row('Underload (kg)',v('Q31'))+
+          row('Pre Fuel',v('dep_pre_fuel'))+row('Total Fuel',v('dep_total_fuel'))+
+          row('Actual Fuel',v('dep_actual_fuel'))+row('MZFW',v('dep_mzfw'))+
+          row('EZFW',v('dep_ezfw'))+row('AZFW',v('dep_azfw'))+row('Underload',v('Q31'))+
           row('Total Bags',v('dep_total_bags'))+row('Crew Bags',v('dep_crew_bags'))+
           row('STRL',v('dep_strl'))+row('WCH',v('dep_wch'))+row('Carry-On Collected',v('dep_carry_on'))
         ),
@@ -9457,10 +9462,10 @@ function renderPaxLoadTable() {
         '<div class="page-break">'+contentReportSection('ITD Tag Card', 'itd-tag-card-textarea', itdTagCardContent)+'</div>',
 
         // === Page 5: Arrival Offloading Instruction ===
-        '<div class="page-break" data-oir-report>'+contentReportSection('Arrival Offloading Instruction', 'oir-textarea', oirContent)+'</div>',
+        '<div class="page-break" data-oir-report>'+contentReportSection('Arrival Offload', 'oir-textarea', oirContent)+'</div>',
 
         // === Page 6: Departure Onloading Instruction ===
-        '<div class="page-break">'+contentReportSection('Departure Onloading Instruction', 'dep-lir-textarea', depLirContent)+'</div>',
+        '<div class="page-break">'+contentReportSection('Departure Onload', 'dep-lir-textarea', depLirContent)+'</div>',
 
         // === Page 7: Arrival Crew List ===
         '<div class="page-break">'+contentReportSection('Arrival Crew List', 'crew-textarea', crewArrContent)+'</div>',
@@ -9564,7 +9569,7 @@ function renderPaxLoadTable() {
         var sm = document.getElementById('send-modal');
         var st = document.getElementById('send-modal-title');
         var sp = document.getElementById('send-report-pre');
-        if (st) st.textContent = 'Send Report' + (state.flight ? ' - ' + state.flight : '');
+        if (st) st.textContent = 'Generate Report' + (state.flight ? ' - ' + state.flight : '');
         try { if (sp) sp.innerHTML = buildReportHTML(); } catch(e) {}
         // The report HTML carries its own toolbar at the top. Inside the modal the same
         // actions live in the modal footer instead, so drop the inline one.
@@ -11575,14 +11580,6 @@ function renderPaxLoadTable() {
         var sp=document.getElementById('send-report-pre');
         if (typeof window.generatePDF === 'function') window.generatePDF();
         else downloadPtsPdf(window, sp);
-      });
-      safeOn('send-copy-btn',function(){
-        var sp=document.getElementById('send-report-pre'); if(!sp)return;
-        try{navigator.clipboard.writeText(sp.textContent);}catch(e){
-          var ta3=document.createElement('textarea'); ta3.value=sp.textContent;
-          document.body.appendChild(ta3); ta3.select(); document.execCommand('copy'); document.body.removeChild(ta3);
-        }
-        showToast('Report copied!','green');
       });
       // Share modal
       safeOn('share-modal-close', closeShareModal);
