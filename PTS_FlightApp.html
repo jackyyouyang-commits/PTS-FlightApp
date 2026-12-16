@@ -2146,16 +2146,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       </div>
     </div>
 
-    <!-- SAVE SUCCESS MODAL -->
-    <div id="save-success-modal" class="modal-overlay" style="display:none;">
-      <div class="modal-card" style="max-width:460px;padding:20px;text-align:center;">
-        <div style="font-size:15px;font-weight:700;color:#1a6e4e;">Save Successful</div>
-        <div style="margin-top:18px;display:flex;gap:12px;justify-content:center;">
-          <button id="save-success-ok" style="background:#1a6e4e;color:white;border:none;padding:10px 18px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;min-height:40px;">OK</button>
-        </div>
-      </div>
-    </div>
-
     <!-- UNDERLOAD WARNING MODAL -->
     <div id="underload-warning-modal" class="modal-overlay" style="display:none;z-index:200;">
       <div class="modal-card" style="max-width:520px;padding:20px;text-align:center;">
@@ -2420,7 +2410,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         </button>
         <button data-id="700" class="bottom-tab" data-tab="pts-schedule">
           <i data-id="701" data-lucide="timer" class="w-5 h-5"></i>
-          <span data-id="702" class="text-[11px] font-semibold">PTS Schedule</span>
+          <span data-id="702" class="text-[11px] font-semibold">PTS</span>
         </button>
         <button data-id="576" class="bottom-tab" data-tab="summary">
          <i data-id="577" data-lucide="clipboard-list" class="w-5 h-5"></i>
@@ -2436,7 +2426,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         </button>
         <button type="button" class="bottom-tab nav-two-line" id="disruption-ppm-trigger" aria-expanded="false" aria-controls="disruption-ppm-menu">
           <i data-lucide="unlink" class="w-5 h-5"></i>
-          <span class="text-[11px] font-semibold nav-two-line-label disruption-trigger-label">Disruption PPM</span>
+          <span class="text-[11px] font-semibold nav-two-line-label disruption-trigger-label">Disruption</span>
         </button>
         <button data-id="573" class="bottom-tab" data-tab="arr-ptm">
          <i data-id="574" data-lucide="plane-landing" class="w-5 h-5"></i>
@@ -2452,11 +2442,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         </button>
         <button data-id="579" class="bottom-tab" data-tab="arr-offload">
           <i data-id="580" data-lucide="clipboard-list" class="w-5 h-5"></i>
-          <span data-id="581" class="text-[11px] font-semibold">Arrival Offload</span>
+          <span data-id="581" class="text-[11px] font-semibold">Offload</span>
         </button>
         <button data-id="582" class="bottom-tab" data-tab="dep-onload">
           <i data-id="583" data-lucide="clipboard-list" class="w-5 h-5"></i>
-          <span data-id="584" class="text-[11px] font-semibold">Departure Onload</span>
+          <span data-id="584" class="text-[11px] font-semibold">Onload</span>
         </button>
         <button data-id="585" class="bottom-tab" data-tab="arr-crew">
           <i data-id="586" data-lucide="users" class="w-5 h-5"></i>
@@ -2464,11 +2454,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         </button>
         <button data-id="588" class="bottom-tab" data-tab="dep-gen-dec">
           <i data-id="589" data-lucide="users" class="w-5 h-5"></i>
-          <span data-id="590" class="text-[11px] font-semibold">Departure Gen Dec</span>
+          <span data-id="590" class="text-[11px] font-semibold">GD</span>
         </button>
         <button data-id="591" class="bottom-tab" data-tab="agent-positions">
           <i data-id="592" data-lucide="users" class="w-5 h-5"></i>
-          <span data-id="593" class="text-[11px] font-semibold">Agent Positions</span>
+          <span data-id="593" class="text-[11px] font-semibold">CSA Roster</span>
         </button>
         <button class="bottom-tab" data-tab="ramp-roster">
           <i data-lucide="ground-service" class="w-5 h-5"></i>
@@ -5945,8 +5935,7 @@ function renderPaxLoadTable() {
         return;
       }
       lockFields();
-      var saveModal = document.getElementById('save-success-modal');
-      if (saveModal) saveModal.style.display = 'flex';
+      showToast('Save Successful', 'green', true);
     }
 
     function restoreFromLocal() {
@@ -11469,10 +11458,6 @@ function renderPaxLoadTable() {
       safeOn('gate-closing-reminder-ack', dismissGateClosingReminder);
       safeOn('door-closing-reminder-ack', dismissDoorClosingReminder);
       syncCancelFlightButton();
-      safeOn('save-success-ok', function() {
-        var m = document.getElementById('save-success-modal');
-        if (m) m.style.display = 'none';
-      });
       safeOn('restore-success-ok', function() {
         var m = document.getElementById('restore-success-modal');
         if (m) m.style.display = 'none';
