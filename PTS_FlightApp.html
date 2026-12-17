@@ -2105,9 +2105,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       <div class="modal-card" style="max-width:220px;padding:12px;text-align:center;">
         <div id="etd-reset-title" style="font-size:15px;font-weight:700;color:#1375a2;">Reset ETD</div>
         <label for="etd-reset-time" style="display:block;margin-top:8px;color:#374151;font-size:12px;">Enter the new ETD</label>
-        <input id="etd-reset-time" type="text" inputmode="text" maxlength="5" placeholder="HH:MM" aria-label="New ETD time" required style="display:block;width:140px;max-width:100%;margin:4px auto 0;padding:5px 6px;border:1px solid #D1D5DB;border-radius:8px;box-sizing:border-box;font-size:14px;text-align:center;font-family:monospace;">
+        <input id="etd-reset-time" type="text" inputmode="text" maxlength="5" aria-label="New ETD time" required style="display:block;width:140px;max-width:100%;margin:4px auto 0;padding:5px 6px;border:1px solid #D1D5DB;border-radius:8px;box-sizing:border-box;font-size:14px;text-align:center;font-family:monospace;">
         <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;">
-          <button id="etd-reset-apply" type="button" style="background:#1375a2;color:white;border:none;padding:8px 10px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;min-height:34px;">Apply</button>
+          <button id="etd-reset-apply" type="button" style="background:#1375a2;color:white;border:none;padding:8px 10px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;min-height:34px;">Publish</button>
           <button id="etd-reset-cancel" type="button" style="background:#F3F4F6;color:#111827;border:1px solid #E5E7EB;padding:8px 10px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;min-height:34px;">Cancel</button>
         </div>
       </div>
@@ -12183,7 +12183,7 @@ function renderPaxLoadTable() {
     async function startAuthenticatedApp(user) {
       if (cloudAppInitialized || cloudAppStarting) return;
       cloudAppStarting = true;
-      showAuthGate('Loading your shared flight…', false);
+      showAuthGate('Retrieving flight information...', false);
       try {
         await loadCloudFlight(user);
         cloudReady = true;
