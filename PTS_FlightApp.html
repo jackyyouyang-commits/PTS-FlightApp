@@ -5221,10 +5221,10 @@ function renderPaxLoadTable() {
         if (/^\s*SI\.\s*$/i.test(lines[lineIndex])) break;
         var matches = [], separators = /[|│\t]/, positionCells = lines[lineIndex].split(separators);
         var hasCells = separators.test(lines[lineIndex]);
-        var pattern = /\b\d{2}[A-Z]\s+(AKE|PMC|PLA)[A-Z0-9]+\b/gi, match;
+        var pattern = /\b\d{2}[A-Z]\s+(AKE|PMC|PLA|PAG)[A-Z0-9]+\b/gi, match;
         if (hasCells) {
           positionCells.forEach(function(cell, cellIndex) {
-            var cellPattern = /\b\d{2}[A-Z]\s+(AKE|PMC|PLA)[A-Z0-9]+\b/gi, cellMatch;
+            var cellPattern = /\b\d{2}[A-Z]\s+(AKE|PMC|PLA|PAG)[A-Z0-9]+\b/gi, cellMatch;
             while ((cellMatch = cellPattern.exec(cell))) {
               matches.push({ index: cellMatch.index, cellIndex: cellIndex, type: cellMatch[1].toUpperCase() });
             }
@@ -5259,9 +5259,11 @@ function renderPaxLoadTable() {
 
           if (/\/C\//i.test(detailCell)) {
             if (unit.type === 'AKE') counts.cargoAke++;
-            else if (unit.type === 'PMC' || unit.type === 'PLA') counts.cargoPallets++;
+            else if (unit.type === 'PMC' || unit.type === 'PLA' || unit.type === 'PAG') counts.cargoPallets++;
           } else if (/\/M\//i.test(detailCell)) {
             counts.mail++;
+          } else if (unit.type === 'PAG') {
+            counts.cargoPallets++;
           } else if (unit.type) {
             counts.paxAke++;
           }
@@ -5382,7 +5384,7 @@ function renderPaxLoadTable() {
             if (/^5[12]$/.test(unit.code) && /^\s*(?:\d{2}[A-Z]|5[12])(?:\s+[DOR])?\s*$/i.test(detail)) break;
             if (!separators.test(detailLine) && !detailLine.trim()) break;
             if (unit.hasPosition) {
-              var baggagePattern = /(?=(\/(?:BY\*?|BP\*?|BT\*{0,2}|ED)\/))/gi, baggageMatch;
+              var baggagePattern = /(?=(\/(?:BY\*?|BP\*?|BF\*?|BT\*{0,2}|ED)\/))/gi, baggageMatch;
               while ((baggageMatch = baggagePattern.exec(detail))) {
                 baggageCodes.push({ row: i, start: detailStart + baggageMatch.index, end: detailStart + baggageMatch.index + baggageMatch[1].length });
                 baggagePattern.lastIndex++;
@@ -5390,7 +5392,7 @@ function renderPaxLoadTable() {
             }
             if ((isAke || unit.code === '52') && (unit.code === '52' ? /\/(?:C|M|Q)\//i : /\/(?:C|M)\//i).test(detail)) {
               category = 'oir-unit-cargo';
-            } else if (isAke && category !== 'oir-unit-cargo' && /\/(?:(?:BY|BP|BT)\*?|ED)\//i.test(detail)) {
+            } else if (isAke && category !== 'oir-unit-cargo' && /\/(?:(?:BY|BP|BF|BT)\*?|ED)\//i.test(detail)) {
               category = 'oir-unit-baggage';
             }
           }
