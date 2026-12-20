@@ -634,6 +634,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
       textarea.field-input { resize: none; overflow: hidden; }
       .preview-content #tab-pts textarea { font-size: 13px !important; }
+      .preview-content #tab-pts #f-arr_doorside { min-height: 34px !important; padding-block: 4px !important; }
 
       .notice-card {
         background: #FEE2E2; border-left: 4px solid #EF4444; border-radius: 10px;
@@ -1591,9 +1592,14 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-reader { width:min(940px, calc(100% - 32px)); max-width:none; height:min(850px, calc(100% - 32px)); max-height:none; padding:0; border:0; border-radius:10px; background:#fff; box-shadow:0 14px 50px #0005; overflow:hidden; }
       .references-reader::backdrop { background:#102f2f99; }
       .references-reader-inner { display:flex; flex-direction:column; height:100%; min-height:0; }
-      .references-reader-file { display:flex; align-items:center; gap:11px; padding:12px 15px; border-bottom:1px solid #d5e6e3; background:#f6faf9; }
+      .references-reader-file { display:flex; flex-wrap:wrap; align-items:center; gap:11px; padding:12px 15px; border-bottom:1px solid #d5e6e3; background:#f6faf9; }
       .references-reader-type { display:grid; place-items:center; flex:0 0 40px; min-height:40px; border-radius:5px; background:#dcefe9; color:#005c5c; font-size:11px; font-weight:800; }
       .references-reader-name { flex:1; min-width:0; color:#234c49; font-size:14px; font-weight:700; overflow-wrap:anywhere; }
+      .references-pdf-search[hidden] { display:none !important; }
+      .references-pdf-search { display:flex; flex:1 0 100%; align-items:center; gap:6px; min-width:0; }
+      .references-pdf-search input { flex:1; min-width:0; min-height:44px; padding:8px; border:1px solid #b9cdca; border-radius:6px; font-size:16px; }
+      .references-pdf-search button { min-width:44px; min-height:44px; padding:8px; }
+      .references-pdf-search-status { min-width:3em; max-width:45%; overflow-wrap:anywhere; color:#526a68; font-size:12px; }
       .references-reader-content { flex:1; min-height:0; overflow:auto; background:#dce1e1; }
       .references-reader-content iframe { display:block; width:100%; height:100%; border:0; }
       .references-reader-content img { display:block; max-width:100%; height:auto; margin:0 auto; }
@@ -1608,6 +1614,13 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-pdf-pages { width:max-content; min-width:100%; padding:8px; }
       .references-pdf-page { position:relative; margin:0 auto 8px; background:#fff; box-shadow:0 1px 5px #0002; }
       .references-pdf-page canvas { display:block; background:#fff; }
+      .references-pdf-text { position:absolute; inset:0; overflow:hidden; line-height:1; pointer-events:none; text-size-adjust:none; transform-origin:0 0; }
+      .references-pdf-text[data-main-rotation="90"] { transform:rotate(90deg) translateY(-100%); }
+      .references-pdf-text[data-main-rotation="180"] { transform:rotate(180deg) translate(-100%, -100%); }
+      .references-pdf-text[data-main-rotation="270"] { transform:rotate(270deg) translateX(-100%); }
+      .references-pdf-text span { position:absolute; color:transparent; white-space:pre; transform-origin:0 0; }
+      .references-pdf-text mark { color:transparent; background:rgba(255,220,0,.55); padding:0; }
+      .references-pdf-text mark.current { background:rgba(255,128,0,.7); }
       .references-pdf-page .references-reader-status { overflow-wrap:anywhere; }
       .references-sheet-toolbar { position:sticky; top:0; z-index:1; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px; background:#f6faf9; border-bottom:1px solid #c5d0ce; }
       .references-sheet-toolbar select { max-width:100%; min-width:0; padding:6px; border:1px solid #b9cdca; border-radius:6px; background:#fff; font-size:13px; }
@@ -2123,21 +2136,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       </div>
     </div>
 
-    <!-- NOTICES ACKNOWLEDGE MODAL (triggered by Last Pax Onboard) -->
-    <div id="notices-ack-modal" class="modal-overlay" style="display:none;">
-      <div class="modal-card" style="max-width:520px;padding:20px;text-align:center;">
-        <div style="font-size:18px;font-weight:700;color:#991B1B;display:flex;align-items:center;justify-content:center;gap:6px;">
-          <i data-lucide="alert-triangle" style="width:20px;height:20px;"></i> Reminder <i data-lucide="alert-triangle" style="width:20px;height:20px;"></i>
-        </div>
-        <div class="notice-card notice-card-compact" style="margin-top:14px;font-size:16px;justify-content:center;text-align:center;">
-          <span class="reminder-message-blink">Verify all locks have been raised before door close<br><br>Re-confirm Final pax figure with ISM, and update if needed</span>
-        </div>
-        <div style="margin-top:18px;display:flex;justify-content:center;">
-          <button id="notices-ack-ok" style="background:#EF4444;color:white;border:none;padding:10px 18px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;min-height:40px;">Acknowledge</button>
-        </div>
-      </div>
-    </div>
-
     <!-- REINSTATE FLIGHT CONFIRMATION -->
     <div id="reinstate-flight-confirm-modal" class="clear-confirm-bar" role="dialog" aria-labelledby="reinstate-flight-confirm-message" style="display:none;">
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg>
@@ -2220,6 +2218,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <span class="reminder-message-blink">NOTOC for this flight? Ensure completed and signed</span>
           <svg class="reminder-close" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"></path></svg>
         </button>
+        <button id="notices-ack-ok" class="header-reminder" type="button" title="Click to acknowledge" hidden>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg>
+          <span class="reminder-message-blink">Verify all locks raised, Re-confirm Final Passenger Figure and update if needed</span>
+          <svg class="reminder-close" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+        </button>
         <button id="grooming-reminder-ack" class="header-reminder" type="button" title="Click to acknowledge" hidden>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg>
           <span class="reminder-message-blink">Check Grooming Progress</span>
@@ -2255,7 +2258,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
               <div id="hdr-flight-num" data-summary="flight" style="font-weight:500;letter-spacing:0.02em;"></div>
               <span id="hdr-flight-route" hidden style="font-size:26px;font-weight:500;white-space:nowrap;margin-left:22.7656px;">YVR-HKG</span>
               <div id="header-update-group" class="header-update-group">
-              <span id="last-updated" aria-label="Last updated --:--" title="Last updated --:--" style="display:inline-flex;align-items:center;gap:3px;font-size:13.33px;font-weight:500;color:rgba(255,255,255,0.75);white-space:nowrap;"><svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"></path><path d="M4 17v-5h5"></path><path d="M5.64 9A7 7 0 0 1 17.5 6.5L20 12"></path><path d="M18.36 15A7 7 0 0 1 6.5 17.5L4 12"></path></svg><span class="last-updated-time">--:--</span></span>
+              <span id="last-updated" aria-label="Last updated --:--" title="Last updated --:--" style="display:none;align-items:center;gap:3px;font-size:13.33px;font-weight:500;color:rgba(255,255,255,0.75);white-space:nowrap;"><svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"></path><path d="M4 17v-5h5"></path><path d="M5.64 9A7 7 0 0 1 17.5 6.5L20 12"></path><path d="M18.36 15A7 7 0 0 1 6.5 17.5L4 12"></path></svg><span class="last-updated-time">--:--</span></span>
               </div>
             </div>
             <div id="hdr-aircraft-details" style="display:none;align-items:center;gap:20px;margin-left:0;font-size:18.67px;font-weight:500;color:rgba(255,255,255,0.75);white-space:nowrap;"></div>
@@ -2282,7 +2285,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
               <div id="header-flight-line-m" style="display:flex;align-items:baseline;gap:6px;min-width:0;">
                 <div id="hdr-flight-num-m" data-summary="flight" style="font-weight:500;letter-spacing:0.02em;"></div>
                 <div id="header-update-group-m" class="header-update-group">
-                <span id="last-updated-m" aria-label="Last updated --:--" title="Last updated --:--" style="display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:500;color:rgba(255,255,255,0.75);white-space:nowrap;"><svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"></path><path d="M4 17v-5h5"></path><path d="M5.64 9A7 7 0 0 1 17.5 6.5L20 12"></path><path d="M18.36 15A7 7 0 0 1 6.5 17.5L4 12"></path></svg><span class="last-updated-time">--:--</span></span>
+                <span id="last-updated-m" aria-label="Last updated --:--" title="Last updated --:--" style="display:none;align-items:center;gap:3px;font-size:12px;font-weight:500;color:rgba(255,255,255,0.75);white-space:nowrap;"><svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5"></path><path d="M4 17v-5h5"></path><path d="M5.64 9A7 7 0 0 1 17.5 6.5L20 12"></path><path d="M18.36 15A7 7 0 0 1 6.5 17.5L4 12"></path></svg><span class="last-updated-time">--:--</span></span>
                 </div>
               </div>
               <div id="hdr-aircraft-details-m" style="display:none;align-items:center;gap:20px;font-size:16px;font-weight:500;color:rgba(255,255,255,0.75);white-space:nowrap;"></div>
@@ -2609,7 +2612,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         <div data-id="241" id="flightinfo-arrival-baggage" class="section-hdr" tabindex="-1">Baggage</div>
         <div data-id="242" class="card">
           <div class="grid grid-cols-2 gap-3">
-            <div><label class="field-label">Doorside</label><textarea class="field-input sm autosize" id="f-arr_doorside" data-key="arr_doorside" placeholder="e.g. 01 WCH" data-autoresize="true"></textarea></div>
+            <div><label class="field-label">Doorside</label><textarea class="field-input sm autosize" id="f-arr_doorside" data-key="arr_doorside" placeholder="e.g. 01 WCH" data-autoresize="true" rows="1"></textarea></div>
             <div><label class="field-label">Total Bags</label><input class="field-input sm" id="f-arr_total_bags" data-key="arr_total_bags" placeholder="0"></div>
             <div><label class="field-label">First Bag</label><input class="field-input sm" id="f-arr_first_bag" data-key="arr_first_bag" placeholder="&mdash;" readonly style="background:#F3F4F6;cursor:not-allowed;"></div>
             <div><label class="field-label">Last Bag</label><input class="field-input sm" id="f-arr_last_bag" data-key="arr_last_bag" placeholder="&mdash;" readonly style="background:#F3F4F6;cursor:not-allowed;"></div>
@@ -2666,7 +2669,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <div data-id="329"><label data-id="330" class="field-label" for="f-dep_mzfw">MZFW</label><input data-id="331" class="field-input sm" id="f-dep_mzfw" data-key="dep_mzfw" inputmode="decimal" placeholder="0" aria-describedby="measurement-entry-instructions"></div>
             <div data-id="332"><label data-id="333" class="field-label" for="f-dep_ezfw">EZFW</label><input data-id="334" class="field-input sm" id="f-dep_ezfw" data-key="dep_ezfw" inputmode="decimal" placeholder="0" aria-describedby="measurement-entry-instructions"></div>
             <div data-id="335"><label data-id="336" class="field-label" for="f-dep_azfw">AZFW</label><input data-id="337" class="field-input sm" id="f-dep_azfw" data-key="dep_azfw" inputmode="decimal" placeholder="0" aria-describedby="measurement-entry-instructions"></div>
-            <div><label class="field-label">Underload (KG)</label><input class="field-input sm field-locked" id="f-dep_underload" data-key="Q31" inputmode="decimal" placeholder="Auto (MZFW - AZFW)" readonly></div>
+            <div><label class="field-label">Underload</label><input class="field-input sm field-locked" id="f-dep_underload" data-key="Q31" inputmode="decimal" placeholder="Auto (MZFW - AZFW)" readonly></div>
           </div>
         </div>
 
@@ -3215,6 +3218,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 <span class="references-reader-type" id="references-reader-type"></span>
                 <div class="references-reader-name" id="references-reader-name"></div>
                 <button type="button" class="references-button secondary" id="references-reader-close">Close</button>
+                <div class="references-pdf-search" id="references-pdf-search" hidden>
+                  <input type="search" id="references-pdf-search-input" placeholder="Search PDF" aria-label="Search PDF" autocomplete="off">
+                  <button type="button" class="references-button secondary" id="references-pdf-search-previous" aria-label="Previous match" disabled>‹</button>
+                  <button type="button" class="references-button secondary" id="references-pdf-search-next" aria-label="Next match" disabled>›</button>
+                  <span class="references-pdf-search-status" id="references-pdf-search-status" role="status" aria-live="polite"></span>
+                </div>
               </div>
               <div class="references-reader-content" id="references-reader-content"></div>
             </div>
@@ -3601,6 +3610,55 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       return parseInt(m[1],10)*60 + parseInt(m[2],10);
     }
 
+    var vancouverOffsetFormatter = null;
+    var vancouverOffsetUnavailable = false;
+    var lastVancouverOffsetKey = '';
+    var lastVancouverOffsetLabel = '';
+    function vancouverOffsetLabel(date, minutes) {
+      if (!date || isNaN(date.getTime()) || minutes === null || minutes < 0 || minutes >= 1440) return '';
+      var wall = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(minutes / 60), minutes % 60);
+      var key = String(wall);
+      if (key === lastVancouverOffsetKey) return lastVancouverOffsetLabel;
+      if (vancouverOffsetUnavailable) return 'Vancouver time';
+      if (!vancouverOffsetFormatter) {
+        try {
+          vancouverOffsetFormatter = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'shortOffset'
+          });
+        } catch (error) {
+          console.warn('Could not determine Vancouver time offset:', error);
+          vancouverOffsetUnavailable = true;
+          return 'Vancouver time';
+        }
+      }
+      function partsAt(ms) {
+        var result = {};
+        vancouverOffsetFormatter.formatToParts(new Date(ms)).forEach(function(part) { result[part.type] = part.value; });
+        return result;
+      }
+      var candidates = [];
+      try {
+        [-36, 0, 36].forEach(function(hours) {
+          var label = partsAt(wall + hours * 3600000).timeZoneName;
+          var match = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/.exec(label);
+          if (!match) return;
+          var offset = (match[1] === '-' ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3] || 0));
+          var parts = partsAt(wall - offset * 60000);
+          if (Number(parts.year) === date.getFullYear() && Number(parts.month) === date.getMonth() + 1 &&
+              Number(parts.day) === date.getDate() && Number(parts.hour) === Math.floor(minutes / 60) &&
+              Number(parts.minute) === minutes % 60 && candidates.indexOf(label) === -1) candidates.push(label);
+        });
+      } catch (error) {
+        console.warn('Could not determine Vancouver time offset:', error);
+        vancouverOffsetUnavailable = true;
+        return 'Vancouver time';
+      }
+      lastVancouverOffsetKey = key;
+      lastVancouverOffsetLabel = candidates.length ? candidates.join('/') : 'Vancouver time';
+      return lastVancouverOffsetLabel;
+    }
+
     // Parse the Flight Information date field (e.g. "03 May 2026", "03/05/2026")
     function parseFlightDateStr(s) {
       if (!s) return null;
@@ -3690,6 +3748,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       document.getElementById('hdr-flight-route').hidden = !val;
       ['hdr-flight-num','hdr-flight-num-m'].forEach(function(id){
         var el = document.getElementById(id); if(el) el.textContent = val;
+      });
+      ['last-updated','last-updated-m'].forEach(function(id) {
+        var el = document.getElementById(id); if (el) el.style.display = val ? 'inline-flex' : 'none';
       });
     }
 
@@ -3946,17 +4007,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       setHeaderReminderVisible('notoc-reminder-ok', false);
     }
-    function showNoticesAckModal() {
-      var m = document.getElementById('notices-ack-modal');
-      if (m) m.style.display = 'flex';
-    }
-    function dismissNoticesAckModal() {
-      var m = document.getElementById('notices-ack-modal');
-      if (m) m.style.display = 'none';
+    function dismissNoticesReminder() {
       if (typeof state !== 'undefined') {
+        var previousAck = state._noticesAcked;
         state._noticesAcked = true;
-        persistFlightCancelState();
+        if (!persistFlightCancelState()) {
+          state._noticesAcked = previousAck;
+          return;
+        }
       }
+      setHeaderReminderVisible('notices-ack-ok', false);
     }
     // Only prompt on the transition into a logged time.
     function maybePromptNotices(type, idx, hadTime) {
@@ -3964,9 +4024,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (idx === COCKPIT_CREW_ONBOARD_IDX) {
         if (typeof state !== 'undefined' && state._notocReminderAcked) return;
         showNotocReminder();
-      } else if (idx === LAST_PAX_ONBOARD_IDX) {
-        if (typeof state !== 'undefined' && state._noticesAcked) return;
-        showNoticesAckModal();
       }
     }
 
@@ -4139,6 +4196,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     // Autosize textarea to match number of lines only
     function autosizeTextarea(el) {
       if (!el) return;
+      if (el.id === 'f-arr_doorside') {
+        el.rows = 1;
+        el.style.height = 'auto';
+        el.style.overflowY = 'hidden';
+        if (el.clientWidth) el.style.height = (el.scrollHeight + el.offsetHeight - el.clientHeight) + 'px';
+        return;
+      }
       // count explicit lines
       var lines = (el.value || '').split('\n').length;
       // keep a compact single-line appearance when empty or one line
@@ -4156,6 +4220,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       el.style.overflowY = rows > 8 ? 'auto' : 'hidden';
       // set height to fit content
       el.style.height = el.scrollHeight + 'px';
+    }
+
+    function initDoorsideAutosize() {
+      var field = document.getElementById('f-arr_doorside');
+      if (!field) return;
+      autosizeTextarea(field);
+      if (typeof ResizeObserver !== 'undefined') {
+        var lastWidth = 0;
+        new ResizeObserver(function(entries) {
+          var width = entries[0].contentRect.width;
+          if (width === lastWidth) return;
+          lastWidth = width;
+          if (width > 0) autosizeTextarea(field);
+        }).observe(field);
+      } else {
+        window.addEventListener('resize', function() { autosizeTextarea(field); });
+      }
     }
 
     function updateArrPaxTotal() {
@@ -4952,6 +5033,7 @@ function renderPaxLoadTable() {
     var cloudReady = false;
     var cloudLastSavedAt = null;
     var cloudPendingPayload = null;
+    var deferredCloudFlightChange = null;
     var cloudSaveTimer = null;
     var cloudSaveQueue = Promise.resolve();
     var cloudSaveInProgress = false;
@@ -4961,7 +5043,6 @@ function renderPaxLoadTable() {
     var cloudAppStarting = false;
     var cloudRefreshInProgress = false;
     var autoRefreshTimer = null;
-    var controlledReload = false;
     var flightChangeVersion = 0;
 
     // ===========================
@@ -7452,7 +7533,8 @@ function renderPaxLoadTable() {
       var staHKG = parseHKGTime(state.dep_sta_hkg);
       var etaHKG = parseHKGTime(calculatedEtaHKGTimeStr || adjustedEtaHKGStr);
       var etaTimeColor = (etaHKG !== null && staHKG !== null && etaHKG > staHKG) ? '#FCA5A5' : '#ffffff';
-      var etaLine = adjustedEtaHKGStr ? '<br><span style="font-size:0.72em;font-weight:500;color:#ffffff;">ETA HKG </span><span style="font-size:0.72em;font-weight:600;color:' + etaTimeColor + ';">' + adjustedEtaHKGStr + '</span>' : '';
+      var hasHkgTime = /^(?:[01]?\d|2[0-3]):[0-5]\d(?:\s*\+\d+)?$/.test(adjustedEtaHKGStr);
+      var etaLine = adjustedEtaHKGStr ? '<br><span style="font-size:0.72em;font-weight:500;color:#ffffff;">ETA HKG </span><span style="font-size:0.72em;font-weight:600;color:' + etaTimeColor + ';">' + adjustedEtaHKGStr + '</span>' + (hasHkgTime ? ' <small style="font-size:0.45em;color:#fff;">GMT+8</small>' : '') : '';
 
       // Helper to format seconds diff into HH:MM:SS
       function fmtFromSec(sec) { sec = Math.max(0, Math.round(sec)); var h = Math.floor(sec/3600); var m = Math.floor((sec%3600)/60); var s = sec%60; return pad(h)+':'+pad(m)+':'+pad(s); }
@@ -7494,6 +7576,12 @@ function renderPaxLoadTable() {
         if (depActual && depActual[25]) {
           el.innerHTML = '<span style="color:#fff;"></span>' + headerDisruptionStr + etaLine;
           el.firstChild.textContent = 'Departed at: ' + depActual[25];
+          if (loggedAtdMin !== null && loggedAtdMin < 1440) {
+            var actualDate = new Date((fd || now).getTime());
+            if (fd && atdVariance !== null && stdMin !== null) actualDate.setDate(actualDate.getDate() + Math.floor((stdMin + atdVariance) / 1440));
+            var actualZone = vancouverOffsetLabel(actualDate, loggedAtdMin);
+            if (actualZone) el.firstChild.insertAdjacentHTML('beforeend', ' <small style="font-size:0.45em;">' + actualZone + '</small>');
+          }
           el.style.color = '#fff';
           return;
         }
@@ -7513,7 +7601,9 @@ function renderPaxLoadTable() {
           if (etdDifference > 0) atdLateBy = etdDifference;
         }
         var departureTimeColor = atdLateBy !== null ? '#FCA5A5' : '#fff';
-        var departureTimeHtml = '<span style="color:' + departureTimeColor + ';">Departs at: ' + departsAtStr() + '</span>';
+        var departureDate = new Date(etdTargetMs);
+        var departureZone = vancouverOffsetLabel(departureDate, departureDate.getHours() * 60 + departureDate.getMinutes());
+        var departureTimeHtml = '<span style="color:' + departureTimeColor + ';">Departs at: ' + departsAtStr() + (departureZone ? ' <small style="font-size:0.45em;">' + departureZone + '</small>' : '') + '</span>';
 
         if (diffSec < 0) {
           var overdueCountdownHtml = '<br><span style="font-size:0.75em;opacity:0.9;color:#fff;">ETD +' + fmtFromSec(Math.abs(diffSec)) + '</span>';
@@ -7643,6 +7733,7 @@ function renderPaxLoadTable() {
       // Triangle Handshake reminder - trigger 5 minutes before target time
       checkTriangleHandshakeReminder();
       checkNotocReminder();
+      checkNoticesReminder();
       checkGroomingReminder();
       checkGateClosingReminder(gctTargetMs);
       checkDoorClosingReminder(depTargetsNow[LAST_PAX_DOOR_CLOSED_IDX]);
@@ -7702,6 +7793,10 @@ function renderPaxLoadTable() {
 
     function checkNotocReminder() {
       setHeaderReminderVisible('notoc-reminder-ok', !state._flightCancelled && !!depActual[COCKPIT_CREW_ONBOARD_IDX] && !state._notocReminderAcked);
+    }
+
+    function checkNoticesReminder() {
+      setHeaderReminderVisible('notices-ack-ok', !state._flightCancelled && !!depActual[LAST_PAX_ONBOARD_IDX] && !state._noticesAcked);
     }
 
     function checkTriangleHandshakeReminder() {
@@ -9946,6 +10041,7 @@ function renderPaxLoadTable() {
     var referenceReaderUrl = null;
     var referenceReaderTrigger = null;
     var referencePdfReader = null;
+    var referencePdfSearchCleanup = null;
     var referenceSpreadsheetLibrary = null;
 
     function referenceStatus(message, isError) {
@@ -10664,6 +10760,7 @@ function renderPaxLoadTable() {
 
     function closeReferenceReader(restoreFocus) {
       referenceReaderSequence++;
+      if (referencePdfSearchCleanup) referencePdfSearchCleanup();
       if (referencePdfReader) {
         var pdfReader = referencePdfReader;
         referencePdfReader = null;
@@ -10682,6 +10779,78 @@ function renderPaxLoadTable() {
         else document.getElementById('references-refresh').focus();
       }
       referenceReaderTrigger = null;
+    }
+
+    function setupReferencePdfSearch(blob, sequence) {
+      var container = document.getElementById('references-pdf-search');
+      var input = document.getElementById('references-pdf-search-input');
+      var previous = document.getElementById('references-pdf-search-previous');
+      var next = document.getElementById('references-pdf-search-next');
+      var status = document.getElementById('references-pdf-search-status');
+      var timer = null, activation = null;
+      container.hidden = false;
+      input.value = '';
+      previous.disabled = next.disabled = true;
+      status.textContent = '';
+
+      async function search() {
+        var query = input.value.trim();
+        if (!query) return;
+        try {
+          if (!referencePdfReader || !referencePdfReader.search) {
+            status.textContent = 'Preparing search…';
+            if (!activation) {
+              activation = Promise.all([ensurePdfJsLoaded(), blob.arrayBuffer()]).then(async function(result) {
+                if (sequence !== referenceReaderSequence) return;
+                await openReferencePdf(result[1], result[0], sequence);
+              }).finally(function() { activation = null; });
+            }
+            await activation;
+          }
+          if (sequence !== referenceReaderSequence || input.value.trim() !== query || !referencePdfReader) return;
+          referencePdfReader.search(query);
+        } catch (error) {
+          if (sequence !== referenceReaderSequence) return;
+          console.error('Could not search reference PDF', error);
+          if (referencePdfReader && !referencePdfReader.search) {
+            var failedReader = referencePdfReader;
+            referencePdfReader = null;
+            failedReader.loadingTask.destroy().catch(function(releaseError) { console.error('Could not release PDF reader', releaseError); });
+          }
+          status.textContent = 'Search unavailable: ' + (error.message || 'PDF could not be opened');
+        }
+      }
+
+      function onInput() {
+        clearTimeout(timer);
+        if (referencePdfReader && referencePdfReader.clearSearch) referencePdfReader.clearSearch();
+        previous.disabled = next.disabled = true;
+        status.textContent = '';
+        if (input.value.trim()) timer = setTimeout(search, 250);
+      }
+      function onKeydown(event) {
+        if (event.key === 'Enter' && referencePdfReader && referencePdfReader.moveSearch) {
+          event.preventDefault();
+          referencePdfReader.moveSearch(event.shiftKey ? -1 : 1);
+        }
+      }
+      function onPrevious() { if (referencePdfReader && referencePdfReader.moveSearch) referencePdfReader.moveSearch(-1); }
+      function onNext() { if (referencePdfReader && referencePdfReader.moveSearch) referencePdfReader.moveSearch(1); }
+      input.addEventListener('input', onInput);
+      input.addEventListener('keydown', onKeydown);
+      previous.addEventListener('click', onPrevious);
+      next.addEventListener('click', onNext);
+      referencePdfSearchCleanup = function() {
+        clearTimeout(timer);
+        input.removeEventListener('input', onInput);
+        input.removeEventListener('keydown', onKeydown);
+        previous.removeEventListener('click', onPrevious);
+        next.removeEventListener('click', onNext);
+        container.hidden = true;
+        input.value = '';
+        status.textContent = '';
+        referencePdfSearchCleanup = null;
+      };
     }
 
     function useMobileReferencePdfReader() {
@@ -10734,13 +10903,18 @@ function renderPaxLoadTable() {
       toolbar.append(pageLabel, pageInput, pageTotal, zoomOut, zoomLabel, zoomIn);
       content.replaceChildren(toolbar, status, area);
       var pages = [], zoom = 1, version = 0, active = false, frame = null, resizeTimer = null, currentNumber = 1;
+      var searchVersion = 0, searchMatches = [], selectedMatch = -1, pendingMatch = null;
+      var searchStatus = document.getElementById('references-pdf-search-status');
+      var searchPrevious = document.getElementById('references-pdf-search-previous');
+      var searchNext = document.getElementById('references-pdf-search-next');
       var initialRatio = firstViewport.height / firstViewport.width;
       var fragment = document.createDocumentFragment();
       for (var i = 0; i < pdf.numPages; i++) {
         var element = document.createElement('div');
         element.className = 'references-pdf-page';
         element.setAttribute('aria-label', 'PDF page ' + (i + 1) + ' of ' + pdf.numPages);
-        pages.push({ element:element, number:i + 1, ratio:initialRatio, canvas:null, failed:false });
+        pages.push({ element:element, number:i + 1, ratio:initialRatio, canvas:null, failed:false,
+          searchText:null, matches:[], textLayer:null, paintVersion:0 });
         fragment.appendChild(element);
       }
       area.appendChild(fragment);
@@ -10756,12 +10930,168 @@ function renderPaxLoadTable() {
       }
 
       function releaseCanvas(item) {
+        item.paintVersion++;
+        if (item.textLayer) {
+          item.textLayer.remove();
+          item.textLayer = null;
+        }
         if (item.canvas) {
           item.canvas.width = item.canvas.height = 0;
           item.canvas.remove();
           item.canvas = null;
         }
       }
+
+      function updateSearchControls() {
+        searchPrevious.disabled = searchNext.disabled = !searchMatches.length;
+        searchStatus.textContent = searchMatches.length ? (selectedMatch + 1) + ' / ' + searchMatches.length : '';
+      }
+
+      function scrollToSearchMatch() {
+        if (pendingMatch === null || !searchMatches[pendingMatch]) return;
+        var match = searchMatches[pendingMatch];
+        var item = pages[match.page];
+        var mark = item.element.querySelector('mark[data-match="' + pendingMatch + '"]');
+        if (!mark) return;
+        var top = content.getBoundingClientRect().top + toolbar.offsetHeight;
+        content.scrollTop += mark.getBoundingClientRect().top - top - 24;
+        pendingMatch = null;
+      }
+
+      function selectSearchMatch(index) {
+        if (!searchMatches.length) return;
+        selectedMatch = (index + searchMatches.length) % searchMatches.length;
+        pendingMatch = selectedMatch;
+        pages.forEach(function(item) {
+          if (!item.textLayer) return;
+          item.textLayer.querySelectorAll('mark').forEach(function(mark) {
+            mark.classList.toggle('current', Number(mark.dataset.match) === selectedMatch);
+          });
+        });
+        updateSearchControls();
+        var item = pages[searchMatches[selectedMatch].page];
+        if (item.element.querySelector('mark[data-match="' + selectedMatch + '"]')) {
+          scrollToSearchMatch();
+        } else {
+          content.scrollTop += item.element.getBoundingClientRect().top - content.getBoundingClientRect().top - toolbar.offsetHeight - 8;
+          if (item.canvas) paintHighlights(item);
+          schedule();
+        }
+      }
+
+      async function paintHighlights(item) {
+        if (!currentReader() || !item.canvas || !item.matches.length) return;
+        var paint = ++item.paintVersion, generation = searchVersion, canvas = item.canvas, page = null;
+        try {
+          page = await pdf.getPage(item.number);
+          var text = await page.getTextContent();
+          if (!currentReader() || generation !== searchVersion || paint !== item.paintVersion || item.canvas !== canvas) return;
+          var base = page.getViewport({ scale:1 });
+          var viewport = page.getViewport({ scale:parseFloat(canvas.style.width) / base.width });
+          var layer = document.createElement('div'), divs = [];
+          layer.className = 'references-pdf-text';
+          layer.style.setProperty('--scale-factor', viewport.scale);
+          await library.renderTextLayer({ textContentSource:text, container:layer, viewport:viewport, textDivs:divs }).promise;
+          if (!currentReader() || generation !== searchVersion || paint !== item.paintVersion || item.canvas !== canvas) return;
+          var offset = 0, firstMatch = 0;
+          text.items.forEach(function(part, partIndex) {
+            if (typeof part.str !== 'string') return;
+            var start = offset, end = start + part.str.length, div = divs[partIndex];
+            offset = end + (part.hasEOL ? 1 : 0);
+            if (!div || !part.str) return;
+            while (firstMatch < item.matches.length && item.matches[firstMatch].end <= start) firstMatch++;
+            var cursor = 0, fragment = document.createDocumentFragment(), found = false;
+            for (var j = firstMatch; j < item.matches.length && item.matches[j].start < end; j++) {
+              var hit = item.matches[j], from = Math.max(start, hit.start) - start, to = Math.min(end, hit.end) - start;
+              if (from > cursor) fragment.appendChild(document.createTextNode(part.str.slice(cursor, from)));
+              var mark = document.createElement('mark');
+              mark.dataset.match = String(hit.index);
+              mark.classList.toggle('current', hit.index === selectedMatch);
+              mark.textContent = part.str.slice(from, to);
+              fragment.appendChild(mark);
+              cursor = to;
+              found = true;
+            }
+            if (found) {
+              if (cursor < part.str.length) fragment.appendChild(document.createTextNode(part.str.slice(cursor)));
+              div.replaceChildren(fragment);
+            }
+          });
+          if (item.textLayer) item.textLayer.remove();
+          item.textLayer = layer;
+          item.element.appendChild(layer);
+          scrollToSearchMatch();
+        } catch (error) {
+          if (currentReader() && generation === searchVersion && paint === item.paintVersion) {
+            console.error('Could not highlight PDF matches', error);
+            searchStatus.textContent = 'Could not highlight page ' + item.number + ': ' + (error.message || 'PDF text unavailable');
+          }
+        } finally {
+          if (page && (!active || reader.renderItem !== item)) {
+            try { page.cleanup(); } catch (error) { console.error('Could not release PDF text page', error); }
+          }
+        }
+      }
+
+      reader.clearSearch = function() {
+        searchVersion++;
+        searchMatches = [];
+        selectedMatch = -1;
+        pendingMatch = null;
+        pages.forEach(function(item) {
+          item.matches = [];
+          item.paintVersion++;
+          if (item.textLayer) item.textLayer.remove();
+          item.textLayer = null;
+        });
+        updateSearchControls();
+      };
+      reader.moveSearch = function(direction) { selectSearchMatch(selectedMatch + direction); };
+      reader.search = async function(query) {
+        reader.clearSearch();
+        var generation = searchVersion, found = [], searchable = false;
+        var pattern = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+        try {
+          for (var pageIndex = 0; pageIndex < pages.length; pageIndex++) {
+            if (!currentReader() || generation !== searchVersion) return;
+            var item = pages[pageIndex];
+            if (item.searchText === null) {
+              var page = await pdf.getPage(item.number);
+              try {
+                var text = await page.getTextContent();
+                item.searchText = text.items.map(function(part) {
+                  return typeof part.str === 'string' ? part.str + (part.hasEOL ? ' ' : '') : '';
+                }).join('');
+              } finally {
+                if (!active || reader.renderItem !== item) page.cleanup();
+              }
+            }
+            if (!currentReader() || generation !== searchVersion) return;
+            if (item.searchText.trim()) searchable = true;
+            pattern.lastIndex = 0;
+            var hit;
+            while ((hit = pattern.exec(item.searchText)) !== null) {
+              found.push({ page:pageIndex, start:hit.index, end:hit.index + hit[0].length, index:found.length });
+            }
+            if (pageIndex % 10 === 0) searchStatus.textContent = 'Searching ' + (pageIndex + 1) + ' / ' + pages.length + '…';
+          }
+          if (!currentReader() || generation !== searchVersion) return;
+          searchMatches = found;
+          found.forEach(function(hit) { pages[hit.page].matches.push(hit); });
+          if (!found.length) {
+            searchStatus.textContent = searchable ? 'No matches' : 'No searchable text in this PDF';
+            return;
+          }
+          selectedMatch = 0;
+          pages.forEach(function(item) { if (item.canvas && item.matches.length) paintHighlights(item); });
+          selectSearchMatch(0);
+        } catch (error) {
+          if (currentReader() && generation === searchVersion) {
+            console.error('Could not search PDF text', error);
+            searchStatus.textContent = 'Search failed: ' + (error.message || 'PDF text unavailable');
+          }
+        }
+      };
 
       function schedule() {
         if (!currentReader() || frame !== null) return;
@@ -10843,6 +11173,7 @@ function renderPaxLoadTable() {
           item.canvas = canvas;
           item.element.replaceChildren(canvas);
           canvas = null;
+          setTimeout(function() { paintHighlights(item); }, 0);
         } catch (error) {
           if (currentReader() && renderVersion === version) {
             console.error('Could not render reference PDF page', error);
@@ -10916,6 +11247,7 @@ function renderPaxLoadTable() {
       }
       reader.dispose = function() {
         version++;
+        reader.clearSearch();
         content.removeEventListener('scroll', onScroll);
         window.removeEventListener('resize', onResize);
         clearTimeout(resizeTimer);
@@ -11116,6 +11448,7 @@ function renderPaxLoadTable() {
           var pdfBuffer = await blob.arrayBuffer();
           if (sequence !== referenceReaderSequence || !cloudUser || cloudUser.id !== doc.userId || authGeneration !== referenceAuthGeneration) return;
           await openReferencePdf(pdfBuffer, loaded[1], sequence);
+          if (sequence === referenceReaderSequence && referencePdfReader) setupReferencePdfSearch(blob, sequence);
           return;
         }
         var text;
@@ -11148,6 +11481,7 @@ function renderPaxLoadTable() {
             viewer.src = url;
           }
           content.replaceChildren(viewer);
+          if (previewType === 'application/pdf') setupReferencePdfSearch(blob, sequence);
         } else {
           var link = document.createElement('a');
           link.href = url;
@@ -11459,7 +11793,7 @@ function renderPaxLoadTable() {
       safeOn('cancel-flight-confirm-no',  disregardCancelFlight);
       safeOn('reinstate-flight-confirm-yes', doReinstateFlight);
       safeOn('reinstate-flight-confirm-no',  disregardReinstateFlight);
-      safeOn('notices-ack-ok', dismissNoticesAckModal);
+      safeOn('notices-ack-ok', dismissNoticesReminder);
       safeOn('notoc-reminder-ok', dismissNotocReminder);
       safeOn('triangle-handshake-ack', dismissTriangleHandshakeReminder);
       safeOn('grooming-reminder-ack', dismissGroomingReminder);
@@ -11828,6 +12162,7 @@ function renderPaxLoadTable() {
       function queueFlightAutosave(event) {
         var shell = document.getElementById('app-shell');
         if (!cloudAppInitialized || !shell || !shell.contains(event.target)) return;
+        if (event.target.closest && event.target.closest('#references-reader')) return;
         flightChangeVersion++;
         setCloudStatus('Changes pending…');
         clearTimeout(window._flightAutosaveTimer);
@@ -11838,6 +12173,9 @@ function renderPaxLoadTable() {
       }
       document.addEventListener('input', queueFlightAutosave);
       document.addEventListener('change', queueFlightAutosave);
+      document.getElementById('main-content-w3x4').addEventListener('focusout', function() {
+        setTimeout(applyDeferredCloudFlightChange, 0);
+      });
     }
 
     // ===========================
@@ -12004,7 +12342,14 @@ function renderPaxLoadTable() {
       });
     }
 
-    function autoReloadBlocked() {
+    function isFlightEditorFocused() {
+      var main = document.getElementById('main-content-w3x4');
+      var active = document.activeElement;
+      return !!(main && active && main.contains(active) &&
+        (active.matches('input, textarea, select') || active.isContentEditable));
+    }
+
+    function autoRefreshBlocked() {
       if (document.visibilityState !== 'visible') return true;
       var active = document.activeElement;
       if (active && (active.matches('input, textarea, select') || active.isContentEditable)) return true;
@@ -12015,20 +12360,20 @@ function renderPaxLoadTable() {
       });
     }
 
-    function scheduleAutoReload(delay) {
+    function scheduleAutoRefresh(delay) {
       clearTimeout(autoRefreshTimer);
-      autoRefreshTimer = setTimeout(runAutoReload, delay);
+      autoRefreshTimer = setTimeout(runAutoRefresh, delay);
     }
 
-    async function runAutoReload() {
+    async function runAutoRefresh() {
       if (!cloudAppInitialized || !cloudReady || !cloudUser) return;
-      if (autoReloadBlocked() || cloudRefreshInProgress) {
-        scheduleAutoReload(5000);
+      if (autoRefreshBlocked() || cloudRefreshInProgress) {
+        scheduleAutoRefresh(5000);
         return;
       }
       var result = await saveAndSyncFlight(true);
-      if (result === 'wait') scheduleAutoReload(5000);
-      else if (result !== 'reloading') scheduleAutoReload(5 * 60 * 1000);
+      if (!cloudAppInitialized || !cloudReady || !cloudUser) return;
+      scheduleAutoRefresh(result === 'wait' ? 5000 : 5 * 60 * 1000);
     }
 
     async function saveAndSyncFlight(automatic) {
@@ -12037,10 +12382,34 @@ function renderPaxLoadTable() {
         showToast('The shared flight is not ready to sync yet.', 'red');
         return 'failed';
       }
+      var userId = cloudUser.id;
       cloudRefreshInProgress = true;
       var refreshButtons = document.querySelectorAll('.header-cloud-refresh');
       refreshButtons.forEach(function(button) { button.disabled = true; });
       try {
+        if (automatic) {
+          if (autoRefreshBlocked() || window._flightAutosaveTimer || cloudSaveTimer || cloudSaveInProgress) return 'wait';
+          if (cloudPendingPayload) {
+            await flushCloudSave();
+            if (!cloudReady || !cloudUser || cloudUser.id !== userId) return 'failed';
+            return cloudPendingPayload && !cloudSaveTimer && !cloudSaveInProgress ? 'failed' : 'wait';
+          }
+          var versionBeforeRefresh = flightChangeVersion;
+          var result = await supabaseClient.from('flight_state')
+            .select('state, updated_at').eq('user_id', userId).maybeSingle();
+          if (result.error) throw result.error;
+          if (!cloudReady || !cloudUser || cloudUser.id !== userId) return 'failed';
+          if (autoRefreshBlocked() || flightChangeVersion !== versionBeforeRefresh ||
+              window._flightAutosaveTimer || cloudSaveTimer || cloudPendingPayload || cloudSaveInProgress) return 'wait';
+          var row = result.data;
+          var incomingTime = row && Date.parse(row.updated_at);
+          var currentTime = Date.parse(cloudLastSavedAt);
+          if (row && row.state && typeof row.state === 'object' &&
+              !(Number.isFinite(incomingTime) && Number.isFinite(currentTime) && incomingTime <= currentTime)) {
+            handleCloudFlightChange({ new: row });
+            return 'synced';
+          }
+        }
         clearTimeout(window._flightAutosaveTimer);
         window._flightAutosaveTimer = null;
         if (!persistCompleteFlight(true)) return 'failed';
@@ -12050,7 +12419,8 @@ function renderPaxLoadTable() {
           queue = flushCloudSave();
           await queue;
         } while (queue !== cloudSaveQueue && !cloudPendingPayload);
-        if (!cloudReady || !cloudUser || (cloudPendingPayload && !cloudSaveTimer && !cloudSaveInProgress)) {
+        if (!cloudReady || !cloudUser || cloudUser.id !== userId ||
+            (cloudPendingPayload && !cloudSaveTimer && !cloudSaveInProgress)) {
           showToast('Flight could not be synced. Your local changes were kept.', 'red');
           return 'failed';
         }
@@ -12058,26 +12428,15 @@ function renderPaxLoadTable() {
           if (!automatic) showToast('New edits are still syncing.', 'green');
           return 'wait';
         }
-        if (automatic) {
-          if (autoReloadBlocked()) return 'wait';
-          controlledReload = true;
-          setTimeout(function() {
-            if (!controlledReload) return;
-            controlledReload = false;
-            if (cloudAppInitialized && cloudReady && cloudUser) scheduleAutoReload(5 * 60 * 1000);
-          }, 5000);
-          window.location.reload();
-          return 'reloading';
-        }
+        if (automatic) return 'synced';
         var syncedAt = new Date();
         var syncedTime = String(syncedAt.getHours()).padStart(2, '0') + ':' + String(syncedAt.getMinutes()).padStart(2, '0');
         showToast('Information updated at ' + syncedTime, 'green', true);
-        scheduleAutoReload(5 * 60 * 1000);
+        scheduleAutoRefresh(5 * 60 * 1000);
         return 'synced';
       } catch (error) {
-        controlledReload = false;
         setCloudStatus('Refresh failed');
-        showToast('Save and sync failed: ' + error.message, 'red');
+        showToast('Save or refresh failed: ' + error.message, 'red');
         return 'failed';
       } finally {
         cloudRefreshInProgress = false;
@@ -12137,6 +12496,16 @@ function renderPaxLoadTable() {
         return;
       }
 
+      if (isFlightEditorFocused()) {
+        var deferredTime = deferredCloudFlightChange && Date.parse(deferredCloudFlightChange.change.new.updated_at);
+        if (!deferredCloudFlightChange || !Number.isFinite(deferredTime) ||
+            (Number.isFinite(incomingTime) && incomingTime > deferredTime)) {
+          deferredCloudFlightChange = { change: change, userId: cloudUser && cloudUser.id };
+        }
+        setCloudStatus('Update waiting until editing finishes');
+        return;
+      }
+
       try {
         payload.savedAt = row.updated_at || payload.savedAt || new Date().toISOString();
         localStorage.setItem(PTS_SAVE_KEY, JSON.stringify(payload));
@@ -12153,6 +12522,15 @@ function renderPaxLoadTable() {
       } catch (error) {
         setCloudStatus('Live sync failed');
         showToast('Could not apply the update from another device: ' + error.message, 'red');
+      }
+    }
+
+    function applyDeferredCloudFlightChange() {
+      if (!deferredCloudFlightChange || isFlightEditorFocused()) return;
+      var deferred = deferredCloudFlightChange;
+      deferredCloudFlightChange = null;
+      if (cloudReady && cloudUser && cloudUser.id === deferred.userId) {
+        handleCloudFlightChange(deferred.change);
       }
     }
 
@@ -12196,10 +12574,11 @@ function renderPaxLoadTable() {
         wireNavTabs();
         initFlightInfoDropdowns();
         initAppNavigation();
+        initDoorsideAutosize();
         cloudAppInitialized = true;
         if (!cloudLastSavedAt && !cloudPendingPayload) persistCompleteFlight(false);
         subscribeToCloudFlight(user);
-        scheduleAutoReload(5 * 60 * 1000);
+        scheduleAutoRefresh(5 * 60 * 1000);
       } catch (error) {
         cloudUser = user;
         showAuthGate('Could not load cloud flight data: ' + error.message, true);
@@ -12397,6 +12776,7 @@ function renderPaxLoadTable() {
       supabaseClient.auth.onAuthStateChange(function(event, session) {
         if (event === 'SIGNED_OUT' && cloudAppInitialized) {
           cloudReady = false;
+          deferredCloudFlightChange = null;
           clearTimeout(autoRefreshTimer);
           closeAccountMenu(false);
           clearReferencesOnSignOut();
@@ -12634,6 +13014,7 @@ function renderPaxLoadTable() {
       // Auto-refresh data every 10 minutes
       clearInterval(window._tenMinuteAutoRefreshTimer);
       window._tenMinuteAutoRefreshTimer = setInterval(function() {
+        if (isFlightEditorFocused()) return;
         // Reload flight state from storage to get any updates from other sources
         try {
           var raw = localStorage.getItem(PTS_SAVE_KEY);
@@ -12658,13 +13039,13 @@ function renderPaxLoadTable() {
     // Mobile browsers may suspend or reload the app while it is in the background.
     // Save the complete flight before suspension rather than waiting for the next interval.
     document.addEventListener('visibilitychange', function() {
-      if (document.visibilityState === 'hidden' && cloudAppInitialized && !controlledReload) {
+      if (document.visibilityState === 'hidden' && cloudAppInitialized) {
         persistCompleteFlight(false);
         flushCloudSave();
       }
     });
     window.addEventListener('pagehide', function() {
-      if (!cloudAppInitialized || controlledReload) return;
+      if (!cloudAppInitialized) return;
       persistCompleteFlight(false);
       flushCloudSave();
     });
@@ -12862,6 +13243,7 @@ function renderPaxLoadTable() {
       });
       if(tabId==='summary'){try{refreshSummarySpans();}catch(e){}}
       if(tabId==='references') loadReferences();
+      if(tabId==='pts') requestAnimationFrame(function(){autosizeTextarea(document.getElementById('f-arr_doorside'));});
       requestAnimationFrame(fitAllOperationalPastePreviews);
       setTimeout(fitAllOperationalPastePreviews, 100);
       setTimeout(fitAllOperationalPastePreviews, 300);
