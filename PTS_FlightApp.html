@@ -924,6 +924,7 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       .operational-pdf-open:focus-visible { outline: 2px solid #d97706; outline-offset: 2px; }
       .operational-pdf-open img { display: block; width: 180px; max-width: 100%; height: auto; border: 1px solid #d5e6e3; }
+      .operational-pdf-open svg { width: 48px; height: 60px; }
       .operational-pdf-status { margin-top: 8px; color: #374151; font: 13px Arial, sans-serif; }
       .operational-pdf-status:empty { display: none; }
       .tab-flex-panel {
@@ -9229,7 +9230,7 @@ function renderPaxLoadTable() {
       button.type = 'button';
       button.className = 'operational-pdf-open';
       button.setAttribute('aria-label', 'Open ' + label + ' PDF');
-      button.textContent = label + ' PDF - open';
+      button.innerHTML = '<svg viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 1h10l6 6v22H4zM14 1v6h6M8 14h8M8 18h8M8 22h6"/></svg>';
       button.addEventListener('click', function() { openOperationalPdf(dataUrl, label, button); });
       var status = document.createElement('div');
       status.className = 'operational-pdf-status';
@@ -9245,7 +9246,7 @@ function renderPaxLoadTable() {
           var image = document.createElement('img');
           image.src = page.dataUrl;
           image.alt = '';
-          button.prepend(image);
+          button.replaceChildren(image);
           status.textContent = '';
         },
         fail: function(error) {
@@ -9268,7 +9269,7 @@ function renderPaxLoadTable() {
       if (viewer) { viewer.src = dataUrl; viewer.style.display = ''; }
       setPdfContentVisibility(slot.textareaId, true);
       if (removeBtn) removeBtn.style.display = '';
-      var preview = key === 'depGenDec' ? createOperationalPdfPreview(viewer, slot.label, dataUrl) : null;
+      var preview = createOperationalPdfPreview(viewer, slot.label, dataUrl);
       var images = [];
       slot.renderPromise = renderPdfDataUrlToImages(dataUrl, {
         check: function() { if (slot.renderToken !== token) throw new Error('PDF preview replaced'); },
