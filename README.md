@@ -39,6 +39,12 @@ In **Flight Info**, **Arrival Info** and **Departure Info** now open dropdown na
 
 The header displays the current boarding status/countdown above the smaller **Boarding: HH:MM** time on desktop and mobile, with a divider between the boarding display and Gate. The time follows the scheduled boarding target until Boarding Signal Released is logged, then shows the logged time. If no boarding time is available, it displays **Boarding: --:--**.
 
+When boarding is late, a red **Late Boarding** reminder shows the elapsed time. Like the Gate Closing reminder, acknowledging it snoozes the banner for one minute; logging Boarding Signal Released clears it.
+
+The **Gate Closing** reminder is yellow with black text before the target, then red with white text at and after the target. Gate-closing and late-boarding elapsed times appear in their reminders rather than beneath the boarding status.
+
+The number inside a reminder counts the visible reminder and other reminders waiting in the queue. Snoozed reminders return to the count when their snooze expires.
+
 **ETA HKG recalculates automatically** from the effective departure time (logged ATD when available, otherwise effective ETD) plus BLK, converted from Vancouver to Hong Kong time. The ETA HKG field updates as BLK or departure timing changes; the header also shows the HKG day offset relative to the original STD date.
 
 **Special handling keeps the complete Excel value.** Arrival Loading and Final Loading show counts together with seat numbers and notes, for example `4 (22G 23DK)`, across all special-handling categories. Long values wrap within the summary; import preview, fields, reports, saves and transfers retain the text. Previously saved arrival WCHR/S details are recombined with their count when available. Earlier departure imports discarded WCHR/S details, so re-import the original Excel data to restore those missing details.
@@ -47,7 +53,9 @@ The Summary tab includes **Connections** and **Baggage** subsections below Speci
 
 In the **Arrival Offload** preview, tap a position such as `31L` or its associated ULD code such as `AKE91160CX` to toggle it offloaded. A large green check and its local `HH:mm` mark time appear beneath the matching flight code. Marks and their timestamps remain for the same instruction on this device and clear when its content changes or is cleared.
 
-The Arrival Offload header summarizes recognized ULD positions as **Cargo AKE**, **Cargo pallets**, **Mail**, and **Pax AKE**. It reads the AKE/PMC/PLA identifier and its corresponding second-line code: `/C/` is cargo, `/M/` is mail, and other codes (such as `/BP/`, `/BY/`, `/BF/`, `/ED/`, or `/BT/`) count as Pax AKE. A numbered position without a ULD identifier is included when its corresponding code is `/M/`.
+On phones and tablets, imported **Departure Gen Dec** and **Agent Positions** PDFs show page previews with pinch-to-zoom and zoom buttons. Scroll to move around enlarged pages. Preparing the previews uses PDF.js on the device and may require an internet connection to load it; if it fails, the app shows the original PDF and offers a retry.
+
+The Arrival Offload header summarizes **Cargo AKE**, **Cargo pallets**, **Mail**, **Pax AKE**, and **Empties**. For recognized AKE/PMC/PLA/PAG identifiers, `/X/` on the corresponding second line counts as an empty, including when no position is shown. Otherwise, positioned `/C/` units count as cargo, `/M/` as mail, and PAG as cargo pallets; other positioned units count as Pax AKE. A numbered position without a ULD identifier is included when its corresponding code is `/M/`.
 
 **PTS variance uses local clock times, not the age of the saved Flight Info date.** All arrival/departure rows and printed variances use the nearest signed time difference across midnight: target 21:06 / actual 21:26 is **+00:20**, 23:50 / 00:10 is **+00:20**, and 00:10 / 23:50 is **-00:20**. The ATD disruption delay uses the same rule against STD; ETA HKG uses that same inferred ATD day. Arrival actuals still adjust subsequent arrival targets; departure targets still use STD and the 95-minute turnaround rule, not departure actuals. Clearing the arrival actual restores the pre-compression ETD after the turnaround delay is removed. Time-only entries cannot distinguish genuine delays longer than 12 hours or multiple days; exactly 12 hours keeps the same-day sign. Reopening a saved flight on another day does not add 24 hours to its variance. Scheduled ETD/boarding countdowns retain their existing flight-date behavior.
 

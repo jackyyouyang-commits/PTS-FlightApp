@@ -300,8 +300,11 @@ document.addEventListener('DOMContentLoaded', function() {
         background:#b91c1c; color:#fff; font:700 12px Arial,sans-serif;
         text-align:left; white-space:normal; cursor:pointer;
       }
+      .header-reminder-count { flex:0 0 auto; margin-left:auto; padding:0 4px; color:inherit; font:inherit; }
+      .header-reminder-count[hidden] { display:none; }
+      #gate-closing-reminder-ack.gate-closing-approaching { background:#ffd700; color:#000; }
       .header-reminder svg { flex:0 0 16px; }
-      .header-reminder .reminder-close { box-sizing:content-box; flex:0 0 14px; margin-left:auto; padding-left:10ch; }
+      .header-reminder .reminder-close { box-sizing:content-box; flex:0 0 14px; padding-left:5px; }
       .header-reminder[hidden] { display:none; }
       .header-reminder:focus-visible { outline:2px solid #fff; outline-offset:2px; }
       @media (min-width:768px) {
@@ -534,23 +537,18 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       .bottom-tab.active::after { display: none; }
 
-      .toast {
-        position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
-        color: #fff; padding: 12px 24px; border-radius: 12px;
-        font-size: 14px; font-weight: 600; z-index: 9999;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.2);
-        animation: toastIn 0.3s ease-out;
-        white-space: nowrap;
+      .toast-container {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 20000;
+        display: flex; flex-direction: column; pointer-events: none;
       }
-      @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(12px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
       .toast.toast-sync {
-        left: 0; right: 0; bottom: 0; height: 35px; box-sizing: border-box;
+        min-height: 35px; box-sizing: border-box;
         display: flex; align-items: center; gap: 10px; padding: 7px 20px;
-        background: #111; border-radius: 0; box-shadow: none; transform: none;
-        font: 500 12px Arial, sans-serif; z-index: 20000; pointer-events: none; animation: none;
+        background: #111; color: #fff;
+        font: 500 12px Arial, sans-serif; white-space: normal;
       }
       .toast-sync svg { flex: 0 0 16px; }
-      .toast-sync span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .toast-sync span { min-width: 0; overflow-wrap: anywhere; }
 
       .clear-confirm-bar {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 20001;
@@ -904,6 +902,35 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       .operational-paste-layout { width: 100%; overflow: hidden; }
       .operational-paste-content { transform-origin: top left; }
+      #jump-seat-textarea-rich-preview .operational-paste-content :is(div, p, pre, table, td, th) {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      #jump-seat-textarea-rich-preview .operational-paste-layout.is-horizontal-scroll {
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+      }
+      .jump-seat-scroll-hint { margin: 0 0 8px; color: #374151; font: 12px Arial, sans-serif; }
+      .operational-pdf-preview {
+        display: flex; flex: 1 1 0; flex-direction: column; min-height: 0;
+        width: 100%; background: #e5e7eb;
+      }
+      .operational-pdf-toolbar {
+        display: flex; flex: 0 0 auto; align-items: center; gap: 8px;
+        padding: 6px 10px; background: #f6faf9;
+      }
+      .operational-pdf-toolbar button {
+        min-width: 44px; min-height: 44px; border: 1px solid #b9cdca;
+        border-radius: 6px; background: #fff; color: #005c5c; font-size: 18px;
+      }
+      .operational-pdf-status { padding: 6px 10px; color: #374151; font: 13px Arial, sans-serif; }
+      .operational-pdf-status:empty { display: none; }
+      .operational-pdf-scroll { flex: 1 1 0; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
+      .operational-pdf-toolbar[hidden], .operational-pdf-scroll[hidden] { display: none !important; }
+      .operational-pdf-pages { width: 100%; }
+      .operational-pdf-pages img { display: block; width: 100%; max-width: none; height: auto; margin-bottom: 8px; }
       .tab-flex-panel {
         flex-direction: column;
         height: 100%;
@@ -1639,6 +1666,31 @@ document.addEventListener('DOMContentLoaded', function() {
         .references-table td { border:0; padding:3px 4px; }
         .references-table td:first-child { font-weight:700; }
       }
+      #tab-pts-schedule .pts-schedule-split,
+      #tab-pts-schedule .pts-schedule-split > div { padding:0 !important; min-width:0; }
+      #tab-pts-schedule .pts-schedule-split .card { padding:8px !important; }
+      #tab-pts-schedule .ms-table { display:table !important; table-layout:fixed; width:100% !important; }
+      #tab-pts-schedule .ms-table th, #tab-pts-schedule .ms-table td { padding-left:4px !important; padding-right:4px !important; }
+      #tab-pts-schedule .ms-table th:nth-child(2) { width:53px; }
+      #tab-pts-schedule .ms-table th:nth-child(3) { width:121px; }
+      #tab-pts-schedule .ms-table th:nth-child(4) { width:65px; }
+      #tab-pts-schedule .ms-table td:first-child { overflow-wrap:anywhere; }
+      #tab-pts-schedule .ms-table td:nth-child(2), #tab-pts-schedule .ms-table td:nth-child(4) { white-space:nowrap; }
+      #tab-pts-schedule .log-btn, #tab-pts-schedule .logged-time {
+        min-width:60px !important; padding-left:4px !important; padding-right:4px !important;
+      }
+      #tab-pts-schedule .ms-table td:nth-child(3) span { flex-wrap:wrap; justify-content:center; max-width:100%; }
+      @media (min-width:769px) {
+        #tab-pts-schedule .pts-schedule-split > div { flex:1 1 420px !important; }
+      }
+      @container (max-width:380px) {
+        #tab-pts-schedule .ms-table th:nth-child(3) { width:100px; }
+        #tab-pts-schedule .log-btn { min-width:44px !important; }
+      }
+      @container (max-width:320px) {
+        #tab-pts-schedule .ms-table th:nth-child(3) { width:68px; }
+        #tab-pts-schedule .act-inline-input { width:100% !important; min-width:0; max-width:100%; }
+      }
       </style>
     <script>
     window.APP_VERSION = 'v3.00';
@@ -2229,6 +2281,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <span id="grooming-reminder-countdown" class="tabular-nums" aria-label="Time relative to cleaning completed target">--:--</span>
           <svg class="reminder-close" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"></path></svg>
         </button>
+        <button id="late-boarding-reminder-ack" class="header-reminder" type="button" title="Click to acknowledge" hidden>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg>
+          <span class="reminder-message-blink">Late Boarding</span>
+          <span id="late-boarding-reminder-countdown" class="tabular-nums" aria-label="Time since boarding target">--:--</span>
+          <svg class="reminder-close" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"></path></svg>
+        </button>
         <button id="gate-closing-reminder-ack" class="header-reminder" type="button" title="Click to acknowledge" hidden>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg>
           <span class="reminder-message-blink">Gate Closing</span>
@@ -2241,6 +2299,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           <span id="door-closing-reminder-countdown" class="tabular-nums" aria-label="Time relative to passenger door closing target">--:--</span>
           <svg class="reminder-close" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"></path></svg>
         </button>
+        <span id="header-reminder-count" class="header-reminder-count" role="status" aria-live="polite" aria-atomic="true" hidden></span>
       </div>
       <span data-app-version style="position:absolute;top:2px;right:10px;z-index:25;font-size:11px;font-weight:600;opacity:0.85;letter-spacing:0.02em;white-space:nowrap;"></span>
       <button id="account-menu-trigger" type="button" aria-label="Account menu" aria-haspopup="true" aria-expanded="false" aria-controls="account-menu">
@@ -2954,6 +3013,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
                 <span>Cargo pallets: <b id="oir-count-cargo-pallets">0</b></span>
                 <span>Mail: <b id="oir-count-mail">0</b></span>
                 <span>Pax AKE: <b id="oir-count-pax-ake">0</b></span>
+                <span>Empties: <b id="oir-count-empties">0</b></span>
               </div>
             </div>
             <span data-id="530" id="oir-lock-badge" style="display:none;align-items:center;gap:4px;font-size:11px;font-weight:600;background:#374151;border-radius:99px;padding:4px 10px;color:#fff;white-space:nowrap;"></span>
@@ -3488,7 +3548,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       defects:'', remarks:'',
       _locked: false,
       _badgeVisible: false,
-      _flightCancelled: false, _noticesAcked: false, _notocReminderAcked: false, _triangleHandshakeReminderNextAt: 0, _groomingReminderNextAt: 0, _gateClosingReminderNextAt: 0, _doorClosingReminderNextAt: 0,
+      _flightCancelled: false, _noticesAcked: false, _notocReminderAcked: false, _triangleHandshakeReminderNextAt: 0, _groomingReminderNextAt: 0, _lateBoardingReminderNextAt: 0, _gateClosingReminderNextAt: 0, _doorClosingReminderNextAt: 0,
       _etdResetShift: 0, _etdResetOriginal: null
     };
 
@@ -3708,30 +3768,37 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     // ===========================
     function showToast(msg, color, syncBar, icon) {
       var t = document.createElement('div');
-      t.className = 'toast';
-      if (syncBar) {
-        t.classList.add('toast-sync');
-        t.setAttribute('role', color === 'red' ? 'alert' : 'status');
-        if (color === 'red') {
-          t.style.background = '#b91c1c';
-          t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg><span></span>';
-          t.querySelector('span').textContent = msg;
-        } else if (icon === 'timer') {
-          t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v4l3 2M9 2h6"></path></svg><span></span>';
-          t.querySelector('span').textContent = msg;
-        } else if (icon === 'sync') {
-          t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5M5.64 9A7 7 0 0 1 17.5 6.5L20 12M18.36 15A7 7 0 0 1 6.5 17.5L4 12"></path></svg><span></span>';
-          t.querySelector('span').textContent = msg;
-        } else {
-          t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M7 12.5l3.2 3.2L17 9"></path></svg><span></span>';
-          t.querySelector('span').textContent = msg;
-        }
+      t.className = 'toast toast-sync';
+      t.setAttribute('role', color === 'red' || color === 'orange' ? 'alert' : 'status');
+      if (color === 'red' || color === 'orange') {
+        if (color === 'red') t.style.background = '#b91c1c';
+        t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + (color === 'orange' ? '#fbbf24' : 'currentColor') + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="' + (color === 'orange' ? '#fbbf24' : 'currentColor') + '" stroke="none"></circle></svg><span></span>';
+      } else if (color === 'blue') {
+        t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 11v6M12 7h.01"></path></svg><span></span>';
+      } else if (icon === 'timer') {
+        t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v4l3 2M9 2h6"></path></svg><span></span>';
+      } else if (icon === 'sync') {
+        t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5M5.64 9A7 7 0 0 1 17.5 6.5L20 12M18.36 15A7 7 0 0 1 6.5 17.5L4 12"></path></svg><span></span>';
       } else {
-        t.textContent = msg;
-        t.style.background = (color === 'red') ? '#EF4444' : '#065F46';
+        t.innerHTML = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M7 12.5l3.2 3.2L17 9"></path></svg><span></span>';
       }
-      document.body.appendChild(t);
-      setTimeout(function() { t.style.transition='opacity 0.3s'; t.style.opacity='0'; setTimeout(function(){t.remove();},300); }, syncBar ? 5000 : 3000);
+      t.querySelector('span').textContent = msg;
+      var container = document.getElementById('toast-notifications');
+      if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-notifications';
+        container.className = 'toast-container';
+        document.body.appendChild(container);
+      }
+      container.appendChild(t);
+      setTimeout(function() {
+        t.style.transition = 'opacity 0.3s';
+        t.style.opacity = '0';
+        setTimeout(function() {
+          t.remove();
+          if (!container.hasChildNodes()) container.remove();
+        }, 300);
+      }, 5000);
     }
 
     // ===========================
@@ -3921,6 +3988,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     // ===========================
     // Logging these milestones prompts the corresponding operational reminder.
     var COCKPIT_CREW_ONBOARD_IDX = 3;
+    var BOARDING_SIGNAL_RELEASED_IDX = 13;
     var LAST_PAX_ONBOARD_IDX = 20;
     var LAST_PAX_DOOR_CLOSED_IDX = 23;
     var TRIANGLE_HANDSHAKE_IDX = 8;
@@ -3935,6 +4003,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         return;
       }
       setHeaderReminderVisible('grooming-reminder-ack', false);
+    }
+
+    function dismissLateBoardingReminder() {
+      var previousNextAt = state._lateBoardingReminderNextAt;
+      state._lateBoardingReminderNextAt = Date.now() + 60000;
+      if (!persistCompleteFlight(true)) {
+        state._lateBoardingReminderNextAt = previousNextAt;
+        return;
+      }
+      setHeaderReminderVisible('late-boarding-reminder-ack', false);
     }
 
     function dismissGateClosingReminder() {
@@ -3982,6 +4060,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       document.querySelectorAll('.header-reminder').forEach(function(reminder) {
         reminder.hidden = reminder.id !== headerReminderQueue[0];
       });
+      var count = document.getElementById('header-reminder-count');
+      if (count) {
+        var total = headerReminderQueue.length;
+        count.hidden = !total;
+        count.textContent = total ? String(total) : '';
+        count.setAttribute('aria-label', total + (total === 1 ? ' reminder pending action' : ' reminders pending action'));
+        count.title = count.getAttribute('aria-label');
+        var current = document.getElementById(headerReminderQueue[0]);
+        if (current) current.insertBefore(count, current.querySelector('.reminder-close'));
+      }
     }
 
     function dismissTriangleHandshakeReminder() {
@@ -4052,6 +4140,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           state._gateClosingReminderNextAt = 0;
         }
         if (idx === TRIANGLE_HANDSHAKE_IDX) state._triangleHandshakeReminderNextAt = 0;
+        if (idx === BOARDING_SIGNAL_RELEASED_IDX) state._lateBoardingReminderNextAt = 0;
         if (idx === LAST_PAX_DOOR_CLOSED_IDX) state._doorClosingReminderNextAt = 0;
         if (idx === CLEANING_STARTED_IDX) state._groomingReminderNextAt = 0;
       }
@@ -5196,6 +5285,27 @@ function renderPaxLoadTable() {
           }
           return;
         }
+        if (preview.id === 'jump-seat-textarea-rich-preview') {
+          var needsScroll = naturalWidth > availableWidth / 0.8;
+          var hint = preview.querySelector('.jump-seat-scroll-hint');
+          layout.classList.toggle('is-horizontal-scroll', needsScroll);
+          if (needsScroll) {
+            if (!hint) {
+              hint = document.createElement('p');
+              hint.className = 'jump-seat-scroll-hint';
+              hint.textContent = 'Swipe left or right to see all content.';
+              preview.insertBefore(hint, layout);
+            }
+            layout.setAttribute('tabindex', '0');
+            layout.setAttribute('role', 'region');
+            layout.setAttribute('aria-label', 'Scrollable Jump Seat content');
+            return;
+          }
+          if (hint) hint.remove();
+          layout.removeAttribute('tabindex');
+          layout.removeAttribute('role');
+          layout.removeAttribute('aria-label');
+        }
         if (naturalWidth > availableWidth) {
           var scale = availableWidth / naturalWidth;
           var naturalHeight = Math.max(content.scrollHeight, content.getBoundingClientRect().height);
@@ -5215,18 +5325,18 @@ function renderPaxLoadTable() {
     }
 
     function countOirOffloadUnits(text) {
-      var counts = { cargoAke: 0, cargoPallets: 0, mail: 0, paxAke: 0 };
+      var counts = { cargoAke: 0, cargoPallets: 0, mail: 0, paxAke: 0, empties: 0 };
       var lines = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
       for (var lineIndex = 0; lineIndex < lines.length; lineIndex++) {
         if (/^\s*SI\.\s*$/i.test(lines[lineIndex])) break;
         var matches = [], separators = /[|│\t]/, positionCells = lines[lineIndex].split(separators);
         var hasCells = separators.test(lines[lineIndex]);
-        var pattern = /\b\d{2}[A-Z]\s+(AKE|PMC|PLA|PAG)[A-Z0-9]+\b/gi, match;
+        var pattern = /\b(?:(\d{2}[A-Z])\s+)?(AKE|PMC|PLA|PAG)[A-Z0-9]+\b/gi, match;
         if (hasCells) {
           positionCells.forEach(function(cell, cellIndex) {
-            var cellPattern = /\b\d{2}[A-Z]\s+(AKE|PMC|PLA|PAG)[A-Z0-9]+\b/gi, cellMatch;
+            var cellPattern = /\b(?:(\d{2}[A-Z])\s+)?(AKE|PMC|PLA|PAG)[A-Z0-9]+\b/gi, cellMatch;
             while ((cellMatch = cellPattern.exec(cell))) {
-              matches.push({ index: cellMatch.index, cellIndex: cellIndex, type: cellMatch[1].toUpperCase() });
+              matches.push({ index: cellMatch.index, cellIndex: cellIndex, type: cellMatch[2].toUpperCase(), positioned: !!cellMatch[1] });
             }
             if (!cellPattern.lastIndex && /^\d{2}$/.test(cell.trim())) {
               matches.push({ index: 0, cellIndex: cellIndex, type: null });
@@ -5234,7 +5344,7 @@ function renderPaxLoadTable() {
           });
         } else {
           while ((match = pattern.exec(lines[lineIndex]))) {
-            matches.push({ index: match.index, type: match[1].toUpperCase() });
+            matches.push({ index: match.index, type: match[2].toUpperCase(), positioned: !!match[1] });
           }
           if (!matches.length && /^\s*\d{2}\s*$/.test(lines[lineIndex])) {
             matches.push({ index: lines[lineIndex].search(/\d{2}/), type: null });
@@ -5257,7 +5367,11 @@ function renderPaxLoadTable() {
             detailCell = '';
           }
 
-          if (/\/C\//i.test(detailCell)) {
+          if (unit.type && /\/X\//i.test(detailCell)) {
+            counts.empties++;
+          } else if (unit.type && !unit.positioned) {
+            return;
+          } else if (/\/C\//i.test(detailCell)) {
             if (unit.type === 'AKE') counts.cargoAke++;
             else if (unit.type === 'PMC' || unit.type === 'PLA' || unit.type === 'PAG') counts.cargoPallets++;
           } else if (/\/M\//i.test(detailCell)) {
@@ -5278,7 +5392,8 @@ function renderPaxLoadTable() {
         'oir-count-cargo-ake': counts.cargoAke,
         'oir-count-cargo-pallets': counts.cargoPallets,
         'oir-count-mail': counts.mail,
-        'oir-count-pax-ake': counts.paxAke
+        'oir-count-pax-ake': counts.paxAke,
+        'oir-count-empties': counts.empties
       };
       Object.keys(values).forEach(function(id) {
         var value = document.getElementById(id);
@@ -6041,6 +6156,7 @@ function renderPaxLoadTable() {
           if (payload.state._locked) state._locked = true;
           if (payload.state._badgeVisible) state._badgeVisible = true;
         }
+        state._lateBoardingReminderNextAt = (payload.state && payload.state._lateBoardingReminderNextAt) || 0;
         Object.keys(arrActual).forEach(function(k) { delete arrActual[k]; });
         Object.keys(depActual).forEach(function(k) { delete depActual[k]; });
         if (payload.arrActual) Object.assign(arrActual, payload.arrActual);
@@ -7642,7 +7758,7 @@ function renderPaxLoadTable() {
       // targets: Boarding Signal Released (idx 13) and ATD (idx 25).
       var depShiftNow = computeDepTurnaroundShift();
       var depTargetsNow = computeActivityTargets(depActivities, 'dep_std', depShiftNow, depActual);
-      var anchorMin = depTargetsNow ? depTargetsNow[13] : null;
+      var anchorMin = depTargetsNow ? depTargetsNow[BOARDING_SIGNAL_RELEASED_IDX] : null;
       var gctMin2 = depTargetsNow && depTargetsNow[25] !== null && depTargetsNow[25] !== undefined ? (depTargetsNow[25] - 15) : null;
       var anchorTargetMs = null;
       var gctTargetMs = etdTargetMs != null ? etdTargetMs - 15*60*1000 : null;
@@ -7672,19 +7788,9 @@ function renderPaxLoadTable() {
         }
 
         var dBoardSec = anchorTargetMs === null ? null : Math.round((anchorTargetMs - nowMs)/1000);
-        var dGateSec = gctTargetMs ? Math.round((gctTargetMs - nowMs)/1000) : null;
+        var boardSignalLogged = depActual[BOARDING_SIGNAL_RELEASED_IDX];
 
-        // Gate Close appears after boarding is logged, starting 5 minutes before closure.
-        var boardSignalLogged = depActual[13];
-        var gateLine = '';
-        if (boardSignalLogged && dGateSec !== null && gctTargetMs - nowMs <= 300000) {
-          var gcColor, gcPrefix, gcBlink = '';
-          if (dGateSec <= 0) { gcColor = '#FCA5A5'; gcPrefix = '+'; }
-          else { gcColor = '#FFD700'; gcPrefix = '-'; gcBlink = ' class="blink-countdown"'; }
-          gateLine = '<br><span style="font-size:0.5625em;opacity:0.9;color:#fff;">Gate Close </span><span' + gcBlink + ' style="font-size:0.5625em;opacity:0.9;color:' + gcColor + ';">' + gcPrefix + fmtFromSec(Math.abs(dGateSec)) + '</span>';
-        }
-
-        // Boarding Closed once Last Pax Onboard (idx 20) is logged - gate close no longer shows
+        // Boarding Closed once Last Pax Onboard (idx 20) is logged.
         var lastPaxLogged = depActual[20];
         if (lastPaxLogged) {
           bl.innerHTML = '<div class="boarding-status-label">Boarding Closed</div>';
@@ -7693,21 +7799,21 @@ function renderPaxLoadTable() {
         }
 
         if (dBoardSec === null) {
-          bl.innerHTML = boardingTimeLine + gateLine;
+          bl.innerHTML = boardingTimeLine;
           bl.style.color = '#fff';
           return;
         }
 
         // A logged Boarding Signal Released actual always ends the late-boarding state.
         if (boardSignalLogged) {
-          bl.innerHTML = '<div class="boarding-status-label">Boarding' + gateLine + '<br><div class="boarding-time-label">Boarding: ' + (anchorMin == null ? '--:--' : fmtMin(anchorMin)) + '</div></div>';
+          bl.innerHTML = '<div class="boarding-status-label">Boarding<br><div class="boarding-time-label">Boarding: ' + (anchorMin == null ? '--:--' : fmtMin(anchorMin)) + '</div></div>';
           bl.style.color = '#fff';
           return;
         }
 
-        // Past the target with no actual: keep Boarding Soon and count upward until logged.
+        // Past the target with no actual: keep Boarding Soon until logged.
         if (dBoardSec <= 0) {
-          bl.innerHTML = '<div class="boarding-status-label">Boarding Soon<br><div class="boarding-time-label">Boarding: ' + (anchorMin == null ? '--:--' : fmtMin(anchorMin)) + '</div><br><span style="font-size:0.5625em;opacity:0.9;color:#fff;">Late Boarding </span><span class="blink-countdown" style="font-size:0.5625em;opacity:0.9;color:#FCA5A5;">+' + fmtFromSec(Math.abs(dBoardSec)) + '</span></div>';
+          bl.innerHTML = '<div class="boarding-status-label">Boarding Soon<br><div class="boarding-time-label">Boarding: ' + (anchorMin == null ? '--:--' : fmtMin(anchorMin)) + '</div></div>';
           bl.style.color = '#fff';
           return;
         }
@@ -7737,6 +7843,7 @@ function renderPaxLoadTable() {
       checkNotocReminder();
       checkNoticesReminder();
       checkGroomingReminder();
+      checkLateBoardingReminder(anchorTargetMs, nowMs);
       checkGateClosingReminder(gctTargetMs);
       checkDoorClosingReminder(depTargetsNow[LAST_PAX_DOOR_CLOSED_IDX]);
     }
@@ -7744,6 +7851,17 @@ function renderPaxLoadTable() {
     function formatReminderCountdown(remaining) {
       var seconds = remaining >= 0 ? Math.ceil(remaining / 1000) : Math.floor(-remaining / 1000);
       return (remaining < 0 ? '+' : '') + pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60);
+    }
+
+    function checkLateBoardingReminder(targetMs, nowMs) {
+      if (state._flightCancelled || depActual[BOARDING_SIGNAL_RELEASED_IDX] || depActual[LAST_PAX_ONBOARD_IDX] || targetMs == null) {
+        setHeaderReminderVisible('late-boarding-reminder-ack', false);
+        return;
+      }
+      var remaining = targetMs - nowMs;
+      var countdown = document.getElementById('late-boarding-reminder-countdown');
+      if (countdown) countdown.textContent = formatReminderCountdown(remaining);
+      setHeaderReminderVisible('late-boarding-reminder-ack', Math.round(remaining / 1000) <= 0 && nowMs >= (Number(state._lateBoardingReminderNextAt) || 0));
     }
 
     function checkGateClosingReminder(targetMs) {
@@ -7754,7 +7872,9 @@ function renderPaxLoadTable() {
       var now = Date.now();
       var remaining = targetMs - now;
       var countdown = document.getElementById('gate-closing-reminder-countdown');
+      var reminder = document.getElementById('gate-closing-reminder-ack');
       if (countdown) countdown.textContent = formatReminderCountdown(remaining);
+      if (reminder) reminder.classList.toggle('gate-closing-approaching', remaining > 0);
       setHeaderReminderVisible('gate-closing-reminder-ack', remaining <= 300000 && now >= (Number(state._gateClosingReminderNextAt) || 0));
     }
 
@@ -9094,24 +9214,150 @@ function renderPaxLoadTable() {
       if (input) input.click();
     }
 
+    function clearOperationalPdfPreview(viewer) {
+      if (viewer && viewer._operationalPdfPreview) {
+        viewer._operationalPdfPreview.remove();
+        viewer._operationalPdfPreview = null;
+      }
+    }
+
+    function createOperationalPdfPreview(viewer, label, retry) {
+      clearOperationalPdfPreview(viewer);
+      if (!viewer || !useMobileReferencePdfReader()) return null;
+      var preview = document.createElement('div');
+      preview.className = 'operational-pdf-preview';
+      var toolbar = document.createElement('div');
+      toolbar.className = 'operational-pdf-toolbar';
+      toolbar.hidden = true;
+      var zoomOut = document.createElement('button');
+      var zoomIn = document.createElement('button');
+      var zoomLabel = document.createElement('span');
+      zoomOut.type = zoomIn.type = 'button';
+      zoomOut.textContent = '-';
+      zoomIn.textContent = '+';
+      zoomOut.setAttribute('aria-label', 'Zoom out');
+      zoomIn.setAttribute('aria-label', 'Zoom in');
+      toolbar.append(zoomOut, zoomLabel, zoomIn);
+      var status = document.createElement('div');
+      status.className = 'operational-pdf-status';
+      status.setAttribute('role', 'status');
+      status.textContent = 'Preparing PDF preview...';
+      var scroll = document.createElement('div');
+      scroll.className = 'operational-pdf-scroll';
+      scroll.setAttribute('role', 'region');
+      scroll.setAttribute('aria-label', label + ' PDF pages');
+      scroll.setAttribute('tabindex', '0');
+      var pages = document.createElement('div');
+      pages.className = 'operational-pdf-pages';
+      scroll.appendChild(pages);
+      preview.append(toolbar, status, scroll);
+      viewer.parentNode.insertBefore(preview, viewer);
+      viewer._operationalPdfPreview = preview;
+      viewer.style.display = 'none';
+      var zoom = 1;
+      function updateZoom() {
+        pages.style.width = (zoom * 100).toFixed(2) + '%';
+        zoomLabel.textContent = Math.round(zoom * 100) + '%';
+        zoomOut.disabled = zoom <= 1;
+        zoomIn.disabled = zoom >= 3;
+      }
+      zoomOut.onclick = function() { zoom = Math.max(1, zoom - 0.25); updateZoom(); };
+      zoomIn.onclick = function() { zoom = Math.min(3, zoom + 0.25); updateZoom(); };
+      var pinch = null;
+      function touchById(touches, id) {
+        for (var i = 0; i < touches.length; i++) {
+          if (touches[i].identifier === id) return touches[i];
+        }
+        return null;
+      }
+      function touchDistance(first, second) {
+        return Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
+      }
+      scroll.addEventListener('touchstart', function(event) {
+        if (event.touches.length !== 2) { pinch = null; return; }
+        var first = event.touches[0], second = event.touches[1];
+        var distance = touchDistance(first, second);
+        if (!distance) return;
+        var rect = scroll.getBoundingClientRect();
+        pinch = {
+          first: first.identifier, second: second.identifier, distance: distance, zoom: zoom,
+          x: (scroll.scrollLeft + (first.clientX + second.clientX) / 2 - rect.left) / zoom,
+          y: (scroll.scrollTop + (first.clientY + second.clientY) / 2 - rect.top) / zoom
+        };
+        if (event.cancelable) event.preventDefault();
+      }, { passive: false });
+      scroll.addEventListener('touchmove', function(event) {
+        if (!pinch || event.touches.length !== 2) return;
+        var first = touchById(event.touches, pinch.first);
+        var second = touchById(event.touches, pinch.second);
+        if (!first || !second) { pinch = null; return; }
+        if (event.cancelable) event.preventDefault();
+        zoom = Math.max(1, Math.min(3, pinch.zoom * touchDistance(first, second) / pinch.distance));
+        updateZoom();
+        var rect = scroll.getBoundingClientRect();
+        scroll.scrollLeft = pinch.x * zoom - ((first.clientX + second.clientX) / 2 - rect.left);
+        scroll.scrollTop = pinch.y * zoom - ((first.clientY + second.clientY) / 2 - rect.top);
+      }, { passive: false });
+      function finishPinch() { pinch = null; }
+      scroll.addEventListener('touchend', finishPinch);
+      scroll.addEventListener('touchcancel', finishPinch);
+      updateZoom();
+      return {
+        addPage: function(page, number, total) {
+          var image = document.createElement('img');
+          image.src = page.dataUrl;
+          image.alt = label + ' PDF page ' + number + ' of ' + total;
+          pages.appendChild(image);
+          toolbar.hidden = false;
+          status.textContent = number < total ? 'Preparing page ' + (number + 1) + ' of ' + total + '...' : '';
+        },
+        fail: function(error) {
+          preview.style.flex = '0 0 auto';
+          toolbar.hidden = true;
+          scroll.hidden = true;
+          status.setAttribute('role', 'alert');
+          status.textContent = 'Zoom preview unavailable: ' + (error.message || 'PDF could not be displayed') + '. ';
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = 'Retry zoom';
+          button.onclick = retry;
+          status.appendChild(button);
+          viewer.style.display = '';
+        }
+      };
+    }
+
     function showContentPdf(key, dataUrl) {
       var slot = contentPdfImports[key];
       if (!slot) return;
       slot.data = dataUrl;
       slot.images = [];
       slot.renderError = null;
+      var token = slot.renderToken = {};
       var ta = document.getElementById(slot.textareaId);
       var viewer = document.getElementById(slot.viewerId);
       var removeBtn = document.getElementById(slot.removeButtonId);
       if (viewer) { viewer.src = dataUrl; viewer.style.display = ''; }
       setPdfContentVisibility(slot.textareaId, true);
       if (removeBtn) removeBtn.style.display = '';
-      slot.renderPromise = renderPdfDataUrlToImages(dataUrl).then(function(pages) {
-        slot.images = pages.map(function(page) { return page.dataUrl; });
+      var preview = key === 'depGenDec' ? createOperationalPdfPreview(viewer, slot.label, function() { showContentPdf(key, dataUrl); }) : null;
+      var images = [];
+      slot.renderPromise = renderPdfDataUrlToImages(dataUrl, {
+        check: function() { if (slot.renderToken !== token) throw new Error('PDF preview replaced'); },
+        onPage: function(page, number, total) {
+          images.push(page.dataUrl);
+          if (preview) preview.addPage(page, number, total);
+        }
+      }).then(function() {
+        if (slot.renderToken !== token) return;
+        if (!images.length) throw new Error('The PDF has no pages');
+        slot.images = images;
       }).catch(function(err) {
+        if (slot.renderToken !== token) return;
         console.error('Failed to render imported ' + slot.label + ' PDF for report:', err);
         slot.images = [];
         slot.renderError = err;
+        if (preview) preview.fail(err);
       });
     }
 
@@ -9122,10 +9368,12 @@ function renderPaxLoadTable() {
       slot.images = [];
       slot.renderPromise = null;
       slot.renderError = null;
+      slot.renderToken = null;
       var ta = document.getElementById(slot.textareaId);
       var viewer = document.getElementById(slot.viewerId);
       var removeBtn = document.getElementById(slot.removeButtonId);
       var input = document.getElementById(slot.inputId);
+      clearOperationalPdfPreview(viewer);
       if (viewer) { viewer.src = ''; viewer.style.display = 'none'; }
       setPdfContentVisibility(slot.textareaId, false);
       if (removeBtn) removeBtn.style.display = 'none';
@@ -9160,6 +9408,7 @@ function renderPaxLoadTable() {
     var agentPosPdfImages = []; // rasterized page images ({dataUrl,width,height}) of agentPosPdfData, used to embed the PDF's actual pages inside the report's content box
     var agentPosPdfRenderPromise = null; // in-flight/most-recent render, so report generation can wait for it if needed
     var agentPosPdfRenderError = null;
+    var agentPosPdfRenderToken = null;
 
     function openAgentPosPdfPicker() {
       var input = document.getElementById('agent-pos-pdf-input');
@@ -9178,12 +9427,25 @@ function renderPaxLoadTable() {
       // generated (openSendModal also awaits this promise as a safety net if it's still running).
       agentPosPdfImages = [];
       agentPosPdfRenderError = null;
-      agentPosPdfRenderPromise = renderPdfDataUrlToImages(dataUrl).then(function(pages) {
-        agentPosPdfImages = pages.map(function(p) { return p.dataUrl; });
+      var token = agentPosPdfRenderToken = {};
+      var preview = createOperationalPdfPreview(viewer, 'Agent Positions', function() { showAgentPosPdf(dataUrl); });
+      var images = [];
+      agentPosPdfRenderPromise = renderPdfDataUrlToImages(dataUrl, {
+        check: function() { if (agentPosPdfRenderToken !== token) throw new Error('PDF preview replaced'); },
+        onPage: function(page, number, total) {
+          images.push(page.dataUrl);
+          if (preview) preview.addPage(page, number, total);
+        }
+      }).then(function() {
+        if (agentPosPdfRenderToken !== token) return;
+        if (!images.length) throw new Error('The PDF has no pages');
+        agentPosPdfImages = images;
       }).catch(function(err) {
+        if (agentPosPdfRenderToken !== token) return;
         console.error('Failed to render imported Agent Positions PDF for report:', err);
         agentPosPdfImages = [];
         agentPosPdfRenderError = err;
+        if (preview) preview.fail(err);
       });
     }
 
@@ -9192,10 +9454,12 @@ function renderPaxLoadTable() {
       agentPosPdfImages = [];
       agentPosPdfRenderPromise = null;
       agentPosPdfRenderError = null;
+      agentPosPdfRenderToken = null;
       var ta = document.getElementById('agent-pos-textarea');
       var viewer = document.getElementById('agent-pos-pdf-viewer');
       var removeBtn = document.getElementById('agent-pos-remove-pdf-btn');
       var input = document.getElementById('agent-pos-pdf-input');
+      clearOperationalPdfPreview(viewer);
       if (viewer) { viewer.src = ''; viewer.style.display = 'none'; }
       setPdfContentVisibility('agent-pos-textarea', false);
       if (removeBtn) removeBtn.style.display = 'none';
@@ -10001,7 +10265,6 @@ function renderPaxLoadTable() {
 
     function openSummaryTab() {
       switchToTab('summary');
-      renderSummary();
       var mc = document.getElementById('main-content-w3x4');
       if (mc) mc.scrollTo({top:0,behavior:'smooth'});
     }
@@ -10031,6 +10294,8 @@ function renderPaxLoadTable() {
     var referenceCategoryTrigger = null;
     var referenceCategoryBusy = false;
     var referenceLoadSequence = 0;
+    var referenceLoading = false;
+    var referenceSnapshotUserId = null;
     var referenceUploading = false;
     var referenceLoaded = false;
     var referenceInvalidCount = 0;
@@ -10045,6 +10310,11 @@ function renderPaxLoadTable() {
     var referencePdfReader = null;
     var referencePdfSearchCleanup = null;
     var referenceSpreadsheetLibrary = null;
+
+    function invalidateReferenceLoad() {
+      referenceLoadSequence++;
+      referenceLoading = false;
+    }
 
     function referenceStatus(message, isError) {
       var el = document.getElementById('references-status');
@@ -10119,7 +10389,7 @@ function renderPaxLoadTable() {
       list.value = referenceSelectedFolder;
       var selected = referenceFolders.find(function(folder) { return folder.id === referenceSelectedFolder; });
       var options = document.getElementById('references-folder-options');
-      options.disabled = !selected;
+      options.disabled = !referenceLoaded || !selected;
       options.setAttribute('aria-label', selected ? 'Options for ' + selected.name + ' folder' : 'Select a folder for options');
     }
 
@@ -10138,7 +10408,7 @@ function renderPaxLoadTable() {
     }
 
     function renderReferences() {
-      if (!referenceLoaded) return;
+      if (!referenceLoaded && (!referenceSnapshotUserId || !cloudUser || cloudUser.id !== referenceSnapshotUserId)) return;
       renderReferenceFolders();
       var search = document.getElementById('references-search').value.trim().toLocaleLowerCase();
       var filter = document.getElementById('references-filter');
@@ -10183,6 +10453,7 @@ function renderPaxLoadTable() {
         var editCategory = document.createElement('button');
         editCategory.type = 'button';
         editCategory.className = 'references-category-edit';
+        editCategory.disabled = !referenceLoaded;
         editCategory.innerHTML = REFERENCE_EDIT_ICON;
         editCategory.setAttribute('aria-label', 'Edit category for ' + doc.name);
         editCategory.setAttribute('aria-haspopup', 'dialog');
@@ -10199,6 +10470,7 @@ function renderPaxLoadTable() {
           button.type = 'button';
           button.className = 'references-button ' + (label === 'Remove' ? 'danger' : 'secondary');
           button.textContent = label;
+          button.disabled = !referenceLoaded;
           button.setAttribute('aria-label', label + ' ' + doc.name);
           button.addEventListener('click', function() {
             if (label === 'Remove') confirmReferenceRemoval(doc, button);
@@ -10212,6 +10484,7 @@ function renderPaxLoadTable() {
       });
       fitReferenceCategories();
       if (referenceNotice) referenceStatus(referenceNotice, true);
+      else if (referenceLoading && !referenceLoaded) referenceStatus('Refreshing documents… Showing the previously loaded library. Editing is unavailable until refresh completes.', false);
       else if (referenceInvalidCount) referenceStatus(referenceInvalidCount + ' stored file(s) could not be displayed because their metadata is invalid.', true);
       else referenceStatus(referenceDocuments.length ? (matches.length ? matches.length + ' document' + (matches.length === 1 ? '' : 's') : 'No documents match your search.') : 'No documents yet. Upload your first reference.', false);
     }
@@ -10233,18 +10506,25 @@ function renderPaxLoadTable() {
       var sequence = ++referenceLoadSequence;
       var userId = cloudUser && cloudUser.id;
       closeReferenceFolderActions(false);
-      referenceDocuments = [];
-      referenceFolders = [];
       referenceLoaded = false;
-      referenceInvalidCount = 0;
       referenceNotice = '';
-      document.getElementById('references-list').replaceChildren();
-      renderReferenceFolders();
+      var hasSnapshot = !!userId && referenceSnapshotUserId === userId;
+      if (!hasSnapshot) {
+        referenceSnapshotUserId = null;
+        referenceDocuments = [];
+        referenceFolders = [];
+        referenceInvalidCount = 0;
+        document.getElementById('references-list').replaceChildren();
+        renderReferenceFolders();
+      }
       if (!supabaseClient || !userId) {
+        referenceLoading = false;
         referenceStatus('Sign in to access your reference library.', true);
         return;
       }
-      referenceStatus('Loading documents…', false);
+      referenceLoading = true;
+      if (hasSnapshot) renderReferences();
+      else referenceStatus('Loading documents…', false);
       try {
         var metaPrefix = userId + '/' + REFERENCES_FOLDER_META;
         var listings = await Promise.all([
@@ -10336,11 +10616,17 @@ function renderPaxLoadTable() {
         if (referenceSelectedFolder !== 'all' && !activeFolders.some(function(folder) { return folder.id === referenceSelectedFolder; })) referenceSelectedFolder = 'all';
         referenceInvalidCount = invalid;
         referenceLoaded = true;
+        referenceSnapshotUserId = userId;
         renderReferences();
       } catch (error) {
         if (sequence !== referenceLoadSequence || !cloudUser || cloudUser.id !== userId) return;
         console.error('Could not load references', error);
-        referenceStatus('Could not load references: ' + (error.message || 'Storage is unavailable') + '. Check the connection and library setup.', true);
+        referenceNotice = 'Could not load references: ' + (error.message || 'Storage is unavailable') + '. ' +
+          (hasSnapshot ? 'Showing the previously loaded library, which may be outdated. ' : '') +
+          'Check the connection and refresh the library.';
+        referenceStatus(referenceNotice, true);
+      } finally {
+        if (sequence === referenceLoadSequence) referenceLoading = false;
       }
     }
 
@@ -10411,7 +10697,7 @@ function renderPaxLoadTable() {
       } catch (error) {
         console.error('Could not upload reference', error);
         if (authGeneration === referenceAuthGeneration) {
-          referenceLoadSequence++;
+          invalidateReferenceLoad();
           referenceLoaded = false;
           referenceNotice = 'Upload could not be confirmed: ' + (error.message || 'Storage is unavailable') + '. Refresh the library before retrying.';
           referenceStatus(referenceNotice, true);
@@ -10491,7 +10777,7 @@ function renderPaxLoadTable() {
         if (!cloudUser || cloudUser.id !== doc.userId || generation !== referenceAuthGeneration) return;
         var updated = referenceDocuments.find(function(item) { return item.id === doc.id && item.path === doc.path; });
         if (!referenceLoaded || !updated || updated.category !== category) {
-          referenceLoadSequence++;
+          invalidateReferenceLoad();
           referenceLoaded = false;
           referenceStatus('Category change could not be verified. Refresh the library.', true);
           showToast('Category change could not be verified.', 'red');
@@ -10503,7 +10789,7 @@ function renderPaxLoadTable() {
         console.error('Could not change reference category', error);
         if (cloudUser && cloudUser.id === doc.userId && generation === referenceAuthGeneration) {
           closeReferenceCategory(true);
-          referenceLoadSequence++;
+          invalidateReferenceLoad();
           referenceLoaded = false;
           referenceNotice = 'Category change could not be confirmed: ' + (error.message || 'Storage is unavailable') + '. Refresh the library before retrying.';
           referenceStatus(referenceNotice, true);
@@ -10573,7 +10859,7 @@ function renderPaxLoadTable() {
         console.error('Could not move reference', error);
         if (cloudUser && cloudUser.id === doc.userId && generation === referenceAuthGeneration) {
           closeReferenceMove(true);
-          referenceLoadSequence++;
+          invalidateReferenceLoad();
           referenceLoaded = false;
           referenceNotice = 'Move could not be confirmed: ' + (error.message || 'Storage is unavailable') + '. Refresh the library before retrying. Check the folder setup if this persists.';
           referenceStatus(referenceNotice, true);
@@ -10665,7 +10951,7 @@ function renderPaxLoadTable() {
         closeReferenceFolder(true);
         var updatedFolder = referenceFolders.find(function(folder) { return folder.id === id; });
         if (!referenceLoaded || !updatedFolder || updatedFolder.name !== name) {
-          referenceLoadSequence++;
+          invalidateReferenceLoad();
           referenceLoaded = false;
           referenceStatus('Folder change could not be verified. Refresh the library.', true);
           showToast('Folder change could not be verified.', 'red');
@@ -10679,7 +10965,7 @@ function renderPaxLoadTable() {
         console.error('Could not change reference folder', error);
         if (cloudUser && cloudUser.id === userId && generation === referenceAuthGeneration) {
           closeReferenceFolder(true);
-          referenceLoadSequence++;
+          invalidateReferenceLoad();
           referenceLoaded = false;
           referenceNotice = 'Folder ' + action + ' could not be confirmed: ' + (error.message || 'Storage is unavailable') + '. Refresh the library before retrying.';
           referenceStatus(referenceNotice, true);
@@ -10735,7 +11021,7 @@ function renderPaxLoadTable() {
         await loadReferences();
         if (!cloudUser || cloudUser.id !== userId || generation !== referenceAuthGeneration) return;
         if (!referenceLoaded || referenceFolders.some(function(item) { return item.id === folder.id; })) {
-          referenceLoadSequence++;
+          invalidateReferenceLoad();
           referenceLoaded = false;
           referenceStatus('Folder deletion could not be verified. Refresh the library.', true);
           showToast('Folder deletion could not be verified.', 'red');
@@ -10747,7 +11033,7 @@ function renderPaxLoadTable() {
         console.error('Could not delete reference folder', error);
         if (cloudUser && cloudUser.id === userId && generation === referenceAuthGeneration) {
           closeReferenceFolderDeletion(true);
-          referenceLoadSequence++;
+          invalidateReferenceLoad();
           referenceLoaded = false;
           referenceNotice = 'Folder deletion could not be confirmed: ' + (error.message || 'Storage is unavailable') + '. Refresh the library before retrying.';
           referenceStatus(referenceNotice, true);
@@ -11509,8 +11795,8 @@ function renderPaxLoadTable() {
     }
 
     function confirmReferenceRemoval(doc, trigger) {
-      if (!supabaseClient || !cloudUser || cloudUser.id !== doc.userId) {
-        showToast('Sign in to remove this document.', 'red');
+      if (!referenceLoaded || !supabaseClient || !cloudUser || cloudUser.id !== doc.userId || referenceDocuments.indexOf(doc) === -1) {
+        showToast('Refresh the library before removing this document.', 'red');
         return;
       }
       if (referenceRemoving) return;
@@ -11532,9 +11818,9 @@ function renderPaxLoadTable() {
     async function removeReference() {
       var doc = pendingReferenceRemoval;
       if (referenceRemoving || !doc) return;
-      if (!supabaseClient || !cloudUser || cloudUser.id !== doc.userId) {
+      if (!referenceLoaded || !supabaseClient || !cloudUser || cloudUser.id !== doc.userId || referenceDocuments.indexOf(doc) === -1) {
         closeReferenceRemoval(false);
-        showToast('Sign in to remove this document.', 'red');
+        showToast('Refresh the library before removing this document.', 'red');
         return;
       }
       var authGeneration = referenceAuthGeneration;
@@ -11575,7 +11861,7 @@ function renderPaxLoadTable() {
       } catch (error) {
         console.error('Could not remove reference', error);
         if (authGeneration === referenceAuthGeneration && cloudUser && cloudUser.id === doc.userId) {
-          referenceLoadSequence++;
+          invalidateReferenceLoad();
           closeReferenceRemoval(true);
           referenceNotice = 'Removal could not be confirmed: ' + (error.message || 'Storage is unavailable') + ' Refresh the library before retrying.';
           referenceStatus(referenceNotice, true);
@@ -11694,8 +11980,9 @@ function renderPaxLoadTable() {
     }
 
     function clearReferencesOnSignOut() {
-      referenceLoadSequence++;
+      invalidateReferenceLoad();
       referenceAuthGeneration++;
+      referenceSnapshotUserId = null;
       referenceDocuments = [];
       referenceFolders = [];
       referenceSelectedFolder = 'all';
@@ -11799,6 +12086,7 @@ function renderPaxLoadTable() {
       safeOn('notoc-reminder-ok', dismissNotocReminder);
       safeOn('triangle-handshake-ack', dismissTriangleHandshakeReminder);
       safeOn('grooming-reminder-ack', dismissGroomingReminder);
+      safeOn('late-boarding-reminder-ack', dismissLateBoardingReminder);
       safeOn('gate-closing-reminder-ack', dismissGateClosingReminder);
       safeOn('door-closing-reminder-ack', dismissDoorClosingReminder);
       syncCancelFlightButton();
@@ -12578,6 +12866,7 @@ function renderPaxLoadTable() {
         initAppNavigation();
         initDoorsideAutosize();
         cloudAppInitialized = true;
+        loadReferences();
         if (!cloudLastSavedAt && !cloudPendingPayload) persistCompleteFlight(false);
         subscribeToCloudFlight(user);
         scheduleAutoRefresh(5 * 60 * 1000);
@@ -13243,8 +13532,11 @@ function renderPaxLoadTable() {
         if (option.getAttribute('data-disruption-tab') === tabId) option.setAttribute('aria-current', 'page');
         else option.removeAttribute('aria-current');
       });
-      if(tabId==='summary'){try{refreshSummarySpans();}catch(e){}}
-      if(tabId==='references') loadReferences();
+      if(tabId==='summary') renderSummary();
+      if(tabId==='references') {
+        if (referenceLoading) renderReferences();
+        else loadReferences();
+      }
       if(tabId==='pts') requestAnimationFrame(function(){autosizeTextarea(document.getElementById('f-arr_doorside'));});
       requestAnimationFrame(fitAllOperationalPastePreviews);
       setTimeout(fitAllOperationalPastePreviews, 100);
