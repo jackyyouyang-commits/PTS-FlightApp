@@ -11032,7 +11032,6 @@ function renderPaxLoadTable() {
           iframe.src = referenceReaderUrl;
           content.replaceChildren(iframe);
         }
-        if (sequence === referenceReaderSequence) setupReferencePdfSearch(blob, sequence);
       } catch (error) {
         if (sequence !== referenceReaderSequence) return;
         console.error('Could not open ' + label + ' PDF reader', error);
