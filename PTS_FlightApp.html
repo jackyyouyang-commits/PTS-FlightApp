@@ -914,23 +914,18 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       .jump-seat-scroll-hint { margin: 0 0 8px; color: #374151; font: 12px Arial, sans-serif; }
       .operational-pdf-preview {
-        display: flex; flex: 1 1 0; flex-direction: column; min-height: 0;
-        width: 100%; background: #e5e7eb;
+        flex: 1 1 0; min-height: 0; overflow: auto; width: 100%;
+        padding: 16px; background: #e5e7eb;
       }
-      .operational-pdf-toolbar {
-        display: flex; flex: 0 0 auto; align-items: center; gap: 8px;
-        padding: 6px 10px; background: #f6faf9;
+      .operational-pdf-open {
+        display: flex; flex-direction: column; align-items: center; gap: 10px;
+        max-width: 100%; padding: 12px; border: 1px solid #b9cdca; border-radius: 7px;
+        background: #fff; color: #00645e; font: 700 14px Arial, sans-serif; cursor: pointer;
       }
-      .operational-pdf-toolbar button {
-        min-width: 44px; min-height: 44px; border: 1px solid #b9cdca;
-        border-radius: 6px; background: #fff; color: #005c5c; font-size: 18px;
-      }
-      .operational-pdf-status { padding: 6px 10px; color: #374151; font: 13px Arial, sans-serif; }
+      .operational-pdf-open:focus-visible { outline: 2px solid #d97706; outline-offset: 2px; }
+      .operational-pdf-open img { display: block; width: 180px; max-width: 100%; height: auto; border: 1px solid #d5e6e3; }
+      .operational-pdf-status { margin-top: 8px; color: #374151; font: 13px Arial, sans-serif; }
       .operational-pdf-status:empty { display: none; }
-      .operational-pdf-scroll { flex: 1 1 0; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
-      .operational-pdf-toolbar[hidden], .operational-pdf-scroll[hidden] { display: none !important; }
-      .operational-pdf-pages { width: 100%; }
-      .operational-pdf-pages img { display: block; width: 100%; max-width: none; height: auto; margin-bottom: 8px; }
       .tab-flex-panel {
         flex-direction: column;
         height: 100%;
@@ -1629,7 +1624,7 @@ document.addEventListener('DOMContentLoaded', function() {
       .references-pdf-search input { flex:1; min-width:0; min-height:44px; padding:8px; border:1px solid #b9cdca; border-radius:6px; font-size:16px; }
       .references-pdf-search button { min-width:44px; min-height:44px; padding:8px; }
       .references-pdf-search-status { min-width:3em; max-width:45%; overflow-wrap:anywhere; color:#526a68; font-size:12px; }
-      .references-reader-content { flex:1; min-height:0; overflow:auto; background:#dce1e1; }
+      .references-reader-content { flex:1; min-height:0; overflow:auto; background:#dce1e1; touch-action:pan-x pan-y; }
       .references-reader-content iframe { display:block; width:100%; height:100%; border:0; }
       .references-reader-content img { display:block; max-width:100%; height:auto; margin:0 auto; }
       .references-reader-content pre { box-sizing:border-box; min-height:100%; margin:0; padding:24px; background:#fff; white-space:pre-wrap; overflow-wrap:anywhere; }
@@ -3274,28 +3269,29 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
               </div>
             </div>
           </div>
-          <dialog class="references-reader" id="references-reader" aria-labelledby="references-reader-name">
-            <div class="references-reader-inner">
-              <div class="references-reader-file">
-                <span class="references-reader-type" id="references-reader-type"></span>
-                <div class="references-reader-name" id="references-reader-name"></div>
-                <button type="button" class="references-button secondary" id="references-reader-close">Close</button>
-                <div class="references-pdf-search" id="references-pdf-search" hidden>
-                  <input type="search" id="references-pdf-search-input" placeholder="Search PDF" aria-label="Search PDF" autocomplete="off">
-                  <button type="button" class="references-button secondary" id="references-pdf-search-previous" aria-label="Previous match" disabled>‹</button>
-                  <button type="button" class="references-button secondary" id="references-pdf-search-next" aria-label="Next match" disabled>›</button>
-                  <span class="references-pdf-search-status" id="references-pdf-search-status" role="status" aria-live="polite"></span>
-                </div>
-              </div>
-              <div class="references-reader-content" id="references-reader-content"></div>
-            </div>
-          </dialog>
         </div>
       </div>
 
     <!-- footer removed -->
 
     </div><!-- end #app-shell -->
+
+    <dialog class="references-reader" id="references-reader" aria-labelledby="references-reader-name">
+      <div class="references-reader-inner">
+        <div class="references-reader-file">
+          <span class="references-reader-type" id="references-reader-type"></span>
+          <div class="references-reader-name" id="references-reader-name"></div>
+          <button type="button" class="references-button secondary" id="references-reader-close">Close</button>
+          <div class="references-pdf-search" id="references-pdf-search" hidden>
+            <input type="search" id="references-pdf-search-input" placeholder="Search PDF" aria-label="Search PDF" autocomplete="off">
+            <button type="button" class="references-button secondary" id="references-pdf-search-previous" aria-label="Previous match" disabled>‹</button>
+            <button type="button" class="references-button secondary" id="references-pdf-search-next" aria-label="Next match" disabled>›</button>
+            <span class="references-pdf-search-status" id="references-pdf-search-status" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+        <div class="references-reader-content" id="references-reader-content"></div>
+      </div>
+    </dialog>
 
     <script>
     // ===========================
@@ -9218,113 +9214,43 @@ function renderPaxLoadTable() {
 
     function clearOperationalPdfPreview(viewer) {
       if (viewer && viewer._operationalPdfPreview) {
+        if (referenceReaderTrigger && viewer._operationalPdfPreview.contains(referenceReaderTrigger)) closeReferenceReader(false);
         viewer._operationalPdfPreview.remove();
         viewer._operationalPdfPreview = null;
       }
     }
 
-    function createOperationalPdfPreview(viewer, label, retry) {
+    function createOperationalPdfPreview(viewer, label, dataUrl) {
       clearOperationalPdfPreview(viewer);
-      if (!viewer || !useMobileReferencePdfReader()) return null;
+      if (!viewer) return null;
       var preview = document.createElement('div');
       preview.className = 'operational-pdf-preview';
-      var toolbar = document.createElement('div');
-      toolbar.className = 'operational-pdf-toolbar';
-      toolbar.hidden = true;
-      var zoomOut = document.createElement('button');
-      var zoomIn = document.createElement('button');
-      var zoomLabel = document.createElement('span');
-      zoomOut.type = zoomIn.type = 'button';
-      zoomOut.textContent = '-';
-      zoomIn.textContent = '+';
-      zoomOut.setAttribute('aria-label', 'Zoom out');
-      zoomIn.setAttribute('aria-label', 'Zoom in');
-      toolbar.append(zoomOut, zoomLabel, zoomIn);
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'operational-pdf-open';
+      button.setAttribute('aria-label', 'Open ' + label + ' PDF');
+      button.textContent = label + ' PDF - open';
+      button.addEventListener('click', function() { openOperationalPdf(dataUrl, label, button); });
       var status = document.createElement('div');
       status.className = 'operational-pdf-status';
       status.setAttribute('role', 'status');
-      status.textContent = 'Preparing PDF preview...';
-      var scroll = document.createElement('div');
-      scroll.className = 'operational-pdf-scroll';
-      scroll.setAttribute('role', 'region');
-      scroll.setAttribute('aria-label', label + ' PDF pages');
-      scroll.setAttribute('tabindex', '0');
-      var pages = document.createElement('div');
-      pages.className = 'operational-pdf-pages';
-      scroll.appendChild(pages);
-      preview.append(toolbar, status, scroll);
+      status.textContent = 'Preparing document thumbnail...';
+      preview.append(button, status);
       viewer.parentNode.insertBefore(preview, viewer);
       viewer._operationalPdfPreview = preview;
       viewer.style.display = 'none';
-      var zoom = 1;
-      function updateZoom() {
-        pages.style.width = (zoom * 100).toFixed(2) + '%';
-        zoomLabel.textContent = Math.round(zoom * 100) + '%';
-        zoomOut.disabled = zoom <= 1;
-        zoomIn.disabled = zoom >= 3;
-      }
-      zoomOut.onclick = function() { zoom = Math.max(1, zoom - 0.25); updateZoom(); };
-      zoomIn.onclick = function() { zoom = Math.min(3, zoom + 0.25); updateZoom(); };
-      var pinch = null;
-      function touchById(touches, id) {
-        for (var i = 0; i < touches.length; i++) {
-          if (touches[i].identifier === id) return touches[i];
-        }
-        return null;
-      }
-      function touchDistance(first, second) {
-        return Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
-      }
-      scroll.addEventListener('touchstart', function(event) {
-        if (event.touches.length !== 2) { pinch = null; return; }
-        var first = event.touches[0], second = event.touches[1];
-        var distance = touchDistance(first, second);
-        if (!distance) return;
-        var rect = scroll.getBoundingClientRect();
-        pinch = {
-          first: first.identifier, second: second.identifier, distance: distance, zoom: zoom,
-          x: (scroll.scrollLeft + (first.clientX + second.clientX) / 2 - rect.left) / zoom,
-          y: (scroll.scrollTop + (first.clientY + second.clientY) / 2 - rect.top) / zoom
-        };
-        if (event.cancelable) event.preventDefault();
-      }, { passive: false });
-      scroll.addEventListener('touchmove', function(event) {
-        if (!pinch || event.touches.length !== 2) return;
-        var first = touchById(event.touches, pinch.first);
-        var second = touchById(event.touches, pinch.second);
-        if (!first || !second) { pinch = null; return; }
-        if (event.cancelable) event.preventDefault();
-        zoom = Math.max(1, Math.min(3, pinch.zoom * touchDistance(first, second) / pinch.distance));
-        updateZoom();
-        var rect = scroll.getBoundingClientRect();
-        scroll.scrollLeft = pinch.x * zoom - ((first.clientX + second.clientX) / 2 - rect.left);
-        scroll.scrollTop = pinch.y * zoom - ((first.clientY + second.clientY) / 2 - rect.top);
-      }, { passive: false });
-      function finishPinch() { pinch = null; }
-      scroll.addEventListener('touchend', finishPinch);
-      scroll.addEventListener('touchcancel', finishPinch);
-      updateZoom();
       return {
-        addPage: function(page, number, total) {
+        addPage: function(page, number) {
+          if (number !== 1) return;
           var image = document.createElement('img');
           image.src = page.dataUrl;
-          image.alt = label + ' PDF page ' + number + ' of ' + total;
-          pages.appendChild(image);
-          toolbar.hidden = false;
-          status.textContent = number < total ? 'Preparing page ' + (number + 1) + ' of ' + total + '...' : '';
+          image.alt = '';
+          button.prepend(image);
+          status.textContent = '';
         },
         fail: function(error) {
-          preview.style.flex = '0 0 auto';
-          toolbar.hidden = true;
-          scroll.hidden = true;
           status.setAttribute('role', 'alert');
-          status.textContent = 'Zoom preview unavailable: ' + (error.message || 'PDF could not be displayed') + '. ';
-          var button = document.createElement('button');
-          button.type = 'button';
-          button.textContent = 'Retry zoom';
-          button.onclick = retry;
-          status.appendChild(button);
-          viewer.style.display = '';
+          status.textContent = 'PDF preview preparation failed: ' + (error.message || 'PDF could not be displayed') + '. Open the document to try the reader.';
         }
       };
     }
@@ -9342,7 +9268,7 @@ function renderPaxLoadTable() {
       if (viewer) { viewer.src = dataUrl; viewer.style.display = ''; }
       setPdfContentVisibility(slot.textareaId, true);
       if (removeBtn) removeBtn.style.display = '';
-      var preview = key === 'depGenDec' ? createOperationalPdfPreview(viewer, slot.label, function() { showContentPdf(key, dataUrl); }) : null;
+      var preview = key === 'depGenDec' ? createOperationalPdfPreview(viewer, slot.label, dataUrl) : null;
       var images = [];
       slot.renderPromise = renderPdfDataUrlToImages(dataUrl, {
         check: function() { if (slot.renderToken !== token) throw new Error('PDF preview replaced'); },
@@ -9430,7 +9356,7 @@ function renderPaxLoadTable() {
       agentPosPdfImages = [];
       agentPosPdfRenderError = null;
       var token = agentPosPdfRenderToken = {};
-      var preview = createOperationalPdfPreview(viewer, 'Agent Positions', function() { showAgentPosPdf(dataUrl); });
+      var preview = createOperationalPdfPreview(viewer, 'Agent Positions', dataUrl);
       var images = [];
       agentPosPdfRenderPromise = renderPdfDataUrlToImages(dataUrl, {
         check: function() { if (agentPosPdfRenderToken !== token) throw new Error('PDF preview replaced'); },
@@ -11074,6 +11000,68 @@ function renderPaxLoadTable() {
       referenceReaderTrigger = null;
     }
 
+    async function openOperationalPdf(dataUrl, label, trigger) {
+      closeReferenceReader(false);
+      var sequence = referenceReaderSequence;
+      referenceReaderTrigger = trigger;
+      var content = document.getElementById('references-reader-content');
+      document.getElementById('references-reader-name').textContent = label;
+      document.getElementById('references-reader-type').textContent = 'PDF';
+      var status = document.createElement('div');
+      status.className = 'references-reader-status';
+      status.setAttribute('role', 'status');
+      status.textContent = 'Loading document…';
+      content.replaceChildren(status);
+      document.getElementById('references-reader').showModal();
+      document.getElementById('references-reader-close').focus();
+      var blob = null;
+      try {
+        if (!/^data:application\/pdf(?:;[^,]*)?,/i.test(dataUrl)) throw new Error('Invalid PDF data');
+        var response = await fetch(dataUrl);
+        if (!response.ok) throw new Error('Could not read the PDF');
+        blob = await response.blob();
+        if (sequence !== referenceReaderSequence) return;
+        if (useMobileReferencePdfReader()) {
+          var loaded = await Promise.all([blob.arrayBuffer(), ensurePdfJsLoaded()]);
+          if (sequence !== referenceReaderSequence) return;
+          await openReferencePdf(loaded[0], loaded[1], sequence);
+        } else {
+          referenceReaderUrl = URL.createObjectURL(blob);
+          var iframe = document.createElement('iframe');
+          iframe.title = label + ' PDF';
+          iframe.src = referenceReaderUrl;
+          content.replaceChildren(iframe);
+        }
+        if (sequence === referenceReaderSequence) setupReferencePdfSearch(blob, sequence);
+      } catch (error) {
+        if (sequence !== referenceReaderSequence) return;
+        console.error('Could not open ' + label + ' PDF reader', error);
+        if (referencePdfReader) {
+          var failedReader = referencePdfReader;
+          referencePdfReader = null;
+          if (failedReader.dispose) failedReader.dispose();
+          failedReader.loadingTask.destroy().catch(function(releaseError) { console.error('Could not release PDF reader', releaseError); });
+        }
+        status.className = 'references-reader-status error';
+        status.setAttribute('role', 'alert');
+        status.textContent = 'Interactive PDF reader unavailable: ' + (error.message || 'PDF could not be opened') + '.';
+        content.replaceChildren(status);
+        if (blob) {
+          var retry = document.createElement('button');
+          retry.type = 'button';
+          retry.className = 'references-button secondary';
+          retry.textContent = 'Retry reader';
+          retry.addEventListener('click', function() { openOperationalPdf(dataUrl, label, trigger); });
+          status.append(' ', retry, ' Showing the original PDF below if supported by your browser.');
+          referenceReaderUrl = URL.createObjectURL(blob);
+          var fallback = document.createElement('iframe');
+          fallback.title = label + ' original PDF';
+          fallback.src = referenceReaderUrl;
+          content.appendChild(fallback);
+        }
+      }
+    }
+
     function setupReferencePdfSearch(blob, sequence) {
       var container = document.getElementById('references-pdf-search');
       var input = document.getElementById('references-pdf-search-input');
@@ -11538,20 +11526,72 @@ function renderPaxLoadTable() {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(function() { if (currentReader()) resizePages(true); }, 150);
       }
+      var pinch = null, pinchFrame = null, pendingPinch = null;
+      function touchById(touches, id) {
+        for (var i = 0; i < touches.length; i++) if (touches[i].identifier === id) return touches[i];
+        return null;
+      }
+      function touchDistance(first, second) {
+        return Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
+      }
+      function onTouchStart(event) {
+        if (event.touches.length !== 2 || !area.contains(event.target)) { pinch = null; return; }
+        var first = event.touches[0], second = event.touches[1];
+        var distance = touchDistance(first, second);
+        if (!distance) return;
+        var rect = content.getBoundingClientRect();
+        pinch = {
+          first:first.identifier, second:second.identifier, distance:distance, zoom:zoom,
+          x:(content.scrollLeft + (first.clientX + second.clientX) / 2 - rect.left) / zoom,
+          y:(content.scrollTop + (first.clientY + second.clientY) / 2 - rect.top - toolbar.offsetHeight) / zoom
+        };
+        if (event.cancelable) event.preventDefault();
+      }
+      function onTouchMove(event) {
+        if (!pinch || event.touches.length !== 2) return;
+        var first = touchById(event.touches, pinch.first), second = touchById(event.touches, pinch.second);
+        if (!first || !second) { pinch = null; return; }
+        if (event.cancelable) event.preventDefault();
+        pendingPinch = {
+          zoom:Math.max(0.75, Math.min(3, pinch.zoom * touchDistance(first, second) / pinch.distance)),
+          x:pinch.x, y:pinch.y, centerX:(first.clientX + second.clientX) / 2, centerY:(first.clientY + second.clientY) / 2
+        };
+        if (pinchFrame !== null) return;
+        pinchFrame = requestAnimationFrame(function() {
+          pinchFrame = null;
+          if (!currentReader() || !pendingPinch) return;
+          var update = pendingPinch, rect = content.getBoundingClientRect();
+          pendingPinch = null;
+          zoom = update.zoom;
+          resizePages(false);
+          content.scrollLeft = update.x * zoom - (update.centerX - rect.left);
+          content.scrollTop = update.y * zoom - (update.centerY - rect.top - toolbar.offsetHeight);
+        });
+      }
+      function onTouchEnd() { pinch = null; }
       reader.dispose = function() {
         version++;
         reader.clearSearch();
         content.removeEventListener('scroll', onScroll);
+        content.removeEventListener('touchstart', onTouchStart);
+        content.removeEventListener('touchmove', onTouchMove);
+        content.removeEventListener('touchend', onTouchEnd);
+        content.removeEventListener('touchcancel', onTouchEnd);
         window.removeEventListener('resize', onResize);
         clearTimeout(resizeTimer);
         if (frame !== null) cancelAnimationFrame(frame);
+        if (pinchFrame !== null) cancelAnimationFrame(pinchFrame);
         if (reader.renderTask) reader.renderTask.cancel();
         pages.forEach(releaseCanvas);
       };
       content.addEventListener('scroll', onScroll, { passive:true });
+      content.addEventListener('touchstart', onTouchStart, { passive:false });
+      content.addEventListener('touchmove', onTouchMove, { passive:false });
+      content.addEventListener('touchend', onTouchEnd);
+      content.addEventListener('touchcancel', onTouchEnd);
       window.addEventListener('resize', onResize);
-      zoomOut.addEventListener('click', function() { if (zoom > 0.75) { zoom -= 0.25; resizePages(true); } });
-      zoomIn.addEventListener('click', function() { if (zoom < 3) { zoom += 0.25; resizePages(true); } });
+      zoomOut.addEventListener('click', function() { if (zoom > 0.75) { zoom = Math.max(0.75, zoom - 0.25); resizePages(true); } });
+      zoomIn.addEventListener('click', function() { if (zoom < 3) { zoom = Math.min(3, zoom + 0.25); resizePages(true); } });
       pageInput.addEventListener('change', function() {
         var value = Number(pageInput.value);
         if (!pageInput.value || !Number.isInteger(value) || value < 1 || value > pdf.numPages) {
@@ -13522,7 +13562,7 @@ function renderPaxLoadTable() {
       var toolbar = document.getElementById('flight-info-toolbar');
       toolbar.dispatchEvent(new Event('close-flight-info-dropdowns'));
       document.getElementById('disruption-ppm-menu').dispatchEvent(new Event('close-disruption-menu'));
-      if (tabId !== 'references') closeReferenceReader(false);
+      if (tabId !== 'references' || (referenceReaderTrigger && !document.getElementById('tab-references').contains(referenceReaderTrigger))) closeReferenceReader(false);
       document.querySelectorAll('.tab-content').forEach(function(p){p.classList.remove('active');p.style.display='none';});
       var t=document.getElementById('tab-'+tabId);
       if(t){t.classList.add('active');t.style.display=t.classList.contains('tab-flex-panel')?'flex':'block';if(t.classList.contains('tab-flex-panel'))t.style.flexDirection='column';}
