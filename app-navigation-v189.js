@@ -112,7 +112,9 @@ function initAppNavigation() {
     document.getElementById('preview-section-name').textContent = heading ? heading.textContent.trim() :
       (label ? label.textContent.trim() : id === 'arr-disruption-ppm' ? 'Arrival PPM' : 'Departure PPM');
     workspace.classList.add('preview-tab-open');
-    if (window.matchMedia('(max-width: 600px)').matches) main.scrollTop = 0;
+    if (id === 'pts-schedule' || window.matchMedia('(max-width: 600px)').matches) {
+      main.scrollTo({ top: 0, behavior: 'instant' });
+    }
     showingChoices = false;
     renderGrid();
   };

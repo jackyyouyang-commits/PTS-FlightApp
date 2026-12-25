@@ -7,6 +7,8 @@ Use the sync icon beside the last-updated time to save and upload the current fl
 
 The section menu appears beside the selected tab on larger screens; use its arrow tab to collapse or expand it. On phones, select a section and use the back button to return to the menu. **Upload** on the operational text tabs pastes from the clipboard; **Save** saves and locks the content, as before.
 
+Opening **PTS Schedule** starts at the top of the schedule.
+
 Enter pre fuel, total fuel, actual fuel, MZFW, EZFW and AZFW in kilograms. While editing, the fields show kilograms; otherwise they show metric tonnes rounded to one decimal. The full converted values remain in reports, saved data and calculations. Existing saved and imported values remain in tonnes. Underload is shown in kilograms and is calculated from MZFW and AZFW, or EZFW when AZFW is absent. The overweight warning uses that same selected weight.
 
 ## Jump Seat Requests
