@@ -466,14 +466,26 @@ document.addEventListener('DOMContentLoaded', function() {
         cursor: pointer; user-select: none; -webkit-user-select: none;
         min-height: 32px;
       }
+      .log-btn.logged-time:hover, .log-btn.logged-time:active { background: var(--cx-green); }
+      .log-btn.logged-time.is-late,
+      .log-btn.logged-time.is-late:hover,
+      .log-btn.logged-time.is-late:active { background: #DC2626; color: #fff; }
 
-      .act-edit-btn {
-        background: var(--cx-green); color: #fff; border: none; border-radius: 50%;
+      .act-edit-btn, .act-inline-ok, .act-inline-x {
+        position: relative; isolation: isolate; background: transparent;
+        color: #fff; border: none; border-radius: 50%;
         width: 26px; height: 26px; font-size: 14px; cursor: pointer;
         display: inline-flex; align-items: center; justify-content: center;
         padding: 0; line-height: 1; flex-shrink: 0;
       }
-      .act-edit-btn:hover { background: #14573d; }
+      .act-edit-btn::before, .act-inline-ok::before, .act-inline-x::before {
+        content: ''; position: absolute; width: 26px; height: 26px;
+        background: var(--cx-green); border-radius: 50%; z-index: -1;
+      }
+      .act-inline-x::before { background: #6B7280; }
+      .act-inline-x { margin-left: -13px; }
+      .act-edit-btn:hover::before, .act-inline-ok:hover::before { background: #14573d; }
+      .act-inline-x:hover::before { background: #4B5563; }
       .logged-time { position: relative; overflow: hidden; }
       .activity-delete-holding::after {
         content: ''; position: absolute; inset: 0; background: rgba(255,255,255,0.35);
@@ -1279,7 +1291,6 @@ document.addEventListener('DOMContentLoaded', function() {
         .ms-table td,.ms-table th{padding:6px 8px!important;font-size:12px!important;}
         /* Inline time input usable on phones */
         .act-inline-input{font-size:15px!important;min-height:34px!important;width:64px!important;}
-        .act-inline-ok,.act-inline-x{min-height:34px!important;min-width:34px!important;font-size:14px!important;}
       }
 
       /* S25 portrait - 430px */
@@ -1303,7 +1314,6 @@ document.addEventListener('DOMContentLoaded', function() {
         #hdr-mobile .flex.flex-col[data-id="43"] { flex-shrink: 1 !important; min-width: 0 !important; }
         /* Inline time input on S25 */
         .act-inline-input{font-size:14px!important;min-height:32px!important;width:58px!important;padding:3px 4px!important;}
-        .act-inline-ok,.act-inline-x{min-height:32px!important;min-width:32px!important;font-size:13px!important;}
       }
 
       /* Phone landscape */
@@ -1323,7 +1333,6 @@ document.addEventListener('DOMContentLoaded', function() {
         .tab-content>div{padding:16px!important;}
         /* PTS inline time input comfortable on iPad */
         .act-inline-input{font-size:15px!important;min-height:38px!important;}
-        .act-inline-ok,.act-inline-x{min-height:38px!important;min-width:44px!important;font-size:15px!important;}
       }
 
       /* iPad landscape compact */
@@ -1669,8 +1678,12 @@ document.addEventListener('DOMContentLoaded', function() {
       #tab-pts-schedule .pts-schedule-split .card { padding:8px !important; }
       #tab-pts-schedule .ms-table { display:table !important; table-layout:fixed; width:100% !important; }
       #tab-pts-schedule .ms-table th, #tab-pts-schedule .ms-table td { padding-left:4px !important; padding-right:4px !important; }
+      #tab-pts-schedule .ms-table th:first-child { width:min(250px, max(0px, calc(100% - 268px))); }
+      #tab-pts-schedule .ms-table .activity-spacer { padding:0 !important; }
+      #tab-pts-schedule .ms-table th:nth-child(4),
+      #tab-pts-schedule .ms-table td:nth-child(4) { text-align:left !important; }
       #tab-pts-schedule .ms-table th:nth-child(2) { width:53px; }
-      #tab-pts-schedule .ms-table th:nth-child(3) { width:121px; }
+      #tab-pts-schedule .ms-table th:nth-child(3) { width:150px; }
       #tab-pts-schedule .ms-table th:nth-child(4) { width:65px; }
       #tab-pts-schedule .ms-table td:first-child { overflow-wrap:anywhere; }
       #tab-pts-schedule .ms-table td:nth-child(2), #tab-pts-schedule .ms-table td:nth-child(4) { white-space:nowrap; }
@@ -1678,16 +1691,47 @@ document.addEventListener('DOMContentLoaded', function() {
         min-width:60px !important; padding-left:4px !important; padding-right:4px !important;
       }
       #tab-pts-schedule .ms-table td:nth-child(3) span { flex-wrap:wrap; justify-content:center; max-width:100%; }
+      #tab-pts-schedule .ms-table td:nth-child(3) .activity-controls:not(.is-editing) {
+        width:100%; justify-content:flex-start;
+      }
+      #tab-pts-schedule .ms-table tr.activity-editing { position:relative; }
+      #tab-pts-schedule .ms-table tr.activity-editing td:nth-child(3) { height:56px; position:relative; }
+      #tab-pts-schedule .ms-table td:nth-child(3) .activity-controls.is-editing,
+      #tab-pts-schedule .ms-table td:nth-child(3) .activity-controls.is-editing > span {
+        flex-wrap:nowrap; justify-content:flex-start; max-width:none;
+      }
+      #tab-pts-schedule .ms-table td:nth-child(3) .activity-controls.is-editing {
+        position:absolute; left:4px; top:50%; transform:translateY(-50%);
+      }
       @media (min-width:769px) {
         #tab-pts-schedule .pts-schedule-split > div { flex:1 1 420px !important; }
       }
       @container (max-width:380px) {
         #tab-pts-schedule .ms-table th:nth-child(3) { width:100px; }
-        #tab-pts-schedule .log-btn { min-width:44px !important; }
+        #tab-pts-schedule .ms-table th:first-child { width:min(250px, max(0px, calc(100% - 218px))); }
+        #tab-pts-schedule .log-btn:not(.logged-time) { min-width:44px !important; }
+        #tab-pts-schedule .ms-table tr.activity-editing td:nth-child(3) { height:84px; }
+        #tab-pts-schedule .ms-table tr.activity-editing td:nth-child(4) { vertical-align:bottom; padding-bottom:6px; }
+        #tab-pts-schedule .ms-table td:nth-child(3) .activity-controls.is-editing { top:5px; transform:none; }
       }
       @container (max-width:320px) {
-        #tab-pts-schedule .ms-table th:nth-child(3) { width:68px; }
-        #tab-pts-schedule .act-inline-input { width:100% !important; min-width:0; max-width:100%; }
+        #tab-pts-schedule .ms-table th:nth-child(3) { width:80px; }
+        #tab-pts-schedule .ms-table th:first-child { width:min(250px, max(0px, calc(100% - 198px))); }
+        #tab-pts-schedule .ms-table td:nth-child(3) .activity-controls.is-editing > span { gap:1px !important; }
+        #tab-pts-schedule .activity-controls.is-editing .act-inline-x { margin-left:-10px; }
+      }
+      #tab-pts-schedule .activity-controls.is-editing .act-inline-input {
+        box-sizing:border-box; width:60px !important; max-width:60px;
+        height:32px !important; min-height:32px !important;
+      }
+      @media (max-width:379px) {
+        #tab-pts-schedule .activity-controls.is-editing .act-inline-input { height:28px !important; min-height:28px !important; }
+      }
+      @container (max-width:380px) {
+        #tab-pts-schedule .activity-controls.is-editing .act-inline-input {
+          width:44px !important; max-width:44px; padding:2px 1px !important; font-size:13px !important;
+        }
+        #tab-pts-schedule .activity-controls.is-editing.has-logged-time .act-inline-input { width:60px !important; max-width:60px; }
       }
       </style>
     <script>
@@ -2856,7 +2900,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <div data-id="251" class="card">
               <div data-id="253" class="table-scroll-wrap">
                 <div class="table-scroll-wrap"><table data-id="254" class="ms-table" id="arr-ms-table">
-                  <thead data-id="255"><tr data-id="256"><th data-id="257">Activity</th><th data-id="258">Target</th><th data-id="259">Actual</th><th style="text-align:center;">Variance</th></tr></thead>
+                  <thead data-id="255"><tr data-id="256"><th data-id="257">Activity</th><th data-id="258">Target</th><th data-id="259">Actual</th><th style="text-align:center;">Variance</th><th class="activity-spacer" aria-hidden="true"></th></tr></thead>
                   <tbody data-id="260" id="arr-milestones-a1"></tbody>
                 </table></div>
               </div>
@@ -2868,7 +2912,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <div data-id="490" class="card">
               <div data-id="492" class="table-scroll-wrap">
                 <div class="table-scroll-wrap"><table data-id="493" class="ms-table" id="dep-ms-table">
-                  <thead data-id="494"><tr data-id="495"><th data-id="496">Activity</th><th data-id="497">Target</th><th data-id="498">Actual</th><th style="text-align:center;">Variance</th></tr></thead>
+                  <thead data-id="494"><tr data-id="495"><th data-id="496">Activity</th><th data-id="497">Target</th><th data-id="498">Actual</th><th style="text-align:center;">Variance</th><th class="activity-spacer" aria-hidden="true"></th></tr></thead>
                   <tbody data-id="499" id="dep-milestones-e5"></tbody>
                 </table></div>
               </div>
@@ -4369,6 +4413,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var shift = baseShift || 0; // turnaround compression shift (departure only)
       var html = '';
       var targetsOut = computeActivityTargets(defs, baseTimeKey, shift, actualObj);
+      var editIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l3.75-.75L19.5 7.5l-3-3L3.75 17.25 3 21zM14.5 6.5l3 3"></path></svg>';
       
       // Find the last activity with a logged actual time
       var lastLoggedIndex = -1;
@@ -4384,23 +4429,26 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var target = targetsOut[i];
         var targetStr = target !== null ? fmtMin(target) : '\u2014';
         var logged = actualObj[i];
+        var diffMin = getTimeVariance(target, parseTime(logged));
+        var seconds = logged && /^(\d{1,2}):(\d{2}):(\d{2})$/.exec(logged);
+        var isLate = diffMin !== null && (diffMin > 0 || (diffMin === 0 && seconds && Number(seconds[3]) > 0));
         var actualCell = '';
         if (logged) {
-          actualCell = '<span style="display:inline-flex;align-items:center;gap:4px;">' +
-            '<span class="logged-time" data-ms-type="' + type + '" data-ms-idx="' + i + '">' + logged + '</span>' +
-            '<button class="act-edit-btn" data-ms-type="' + type + '" data-ms-idx="' + i + '" title="Edit">&#9998;</button>' +
+          actualCell = '<span class="activity-controls" style="display:inline-flex;align-items:center;gap:4px;">' +
+            '<button type="button" class="log-btn logged-time' + (isLate ? ' is-late' : '') + '" data-ms-type="' + type + '" data-ms-idx="' + i + '" title="Hold to clear time">' + logged + '</button>' +
+            '<button class="act-edit-btn" data-ms-type="' + type + '" data-ms-idx="' + i + '" title="Edit" aria-label="Edit time">' + editIcon + '</button>' +
             '</span>';
         } else {
-          actualCell = '<span style="display:inline-flex;align-items:center;gap:4px;">' +
+          actualCell = '<span class="activity-controls" style="display:inline-flex;align-items:center;gap:4px;">' +
             '<button class="log-btn" data-ms-type="' + type + '" data-ms-idx="' + i + '" title="Log time">&#9201;</button>' +
-            '<button class="act-edit-btn" data-ms-type="' + type + '" data-ms-idx="' + i + '" title="Manual input">&#9998;</button>' +
+            '<button class="act-edit-btn" data-ms-type="' + type + '" data-ms-idx="' + i + '" title="Manual input" aria-label="Enter time">' + editIcon + '</button>' +
             '</span>';
         }
-        var diffMin = getTimeVariance(target, parseTime(logged));
         var variance = formatTimeVariance(diffMin);
         var targetTdStyle = ((shift > 0 || (type === 'dep' && Number(state._etdResetShift) !== 0 && state._etdResetOriginal)) && target !== null && i > lastLoggedIndex) ? ' style="color:#DC2626;font-weight:700;"' : '';
         var varianceColor = diffMin > 0 ? '#DC2626' : '#059669';
-        html += '<tr><td>' + act.name + '</td><td' + targetTdStyle + '>' + targetStr + '</td><td>' + actualCell + '</td><td style="text-align:center;font-weight:600;color:' + varianceColor + ';">' + variance + '</td></tr>';
+        html += '<tr><td>' + act.name + '</td><td' + targetTdStyle + '>' + targetStr + '</td><td>' + actualCell + '</td><td style="text-align:center;font-weight:600;color:' + varianceColor + ';">' + variance + '</td>' +
+          '<td class="activity-spacer" aria-hidden="true"></td></tr>';
       }
       tbody.innerHTML = html;
       return targetsOut;
@@ -4654,6 +4702,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           function normalizeTime(input) {
             input = input.trim();
             if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(input)) return input;
+            if (/^\d{2}:\d{3}$/.test(input)) input = input.replace(':', '');
             if (!/^\d+$/.test(input)) return null;
             var d = input;
             if (d.length <= 2) return pad(parseInt(d,10)) + ':00';
@@ -4680,18 +4729,40 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             } else { showToast('Time out of range (HH 0-23, MM/SS 0-59)', 'red'); }
           }
 
-          // Replace the button cell with an inline input + confirm/cancel
           var cell = btn.parentNode;
           if (!cell || cell.querySelector('.act-inline-input')) return;
+          var control = cell.querySelector('.log-btn');
+          if (!control) return;
           var scrollAnchor = captureActivityScroll(type, idx);
           var wrap = document.createElement('span');
           wrap.style.cssText = 'display:inline-flex;align-items:center;gap:4px;';
-          wrap.innerHTML = '<input type="text" class="act-inline-input" value="' + cur + '" placeholder="HH:MM" style="width:70px;padding:4px 6px;font-size:13px;font-family:monospace;border:1px solid #005C5C;border-radius:4px;" />' +
-            '<button type="button" class="act-inline-ok" style="background:#1a6e4e;color:#fff;border:none;border-radius:4px;padding:4px 8px;font-size:12px;cursor:pointer;">OK</button>' +
-            '<button type="button" class="act-inline-x" style="background:#6B7280;color:#fff;border:none;border-radius:4px;padding:4px 8px;font-size:12px;cursor:pointer;">X</button>';
-          cell.innerHTML = '';
-          cell.appendChild(wrap);
+          wrap.innerHTML = '<input type="text" class="act-inline-input" value="' + cur + '" aria-label="Enter time" style="width:70px;padding:4px 6px;font-size:13px;font-family:monospace;border:1px solid #005C5C;border-radius:4px;" />' +
+            '<button type="button" class="act-inline-ok" title="Confirm time" aria-label="Confirm time"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg></button>' +
+            '<button type="button" class="act-inline-x" title="Cancel" aria-label="Cancel time edit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>';
+          btn.closest('tr').classList.add('activity-editing');
+          cell.classList.add('is-editing');
+          if (cur) cell.classList.add('has-logged-time');
+          btn.style.display = 'none';
+          control.replaceWith(wrap);
           var input = wrap.querySelector('.act-inline-input');
+          input.addEventListener('input', function(ev) {
+            if (ev.isComposing || (ev.inputType || '').indexOf('delete') === 0) return;
+            var value = input.value;
+            var positions = /^\d{4}$/.test(value) ? [2] :
+              (/^\d{6}$/.test(value) ? [2, 4] : (/^\d{2}:\d{4}$/.test(value) ? [5] : []));
+            if (!positions.length) return;
+            var start = input.selectionStart, end = input.selectionEnd;
+            positions.slice().reverse().forEach(function(pos) {
+              value = value.slice(0, pos) + ':' + value.slice(pos);
+            });
+            input.value = value;
+            if (start !== null && end !== null) {
+              input.setSelectionRange(
+                start + positions.filter(function(pos) { return start > pos; }).length,
+                end + positions.filter(function(pos) { return end > pos; }).length
+              );
+            }
+          });
           input.focus({ preventScroll: true }); input.select();
           restoreActivityScroll(scrollAnchor);
           function finish(save) {
@@ -4707,7 +4778,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var type = el.dataset.msType;
         var idx = parseInt(el.dataset.msIdx);
         if (el.classList.contains('logged-time')) attachActivityDeleteHold(el);
-        else el.addEventListener('pointerdown', function() { lpFired = false; });
+        else {
+          el.addEventListener('pointerdown', function() { lpFired = false; });
+          el.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') lpFired = false;
+          });
+        }
         el.addEventListener('click', function(e) {
           e.preventDefault();
           handleClick(type, idx);
