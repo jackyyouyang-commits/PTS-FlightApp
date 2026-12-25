@@ -1676,16 +1676,16 @@ document.addEventListener('DOMContentLoaded', function() {
       #tab-pts-schedule .pts-schedule-split,
       #tab-pts-schedule .pts-schedule-split > div { padding:0 !important; min-width:0; }
       #tab-pts-schedule .pts-schedule-split .card { padding:8px !important; }
-      #tab-pts-schedule .ms-table { display:table !important; table-layout:fixed; width:100% !important; }
+      #tab-pts-schedule .ms-table { display:table !important; table-layout:auto; width:100% !important; }
       #tab-pts-schedule .ms-table th, #tab-pts-schedule .ms-table td { padding-left:4px !important; padding-right:4px !important; }
-      #tab-pts-schedule .ms-table th:first-child { width:min(250px, max(0px, calc(100% - 268px))); }
+      #tab-pts-schedule .ms-table th:first-child { width:220px; }
       #tab-pts-schedule .ms-table .activity-spacer { padding:0 !important; }
       #tab-pts-schedule .ms-table th:nth-child(4),
       #tab-pts-schedule .ms-table td:nth-child(4) { text-align:left !important; }
       #tab-pts-schedule .ms-table th:nth-child(2) { width:53px; }
-      #tab-pts-schedule .ms-table th:nth-child(3) { width:150px; }
+      #tab-pts-schedule .ms-table th:nth-child(3) { width:150px; min-width:150px; }
       #tab-pts-schedule .ms-table th:nth-child(4) { width:65px; }
-      #tab-pts-schedule .ms-table td:first-child { overflow-wrap:anywhere; }
+      #tab-pts-schedule .ms-table td:first-child { overflow-wrap:normal; }
       #tab-pts-schedule .ms-table td:nth-child(2), #tab-pts-schedule .ms-table td:nth-child(4) { white-space:nowrap; }
       #tab-pts-schedule .log-btn, #tab-pts-schedule .logged-time {
         min-width:60px !important; padding-left:4px !important; padding-right:4px !important;
@@ -1707,16 +1707,16 @@ document.addEventListener('DOMContentLoaded', function() {
         #tab-pts-schedule .pts-schedule-split > div { flex:1 1 420px !important; }
       }
       @container (max-width:380px) {
-        #tab-pts-schedule .ms-table th:nth-child(3) { width:100px; }
-        #tab-pts-schedule .ms-table th:first-child { width:min(250px, max(0px, calc(100% - 218px))); }
+        #tab-pts-schedule .ms-table th:nth-child(3) { width:100px; min-width:100px; }
         #tab-pts-schedule .log-btn:not(.logged-time) { min-width:44px !important; }
         #tab-pts-schedule .ms-table tr.activity-editing td:nth-child(3) { height:84px; }
         #tab-pts-schedule .ms-table tr.activity-editing td:nth-child(4) { vertical-align:bottom; padding-bottom:6px; }
         #tab-pts-schedule .ms-table td:nth-child(3) .activity-controls.is-editing { top:5px; transform:none; }
       }
       @container (max-width:320px) {
-        #tab-pts-schedule .ms-table th:nth-child(3) { width:80px; }
-        #tab-pts-schedule .ms-table th:first-child { width:min(250px, max(0px, calc(100% - 198px))); }
+        #tab-pts-schedule .pts-schedule-split .card { padding:0 !important; }
+        #tab-pts-schedule .ms-table th:nth-child(3) { width:80px; min-width:80px; }
+        #tab-pts-schedule .ms-table td:first-child { overflow-wrap:anywhere; }
         #tab-pts-schedule .ms-table td:nth-child(3) .activity-controls.is-editing > span { gap:1px !important; }
         #tab-pts-schedule .activity-controls.is-editing .act-inline-x { margin-left:-10px; }
       }
