@@ -98,12 +98,12 @@
         font:700 var(--oir-no-fit-font, 28px)/1 Arial,sans-serif;
       }
       .oir-offload-position.is-checked[data-offload-primary="true"][data-offload-time]::before {
-        content: attr(data-offload-time); position: absolute; top: 240%; left: 300%;
+        content: attr(data-offload-time); position: absolute; top: calc(240% + 35px); left: 300%;
         color: #374151; font: 600 11pt/1 Arial,sans-serif; white-space: nowrap;
         pointer-events: none;
       }
       .oir-offload-position.is-checked[data-offload-primary="true"]::after {
-        content: '\2713'; position: absolute; top: calc(0.833333em - 20px); left: 0.5em;
+        content: '\2713'; position: absolute; top: calc(0.833333em + 15px); left: 0.5em;
         color: #16a34a; font: 700 3.6em/1 Arial,sans-serif;
         text-shadow: 0 0 2px #fff; pointer-events: none;
       }
