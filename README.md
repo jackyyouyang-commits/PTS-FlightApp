@@ -5,7 +5,9 @@ Use the sync icon beside the last-updated time to save and upload the current fl
 
 ## Navigation and displayed weights
 
-The section menu appears beside the selected tab on larger screens; use its arrow tab to collapse or expand it. On phones, select a section and use the back button to return to the menu. **Upload** on the operational text tabs pastes from the clipboard; **Save** saves and locks the content, as before.
+The section menu appears beside the selected tab on larger screens; use its arrow tab to collapse or expand it. On phones, select a section and use the back button to return to the menu. Submenus stay open until their back button is selected. **Upload** on the operational text tabs pastes from the clipboard; **Save** saves and locks the content, as before.
+
+Choose **Overview**, then **Arrival Overview** or **Departure Overview**, to see the relevant summary alongside shared flight information. Defects and remarks appear in the departure summary.
 
 Opening **PTS Schedule** starts at the top of the schedule. Select the pencil beside an activity to replace its log button with a time entry; entering four digits automatically adds the colon, and the checkmark shows the time in the button. A logged time later than its target is red, including when entered seconds are later; the variance remains measured in minutes. Hold a logged time to clear it.
 
@@ -51,9 +53,11 @@ The number inside a reminder counts the visible reminder and other reminders wai
 
 **Special handling keeps the complete Excel value.** Arrival Loading and Final Loading show counts together with seat numbers and notes, for example `4 (22G 23DK)`, across all special-handling categories. Long values wrap within the summary; import preview, fields, reports, saves and transfers retain the text. Previously saved arrival WCHR/S details are recombined with their count when available. Earlier departure imports discarded WCHR/S details, so re-import the original Excel data to restore those missing details.
 
-The Summary tab includes **Connections** and **Baggage** subsections below Special Handling. Connections shows INTL CNX, US CNX, WS CNX / ITD Bags, WS WCH / MAAS, and AC WCH / MAAS; Baggage shows Doorside and Total Bags from Flight Info.
+The Arrival Overview includes **Connections** and **Baggage** subsections below Special Handling. Connections shows INTL CNX, US CNX, WS CNX / ITD Bags, WS WCH / MAAS, and AC WCH / MAAS; Baggage shows Doorside and Total Bags from Flight Info.
 
-In the **Arrival Offload** preview, tap a position such as `31L` or its associated ULD code such as `AKE91160CX` to toggle it offloaded. A large green check and its local `HH:mm` mark time appear beneath the matching flight code. Marks and their timestamps remain for the same instruction on this device and clear when its content changes or is cleared.
+In the **Arrival Offload** preview, tap a position such as `31L` or its associated ULD code such as `AKE91160CX` to toggle it offloaded. A large green check and its local `HH:mm` mark time appear beneath the matching flight code. Marks and timestamps sync with the flight and appear in the generated report; they clear when the instruction changes or is cleared. Existing device-only marks migrate when the matching instruction is loaded on that device from an older flight snapshot.
+
+In Arrival Offload, `NO FIT` areas are marked with a red diagonal and an `N`.
 
 For imported **Departure Gen Dec**, **Agent Positions**, and **Ramp Roster** PDFs, select the document thumbnail to open a popup reader. On phones and tablets, pinch or use the zoom buttons and scroll to move around enlarged pages. Preparing the thumbnail and mobile reader uses PDF.js on the device and may require an internet connection to load it; if the reader fails, the app offers a retry and shows the original PDF where supported.
 

@@ -18,6 +18,8 @@
 .preview-content #itd-search-result,
 .preview-content #dep-lir-search-result { font-size: 14px !important; }
 .preview-content #dep-gen-dec-paste-btn { display: none !important; }
+#summary-content-g7[data-summary-view="arrival"] [data-summary-scope="departure"],
+#summary-content-g7[data-summary-view="departure"] [data-summary-scope="arrival"] { display: none !important; }
 .preview-content .panel-header h2,
 .preview-content .panel-header h3,
 .preview-content #tab-application > .section-hdr,

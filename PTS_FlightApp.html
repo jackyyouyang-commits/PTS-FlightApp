@@ -91,6 +91,12 @@
       .oir-baggage-code { background-color: #bfdbfe; }
       .oir-report-heading { background-color: #fef08a; color: #dc2626; }
       .oir-door-marker { background-color: #fef08a; color: #dc2626; font-weight: bold; }
+      .oir-no-fit-mark { position:absolute; display:block; pointer-events:none; z-index:2; }
+      .oir-no-fit-mark svg { display:block; width:100%; height:100%; overflow:visible; }
+      .oir-no-fit-mark::after {
+        content:'N'; position:absolute; left:64%; top:62%; color:#dc2626;
+        font:700 var(--oir-no-fit-font, 28px)/1 Arial,sans-serif;
+      }
       .oir-offload-position.is-checked[data-offload-primary="true"][data-offload-time]::before {
         content: attr(data-offload-time); position: absolute; top: 240%; left: 300%;
         color: #374151; font: 600 11pt/1 Arial,sans-serif; white-space: nowrap;
@@ -2515,7 +2521,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         </button>
         <button data-id="576" class="bottom-tab" data-tab="summary">
          <i data-id="577" data-lucide="clipboard-list" class="w-5 h-5"></i>
-         <span data-id="578" class="text-[11px] font-semibold">Summary</span>
+         <span data-id="578" class="text-[11px] font-semibold">Overview</span>
         </button>
         <button data-id="570" class="bottom-tab" data-tab="staff-acceptance">
          <i data-id="571" data-lucide="check-circle" class="w-5 h-5"></i>
@@ -4869,11 +4875,11 @@ function renderPaxLoadTable() {
             '<div><div class="sum-label">REGN</div><div class="sum-value">' + v('regn') + '</div></div>' +
             '<div><div class="sum-label">Config</div><div class="sum-value">' + v('config') + '</div></div>' +
             '<div><div class="sum-label">Gate</div><div class="sum-value">' + v('gate') + '</div></div>' +
-            '<div><div class="sum-label">Carousel</div><div class="sum-value">' + v('carousel') + '</div></div>' +
-            '<div><div class="sum-label">Delay</div><div class="sum-value">' + v('delayCode') + '</div></div>' +
+            '<div data-summary-scope="arrival"><div class="sum-label">Carousel</div><div class="sum-value">' + v('carousel') + '</div></div>' +
+            '<div data-summary-scope="arrival"><div class="sum-label">Delay</div><div class="sum-value">' + v('delayCode') + '</div></div>' +
           '</div>' +
         '</div>' +
-        '<div class="card">' +
+        '<div class="card" data-summary-scope="arrival">' +
           '<div class="section-hdr" style="margin-top:0;">Arrival Operating Crew</div>' +
           '<div class="grid grid-cols-2 sm:grid-cols-4 gap-4">' +
             '<div><div class="sum-label">CN</div><div class="sum-value">' + v('arr_cn') + '</div></div>' +
@@ -4881,7 +4887,7 @@ function renderPaxLoadTable() {
             '<div><div class="sum-label">STA / ETA / ATA</div><div class="sum-value">' + v('sta') + ' / ' + v('eta') + ' / ' + (arrActual[0] || v('ata')) + '</div></div>' +
           '</div>' +
         '</div>' +
-        '<div class="card">' +
+        '<div class="card" data-summary-scope="arrival">' +
           '<div class="section-hdr" style="margin-top:0;">Arrival Overview</div>' +
           '<div class="grid grid-cols-5 gap-3 text-center summary-five-across">' +
             '<div><div class="sum-label">J</div><div class="sum-value">' + (state.arr_pax_j||'-') + '</div></div>' +
@@ -4917,7 +4923,7 @@ function renderPaxLoadTable() {
             '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="card">' +
+        '<div class="card" data-summary-scope="departure">' +
           '<div class="section-hdr" style="margin-top:0;">Departure Operating Crew</div>' +
           '<div class="grid grid-cols-2 sm:grid-cols-3 gap-4">' +
             '<div><div class="sum-label">CN</div><div class="sum-value">' + v('dep_cn') + '</div></div>' +
@@ -4929,7 +4935,7 @@ function renderPaxLoadTable() {
             '<div><div class="sum-label">PX/DT Crew</div><div class="sum-value">' + v('dep_px_dt') + '</div></div>' +
           '</div>' +
         '</div>' +
-        '<div class="card">' +
+        '<div class="card" data-summary-scope="departure">' +
           '<div class="section-hdr" style="margin-top:0;">Weight Fuel Cargo and Baggage Details</div>' +
           '<div class="grid grid-cols-4 gap-4">' +
             '<div><div class="sum-label">Cargo</div><div class="sum-value">' + v('dep_cargo_type') + ' - ' + v('dep_cargo_kg') + ' kg</div></div>' +
@@ -4951,7 +4957,7 @@ function renderPaxLoadTable() {
             '<div><div class="sum-label">Carry-On Collected</div><div class="sum-value">' + v('dep_carry_on') + '</div></div>' +
           '</div>' +
         '</div>' +
-        '<div class="card">' +
+        '<div class="card" data-summary-scope="departure">' +
           '<div class="section-hdr" style="margin-top:0;">Departure Overview <span id="final-loading-source-label" style="font-size:11px;color:rgba(255,255,255,0.8);margin-left:6px;text-transform:none;letter-spacing:0;">(Final)</span></div>' +
           '<div class="grid grid-cols-5 gap-3 text-center summary-five-across">' +
             '<div><div class="sum-label">J</div><div class="sum-value" id="final-loading-j">-</div></div>' +
@@ -4977,8 +4983,8 @@ function renderPaxLoadTable() {
             }).join('') +
           '</div>' +
         '</div>' +
-        '<div class="card"><div class="section-hdr" style="margin-top:0;">Defects</div><div class="sum-value" style="margin-top:0;white-space:pre-wrap;">'+(state.defects||'')+'</div></div>' +
-        '<div class="card"><div class="section-hdr" style="margin-top:0;">Remarks</div><div class="sum-value" style="margin-top:0;white-space:pre-wrap;">'+(state.remarks||'')+'</div></div>';
+        '<div class="card" data-summary-scope="departure"><div class="section-hdr" style="margin-top:0;">Defects</div><div class="sum-value" style="margin-top:0;white-space:pre-wrap;">'+(state.defects||'')+'</div></div>' +
+        '<div class="card" data-summary-scope="departure"><div class="section-hdr" style="margin-top:0;">Remarks</div><div class="sum-value" style="margin-top:0;white-space:pre-wrap;">'+(state.remarks||'')+'</div></div>';
 
       refreshSummarySpans();
       refreshFinalLoading();
@@ -5317,7 +5323,8 @@ function renderPaxLoadTable() {
 
     var operationalPreviewWidths = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
     var OIR_OFFLOAD_CHECKS_KEY = 'pts_oir_offload_checks_v1';
-    var oirOffloadChecksState = { sourceKey: '', positions: [] };
+    var oirOffloadChecksState = { sourceKey: '', positions: [], timestamps: {} };
+    var oirOffloadMigrationPending = false;
     var operationalPreviewResizeObserver = typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(function(entries) {
           entries.forEach(function(entry) {
@@ -5359,6 +5366,9 @@ function renderPaxLoadTable() {
             setTimeout(function() { fitOperationalPastePreview(preview, (retryCount || 0) + 1); }, 80);
           }
           return;
+        }
+        if (preview.id === 'oir-textarea-preview' || preview.id === 'oir-textarea-rich-preview') {
+          positionOirNoFitMarks(preview);
         }
         if (preview.id === 'jump-seat-textarea-rich-preview') {
           var needsScroll = naturalWidth > availableWidth / 0.8;
@@ -5495,26 +5505,44 @@ function renderPaxLoadTable() {
       }
     }
 
-    function loadOirOffloadChecks(sourceText) {
+    function normalizeOirOffloadChecks(stored, sourceText) {
       var sourceKey = getOirOffloadSourceKey(sourceText);
-      if (oirOffloadChecksState.sourceKey === sourceKey) return oirOffloadChecksState;
-      var stored = null;
+      var result = { sourceKey: sourceKey, positions: [], timestamps: {} };
+      if (!stored || stored.sourceKey !== sourceKey || !Array.isArray(stored.positions)) return result;
+      stored.positions.forEach(function(position) {
+        if (typeof position !== 'string' || !/^(?:\d{2}[A-Z]|5[12])$/.test(position) ||
+            result.positions.indexOf(position) >= 0) return;
+        result.positions.push(position);
+        if (stored.timestamps && typeof stored.timestamps[position] === 'string') {
+          result.timestamps[position] = stored.timestamps[position];
+        }
+      });
+      return result;
+    }
+
+    function readLegacyOirOffloadChecks() {
       try {
-        stored = JSON.parse(localStorage.getItem(OIR_OFFLOAD_CHECKS_KEY) || 'null');
+        return JSON.parse(localStorage.getItem(OIR_OFFLOAD_CHECKS_KEY) || 'null');
       } catch(e) {
         console.error('Unable to restore arrival offload checks:', e);
         showToast('Unable to restore offload checks: ' + e.message, 'red');
+        return null;
       }
-      oirOffloadChecksState = {
-        sourceKey: sourceKey,
-        positions: stored && stored.sourceKey === sourceKey && Array.isArray(stored.positions)
-          ? stored.positions.filter(function(position) { return /^(?:\d{2}[A-Z]|5[12])$/.test(position); })
-          : [],
-        timestamps: stored && stored.sourceKey === sourceKey && stored.timestamps
-          && typeof stored.timestamps === 'object' && !Array.isArray(stored.timestamps)
-          ? stored.timestamps
-          : {}
-      };
+    }
+
+    function restoreOirOffloadChecks(payload, sourceText) {
+      var hasSnapshot = Object.prototype.hasOwnProperty.call(payload, '_oir_offload_checks');
+      var stored = hasSnapshot ? payload._oir_offload_checks : readLegacyOirOffloadChecks();
+      oirOffloadChecksState = normalizeOirOffloadChecks(stored, sourceText);
+      persistOirOffloadChecks();
+      return !hasSnapshot && oirOffloadChecksState.positions.length > 0;
+    }
+
+    function loadOirOffloadChecks(sourceText) {
+      var sourceKey = getOirOffloadSourceKey(sourceText);
+      if (oirOffloadChecksState.sourceKey === sourceKey) return oirOffloadChecksState;
+      var stored = readLegacyOirOffloadChecks();
+      oirOffloadChecksState = normalizeOirOffloadChecks(stored, sourceText);
       if (!stored || stored.sourceKey !== sourceKey) persistOirOffloadChecks();
       return oirOffloadChecksState;
     }
@@ -5525,6 +5553,96 @@ function renderPaxLoadTable() {
       if (isNaN(date.getTime())) return '';
       function pad(number) { return String(number).padStart(2, '0'); }
       return pad(date.getHours()) + ':' + pad(date.getMinutes());
+    }
+
+    function positionOirNoFitMarks(preview) {
+      preview.querySelectorAll('.oir-no-fit-mark').forEach(function(mark) { mark.remove(); });
+
+      function addMark(parent, left, top, width, height) {
+        if (width <= 0 || height <= 0) return;
+        parent.style.position = 'relative';
+        var mark = document.createElement('span');
+        mark.className = 'oir-no-fit-mark';
+        mark.setAttribute('aria-hidden', 'true');
+        mark.style.cssText = 'left:' + left + 'px;top:' + top + 'px;width:' + width + 'px;height:' + height + 'px;' +
+          '--oir-no-fit-font:' + Math.max(10, Math.min(28, height * 0.35)) + 'px;';
+        var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 100 100');
+        svg.setAttribute('preserveAspectRatio', 'none');
+        var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', '0'); line.setAttribute('y1', '100');
+        line.setAttribute('x2', '100'); line.setAttribute('y2', '0');
+        line.setAttribute('stroke', '#dc2626');
+        line.setAttribute('stroke-width', '4');
+        line.setAttribute('vector-effect', 'non-scaling-stroke');
+        svg.appendChild(line);
+        mark.appendChild(svg);
+        parent.appendChild(mark);
+      }
+
+      preview.querySelectorAll('pre').forEach(function(pre) {
+        var text = pre.textContent;
+        var rows = Array.from(pre.children).filter(function(child) { return child.hasAttribute('data-pasted-row'); });
+        var lines = rows.length ? rows.map(function(row) { return row.textContent; }) : text.split('\n');
+        var offsets = [], offset = 0, nodes = [];
+        lines.forEach(function(line) { offsets.push(offset); offset += line.length + (rows.length ? 0 : 1); });
+        var walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT), node;
+        offset = 0;
+        while ((node = walker.nextNode())) {
+          nodes.push({ node: node, start: offset, end: offset + node.length });
+          offset += node.length;
+        }
+        function characterRect(index) {
+          var part = nodes.find(function(item) { return index >= item.start && index < item.end; });
+          if (!part) return null;
+          var range = document.createRange();
+          range.setStart(part.node, index - part.start);
+          range.setEnd(part.node, index - part.start + 1);
+          return range.getBoundingClientRect();
+        }
+        function isBorder(row, left, right) {
+          return row >= 0 && row < lines.length &&
+            /^[|│][\-=─═]{3,}[|│]$/.test(lines[row].slice(left, right + 1));
+        }
+        var parentRect = pre.getBoundingClientRect(), seen = {};
+        function markText(row, match) {
+          var first = characterRect(offsets[row] + match.index);
+          var last = characterRect(offsets[row] + match.index + match[0].length - 1);
+          if (!first || !last || Math.abs(first.top - last.top) > 1) return;
+          addMark(pre, first.left - parentRect.left, first.top - parentRect.top,
+            last.right - first.left, first.height);
+        }
+        lines.forEach(function(line, row) {
+          var pattern = /\bNO\s*FIT\b/gi, match;
+          while ((match = pattern.exec(line))) {
+            var left = Math.max(line.lastIndexOf('|', match.index), line.lastIndexOf('│', match.index));
+            var right = line.slice(match.index + match[0].length).search(/[|│]/);
+            if (left < 0 || right < 0) { markText(row, match); continue; }
+            right += match.index + match[0].length;
+            var top = row - 1, bottom = row + 1;
+            while (top >= 0 && row - top <= 12 && !isBorder(top, left, right)) top--;
+            while (bottom < lines.length && bottom - row <= 12 && !isBorder(bottom, left, right)) bottom++;
+            if (!isBorder(top, left, right) || !isBorder(bottom, left, right)) { markText(row, match); continue; }
+            var key = top + ':' + bottom + ':' + left + ':' + right;
+            if (seen[key]) continue;
+            seen[key] = true;
+            var topLeft = characterRect(offsets[top] + left);
+            var topRight = characterRect(offsets[top] + right);
+            var bottomLeft = characterRect(offsets[bottom] + left);
+            if (!topLeft || !topRight || !bottomLeft || Math.abs(topLeft.top - topRight.top) > 1) {
+              markText(row, match);
+              continue;
+            }
+            addMark(pre, topLeft.right - parentRect.left + 2, topLeft.bottom - parentRect.top,
+              topRight.left - topLeft.right - 4, bottomLeft.top - topLeft.bottom);
+          }
+        });
+      });
+
+      preview.querySelectorAll('td, th').forEach(function(cell) {
+        if (cell.querySelector('pre') || !/\bNO\s*FIT\b/i.test(cell.textContent)) return;
+        addMark(cell, 2, 2, cell.clientWidth - 4, cell.clientHeight - 4);
+      });
     }
 
     function isOirBulkPositionCell(text, start, end, position) {
@@ -5871,6 +5989,7 @@ function renderPaxLoadTable() {
           checks.timestamps[position] = new Date().toISOString();
         }
         persistOirOffloadChecks();
+        persistCompleteFlight(false);
         preview.querySelectorAll('.oir-offload-position').forEach(function(marker) {
           if (marker.getAttribute('data-position') !== position) return;
           var checked = index < 0;
@@ -6150,6 +6269,7 @@ function renderPaxLoadTable() {
       Object.keys(OPERATIONAL_TEXT_FIELDS).forEach(function(id) {
         payload[OPERATIONAL_TEXT_FIELDS[id]] = (document.getElementById(id)||{}).value||'';
       });
+      payload._oir_offload_checks = normalizeOirOffloadChecks(loadOirOffloadChecks(payload._oir), payload._oir);
       payload._rich_html = contentRichHtml;
       payload._images = pastedImages;
       payload._agent_pos_pdf = agentPosPdfData || '';
@@ -6718,6 +6838,9 @@ function renderPaxLoadTable() {
         var value = (document.getElementById(textareaId) || {}).value || '';
         if (!compact || value) payload[OPERATIONAL_TEXT_FIELDS[textareaId]] = value;
       });
+      payload._oir_offload_checks = normalizeOirOffloadChecks(
+        loadOirOffloadChecks(payload._oir || ''), payload._oir || ''
+      );
       if (!compact || Object.keys(richPayload).length) payload._rich_html = richPayload;
       if (!compact) payload._arr_bnl_html = richPayload['arr-bnl-textarea'] || '';
       var imagePayload = pastedImages;
@@ -7236,6 +7359,7 @@ function renderPaxLoadTable() {
 
     function applyConnectPayload(data, successMessage, showRetrievedModal) {
       if (!data || !data.state || typeof data.state !== 'object') throw new Error('Invalid PTS transfer data');
+      restoreOirOffloadChecks(data, data._oir || '');
       if (data._replace_state) {
         Object.keys(state).forEach(function(k) {
           state[k] = typeof state[k] === 'boolean' ? false : '';
@@ -8758,7 +8882,7 @@ function renderPaxLoadTable() {
       var ta = document.getElementById('oir-textarea'); if(ta) { ta.value=''; ta.style.display=''; }
       var preview = document.getElementById('oir-textarea-preview'); if(preview) preview.remove();
       clearRichContent('oir-textarea');
-      oirOffloadChecksState = { sourceKey: getOirOffloadSourceKey(''), positions: [] };
+      oirOffloadChecksState = { sourceKey: getOirOffloadSourceKey(''), positions: [], timestamps: {} };
       try {
         localStorage.removeItem(OIR_OFFLOAD_CHECKS_KEY);
         localStorage.removeItem('pts_oir');
@@ -9561,6 +9685,13 @@ function renderPaxLoadTable() {
       var depDisruptionPpmContent = taVal('dep-disruption-ppm-textarea');
       var itdTagCardContent = taVal('itd-tag-card-textarea');
       var oirContent      = taVal('oir-textarea');
+      var offloadChecks = loadOirOffloadChecks(oirContent);
+      var offloadMarks = offloadChecks.positions.map(function(position) {
+        return position + ' ' + (formatOirOffloadTimestamp(offloadChecks.timestamps[position]) || '(time unavailable)');
+      });
+      var offloadMarksHtml = offloadMarks.length
+        ? '<div class="oir-report-marks"><strong>Offloaded positions:</strong> ' + escapeReportValue(offloadMarks.join(', ')) + '</div>'
+        : '';
       var depLirContent   = taVal('dep-lir-textarea');
       var crewArrContent  = taVal('crew-textarea');
       var depGenDecHasPdf = !!contentPdfImports.depGenDec.data;
@@ -9613,6 +9744,7 @@ function renderPaxLoadTable() {
         '.oir-baggage-code{background-color:#bfdbfe;}',
         '.oir-report-heading{background-color:#fef08a;color:#dc2626;}',
         '.oir-door-marker{background-color:#fef08a;color:#dc2626;font-weight:bold;}',
+        '.oir-report-marks{padding:8px;font:600 12px Arial,sans-serif;color:#166534;white-space:normal;}',
         '.pasted-report-image{display:block;width:auto;max-width:100%;height:auto;margin:10px auto;break-inside:avoid;page-break-inside:avoid;}',
         '.pre-content{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-family:monospace;font-size:11px;',
         '  border:1px solid #e5e7eb;padding:10px;background:#fafafa;border-radius:0 0 4px 4px;',
@@ -9723,11 +9855,15 @@ function renderPaxLoadTable() {
       function contentReportSection(title, textareaId, plainContent, formattedPlainHtml) {
         var richHtml = contentRichHtml[textareaId] || '';
         var imagesHtml = pastedReportImages(textareaId);
-        if (!richHtml && !imagesHtml && !formattedPlainHtml) return preSection(title, plainContent, '', textareaId === 'oir-textarea');
+        var marksHtml = textareaId === 'oir-textarea' ? offloadMarksHtml : '';
+        if (!richHtml && !imagesHtml && !formattedPlainHtml) {
+          if (!marksHtml) return preSection(title, plainContent, '', textareaId === 'oir-textarea');
+          return '<div class="section"><h2>' + title + '</h2>' + preContent(plainContent, true) + marksHtml + '</div>';
+        }
         var bodyHtml = richHtml
           ? '<div class="rich-content">' + richHtml + '</div>'
           : (formattedPlainHtml || preContent(plainContent, textareaId === 'oir-textarea'));
-        return htmlSection(title, bodyHtml + imagesHtml, 'wide');
+        return htmlSection(title, bodyHtml + marksHtml + imagesHtml, 'wide');
       }
 
       var body = [
@@ -9930,6 +10066,13 @@ function renderPaxLoadTable() {
             var n=h.nextElementSibling;
             if(n&&n.tagName==='TABLE'){n.querySelectorAll('tr').forEach(function(tr){var tds=tr.querySelectorAll('td');if(tds.length>=2)lines.push('  '+tds[0].textContent.trim()+': '+tds[1].textContent.trim());});}
             else if(n&&n.classList&&n.classList.contains('pre-content')){lines.push(n.textContent.trim());}
+            var oir = h.closest('[data-oir-report]');
+            if (oir) {
+              var rich = oir.querySelector('.rich-content, .pre-content');
+              if (rich && rich !== n) lines.push(rich.textContent.trim());
+              var marks = oir.querySelector('.oir-report-marks');
+              if (marks) lines.push(marks.textContent.trim());
+            }
           });
           w.location.href='mailto:?subject='+subj+'&body='+encodeURIComponent(lines.join('\n'));
         };
@@ -9958,6 +10101,13 @@ function renderPaxLoadTable() {
             var n=h.nextElementSibling;
             if(n&&n.tagName==='TABLE'){n.querySelectorAll('tr').forEach(function(tr){var tds=tr.querySelectorAll('td');if(tds.length>=2)lines.push('  '+tds[0].textContent.trim()+': '+tds[1].textContent.trim());});}
             else if(n&&n.classList&&n.classList.contains('pre-content')){lines.push(n.textContent.trim());}
+            var oir = h.closest('[data-oir-report]');
+            if (oir) {
+              var rich = oir.querySelector('.rich-content, .pre-content');
+              if (rich && rich !== n) lines.push(rich.textContent.trim());
+              var marks = oir.querySelector('.oir-report-marks');
+              if (marks) lines.push(marks.textContent.trim());
+            }
           });
           window.location.href='mailto:?subject='+subj+'&body='+encodeURIComponent(lines.join('\n'));
         };
@@ -12930,6 +13080,10 @@ function renderPaxLoadTable() {
           minute: '2-digit'
         }));
         showToast('Synced with other device', 'green', true, 'sync');
+        if (oirOffloadMigrationPending) {
+          oirOffloadMigrationPending = false;
+          persistCompleteFlight(false);
+        }
       } catch (error) {
         setCloudStatus('Live sync failed');
         showToast('Could not apply the update from another device: ' + error.message, 'red');
@@ -12988,7 +13142,10 @@ function renderPaxLoadTable() {
         initDoorsideAutosize();
         cloudAppInitialized = true;
         loadReferences();
-        if (!cloudLastSavedAt && !cloudPendingPayload) persistCompleteFlight(false);
+        if (oirOffloadMigrationPending || (!cloudLastSavedAt && !cloudPendingPayload)) {
+          oirOffloadMigrationPending = false;
+          persistCompleteFlight(false);
+        }
         subscribeToCloudFlight(user);
         scheduleAutoRefresh(5 * 60 * 1000);
       } catch (error) {
@@ -13208,6 +13365,9 @@ function renderPaxLoadTable() {
 
     function applyRestoredFlight(restored) {
       updateLastUpdatedDisplay(restored.savedAt);
+      var offloadText = Object.prototype.hasOwnProperty.call(restored, '_oir')
+        ? (restored._oir || '') : (localStorage.getItem('pts_oir') || '');
+      oirOffloadMigrationPending = restoreOirOffloadChecks(restored, offloadText);
       var textFields = OPERATIONAL_TEXT_FIELDS;
       Object.keys(textFields).forEach(function(id) {
         var textarea = document.getElementById(id);

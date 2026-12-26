@@ -5,8 +5,9 @@ function initAppNavigation() {
   var main = document.getElementById('main-content-w3x4');
   var toolbar = document.getElementById('flight-info-toolbar');
   var items = Array.from(document.querySelectorAll('#bottom-nav-k1 .bottom-tab'));
-  var showingChoices = false;
+  var showingChoices = '';
   var activeTab = 'pts';
+  var activeSummary = 'arrival';
   var workspace = document.createElement('div');
   var content = document.createElement('div');
   workspace.className = 'preview-workspace';
@@ -104,18 +105,22 @@ function initAppNavigation() {
 
   var originalSwitchToTab = switchToTab;
   switchToTab = function(id) {
+    if (id === 'summary') {
+      document.getElementById('summary-content-g7').setAttribute('data-summary-view', activeSummary);
+    }
     originalSwitchToTab(id);
     activeTab = id;
     var heading = document.querySelector('#tab-' + id + ' .panel-header h2, #tab-' + id + ' .panel-header h3');
     var item = items.find(function(button) { return button.getAttribute('data-tab') === id; });
     var label = item && item.querySelector('span');
-    document.getElementById('preview-section-name').textContent = heading ? heading.textContent.trim() :
-      (label ? label.textContent.trim() : id === 'arr-disruption-ppm' ? 'Arrival PPM' : 'Departure PPM');
+    document.getElementById('preview-section-name').textContent = id === 'summary'
+      ? (activeSummary === 'arrival' ? 'Arrival Summary' : 'Departure Summary')
+      : heading ? heading.textContent.trim() :
+        (label ? label.textContent.trim() : id === 'arr-disruption-ppm' ? 'Arrival PPM' : 'Departure PPM');
     workspace.classList.add('preview-tab-open');
-    if (id === 'pts-schedule' || window.matchMedia('(max-width: 600px)').matches) {
+    if (id === 'pts-schedule' || id === 'summary' || window.matchMedia('(max-width: 600px)').matches) {
       main.scrollTo({ top: 0, behavior: 'instant' });
     }
-    showingChoices = false;
     renderGrid();
   };
 
@@ -139,23 +144,35 @@ function initAppNavigation() {
     grid.replaceChildren();
     document.getElementById('preview-back').hidden = !showingChoices;
     if (showingChoices) {
-      var source = document.querySelector('#disruption-ppm-trigger svg');
-      grid.appendChild(tile('Arrival', source, function() { switchToTab('arr-disruption-ppm'); }, activeTab === 'arr-disruption-ppm'));
-      grid.appendChild(tile('Departure', source, function() { switchToTab('dep-disruption-ppm'); }, activeTab === 'dep-disruption-ppm'));
+      var isSummary = showingChoices === 'summary';
+      var source = document.querySelector(isSummary ? '.bottom-tab[data-tab="summary"] svg' : '#disruption-ppm-trigger svg');
+      ['arrival', 'departure'].forEach(function(direction) {
+        var target = direction === 'arrival' ? 'arr-disruption-ppm' : 'dep-disruption-ppm';
+        var label = direction === 'arrival' ? 'Arrival' : 'Departure';
+        grid.appendChild(tile(label + (isSummary ? ' Overview' : ''), source, function() {
+          if (isSummary) {
+            activeSummary = direction;
+            switchToTab('summary');
+          } else {
+            switchToTab(target);
+          }
+        }, isSummary ? activeTab === 'summary' && activeSummary === direction : activeTab === target));
+      });
       return;
     }
     items.forEach(function(item) {
       var label = item.querySelector('span').textContent.trim();
-      var isSubmenu = item.id === 'disruption-ppm-trigger';
+      var submenu = item.id === 'disruption-ppm-trigger' ? 'disruption' :
+        item.getAttribute('data-tab') === 'summary' ? 'summary' : '';
       var button = tile(label, item.querySelector('svg'), function() {
-        if (isSubmenu) {
-          showingChoices = true;
+        if (submenu) {
+          showingChoices = submenu;
           renderGrid();
         } else {
           switchToTab(item.getAttribute('data-tab'));
         }
-      }, item.getAttribute('data-tab') === activeTab || (isSubmenu && (activeTab === 'arr-disruption-ppm' || activeTab === 'dep-disruption-ppm')));
-      if (isSubmenu) {
+      }, item.getAttribute('data-tab') === activeTab || (submenu === 'disruption' && (activeTab === 'arr-disruption-ppm' || activeTab === 'dep-disruption-ppm')));
+      if (submenu) {
         button.classList.add('preview-tile-submenu');
         button.setAttribute('aria-label', label + ', opens submenu');
       }
@@ -163,7 +180,7 @@ function initAppNavigation() {
     });
   }
   document.getElementById('preview-back').addEventListener('click', function() {
-    showingChoices = false;
+    showingChoices = '';
     renderGrid();
   });
   document.getElementById('preview-mobile-back').addEventListener('click', function() {
