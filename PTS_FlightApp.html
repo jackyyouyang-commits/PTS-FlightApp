@@ -17,6 +17,28 @@
     <script src="jsqr.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="app-navigation-v187.css">
+    <style id="oir-offload-marker-styles">
+      .oir-offload-position {
+        position: relative; cursor: pointer; border-radius: 2px;
+      }
+      .oir-offload-position:focus-visible {
+        outline: 2px solid #16a34a; outline-offset: 1px;
+      }
+      .oir-offload-position.is-checked[data-offload-primary="true"][data-offload-time]::before {
+        content: attr(data-offload-time); position: absolute; top: calc(240% + 15px); left: 300%;
+        color: #374151; font: 600 11pt/1 Arial,sans-serif; white-space: nowrap;
+        pointer-events: none;
+      }
+      .oir-offload-position.is-checked[data-offload-primary="true"][data-position="51"][data-offload-time]::before,
+      .oir-offload-position.is-checked[data-offload-primary="true"][data-position="52"][data-offload-time]::before {
+        left: 450%;
+      }
+      .oir-offload-position.is-checked[data-offload-primary="true"]::after {
+        content: '\2713'; position: absolute; top: calc(0.833333em - 5px); left: 0.5em;
+        color: #16a34a; font: 700 3.6em/1 Arial,sans-serif;
+        text-shadow: 0 0 2px #fff; pointer-events: none;
+      }
+    </style>
     <style>
       #supabase-auth-gate {
         position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center;
@@ -80,12 +102,6 @@
       .boarding-status-label {
         display: block; color: #fff; font-size: 1em; line-height: 1.2;
       }
-      .oir-offload-position {
-        position: relative; cursor: pointer; border-radius: 2px;
-      }
-      .oir-offload-position:focus-visible {
-        outline: 2px solid #16a34a; outline-offset: 1px;
-      }
       .oir-unit-cargo { background-color: #bbf7d0; }
       .oir-unit-baggage { background-color: #fef08a; }
       .oir-baggage-code { background-color: #bfdbfe; }
@@ -96,20 +112,6 @@
       .oir-no-fit-mark::after {
         content:'N'; position:absolute; left:64%; top:62%; color:#dc2626;
         font:700 var(--oir-no-fit-font, 28px)/1 Arial,sans-serif;
-      }
-      .oir-offload-position.is-checked[data-offload-primary="true"][data-offload-time]::before {
-        content: attr(data-offload-time); position: absolute; top: calc(240% + 15px); left: 300%;
-        color: #374151; font: 600 11pt/1 Arial,sans-serif; white-space: nowrap;
-        pointer-events: none;
-      }
-      .oir-offload-position.is-checked[data-offload-primary="true"][data-position="51"][data-offload-time]::before,
-      .oir-offload-position.is-checked[data-offload-primary="true"][data-position="52"][data-offload-time]::before {
-        left: 450%;
-      }
-      .oir-offload-position.is-checked[data-offload-primary="true"]::after {
-        content: '\2713'; position: absolute; top: calc(0.833333em - 5px); left: 0.5em;
-        color: #16a34a; font: 700 3.6em/1 Arial,sans-serif;
-        text-shadow: 0 0 2px #fff; pointer-events: none;
       }
       .oir-offload-summary {
         display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap;
@@ -5886,7 +5888,7 @@ function renderPaxLoadTable() {
       });
     }
 
-    function decorateOirOffloadPositions(preview, textarea) {
+    function decorateOirOffloadPositions(preview, textarea, interactive) {
       if (!preview || !textarea || textarea.id !== 'oir-textarea') return;
       var state = loadOirOffloadChecks(textarea.value);
       preview.querySelectorAll('pre').forEach(function(pre) {
@@ -5946,11 +5948,13 @@ function renderPaxLoadTable() {
               marker.setAttribute('data-container', token.toUpperCase());
               marker.classList.add('oir-offload-container');
             }
-            marker.setAttribute('role', 'button');
-            marker.setAttribute('tabindex', '0');
             var labelTarget = position + (isPosition ? '' : ' via ' + token.toUpperCase());
-            marker.setAttribute('aria-label', 'Mark ' + labelTarget + ' offloaded');
-            marker.setAttribute('title', 'Tap to mark ' + labelTarget + ' offloaded');
+            if (interactive !== false) {
+              marker.setAttribute('role', 'button');
+              marker.setAttribute('tabindex', '0');
+              marker.setAttribute('aria-label', 'Mark ' + labelTarget + ' offloaded');
+              marker.setAttribute('title', 'Tap to mark ' + labelTarget + ' offloaded');
+            }
             marker.textContent = token;
             if (isPosition && !seenPositions[position]) {
               marker.setAttribute('data-offload-primary', 'true');
@@ -5958,17 +5962,17 @@ function renderPaxLoadTable() {
             }
             if (state.positions.indexOf(position) >= 0) {
               marker.classList.add('is-checked');
-              marker.setAttribute('aria-pressed', 'true');
+              if (interactive !== false) marker.setAttribute('aria-pressed', 'true');
               var timestamp = marker.hasAttribute('data-offload-primary')
                 ? formatOirOffloadTimestamp(state.timestamps[position])
                 : '';
               if (timestamp) {
                 marker.setAttribute('data-offload-time', timestamp);
-                marker.setAttribute('title', 'Tap to unmark ' + labelTarget + ' offloaded (marked at ' + timestamp + ')');
-              } else {
+                if (interactive !== false) marker.setAttribute('title', 'Tap to unmark ' + labelTarget + ' offloaded (marked at ' + timestamp + ')');
+              } else if (interactive !== false) {
                 marker.setAttribute('title', 'Tap to unmark ' + labelTarget + ' offloaded');
               }
-            } else {
+            } else if (interactive !== false) {
               marker.setAttribute('aria-pressed', 'false');
             }
             fragment.appendChild(marker);
@@ -5980,7 +5984,7 @@ function renderPaxLoadTable() {
         });
       });
       highlightOirOffloadUnits(preview, textarea);
-      if (preview._oirOffloadTrackingBound) return;
+      if (interactive === false || preview._oirOffloadTrackingBound) return;
       preview._oirOffloadTrackingBound = true;
       function togglePosition(position) {
         var checks = loadOirOffloadChecks(textarea.value);
@@ -9693,9 +9697,7 @@ function renderPaxLoadTable() {
       var offloadMarks = offloadChecks.positions.map(function(position) {
         return position + ' ' + (formatOirOffloadTimestamp(offloadChecks.timestamps[position]) || '(time unavailable)');
       });
-      var offloadMarksHtml = offloadMarks.length
-        ? '<div class="oir-report-marks"><strong>Offloaded positions:</strong> ' + escapeReportValue(offloadMarks.join(', ')) + '</div>'
-        : '';
+      var offloadMarksText = offloadMarks.length ? 'Offloaded positions: ' + offloadMarks.join(', ') : '';
       var depLirContent   = taVal('dep-lir-textarea');
       var crewArrContent  = taVal('crew-textarea');
       var depGenDecHasPdf = !!contentPdfImports.depGenDec.data;
@@ -9748,11 +9750,15 @@ function renderPaxLoadTable() {
         '.oir-baggage-code{background-color:#bfdbfe;}',
         '.oir-report-heading{background-color:#fef08a;color:#dc2626;}',
         '.oir-door-marker{background-color:#fef08a;color:#dc2626;font-weight:bold;}',
-        '.oir-report-marks{padding:8px;font:600 12px Arial,sans-serif;color:#166534;white-space:normal;}',
+        document.getElementById('oir-offload-marker-styles').textContent,
+        '[data-oir-report] .oir-offload-position{cursor:default;}',
         '.pasted-report-image{display:block;width:auto;max-width:100%;height:auto;margin:10px auto;break-inside:avoid;page-break-inside:avoid;}',
         '.pre-content{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-family:monospace;font-size:11px;',
         '  border:1px solid #e5e7eb;padding:10px;background:#fafafa;border-radius:0 0 4px 4px;',
         '  min-height:40px;line-height:1.5;}',
+        '[data-oir-report] .oir-report-pre{font-size:13px;line-height:1.5;white-space:pre;overflow:hidden;overflow-wrap:normal;word-break:normal;}',
+        '[data-oir-report] .oir-report-text{display:inline-block;white-space:pre;transform-origin:top left;}',
+        '.oir-report-warning{padding:8px;color:#991b1b;font:600 12px Arial,sans-serif;}',
         '@media print{',
         '  body{width:100%;max-width:none;margin:0;font-size:11px;}',
         '  table{width:100%;max-width:100%;table-layout:fixed;}',
@@ -9859,15 +9865,40 @@ function renderPaxLoadTable() {
       function contentReportSection(title, textareaId, plainContent, formattedPlainHtml) {
         var richHtml = contentRichHtml[textareaId] || '';
         var imagesHtml = pastedReportImages(textareaId);
-        var marksHtml = textareaId === 'oir-textarea' ? offloadMarksHtml : '';
-        if (!richHtml && !imagesHtml && !formattedPlainHtml) {
-          if (!marksHtml) return preSection(title, plainContent, '', textareaId === 'oir-textarea');
-          return '<div class="section"><h2>' + title + '</h2>' + preContent(plainContent, true) + marksHtml + '</div>';
-        }
+        if (textareaId !== 'oir-textarea' && !richHtml && !imagesHtml && !formattedPlainHtml)
+          return preSection(title, plainContent, '', false);
         var bodyHtml = richHtml
           ? '<div class="rich-content">' + richHtml + '</div>'
           : (formattedPlainHtml || preContent(plainContent, textareaId === 'oir-textarea'));
-        return htmlSection(title, bodyHtml + marksHtml + imagesHtml, 'wide');
+        if (textareaId === 'oir-textarea') {
+          var reportContent = document.createElement('div');
+          function decorateReportContent(html) {
+            reportContent.innerHTML = html;
+            decorateOirOffloadPositions(reportContent, document.getElementById(textareaId), false);
+            return offloadChecks.positions.filter(function(position) {
+              return !Array.from(reportContent.querySelectorAll('.oir-offload-position[data-offload-primary="true"].is-checked'))
+                .some(function(marker) { return marker.getAttribute('data-position') === position; });
+            });
+          }
+          var unplaced = decorateReportContent(bodyHtml);
+          if (unplaced.length && richHtml) {
+            bodyHtml = preContent(plainContent, true);
+            unplaced = decorateReportContent(bodyHtml);
+          }
+          reportContent.querySelectorAll('pre').forEach(function(pre) {
+            var text = document.createElement('span');
+            text.className = 'oir-report-text';
+            while (pre.firstChild) text.appendChild(pre.firstChild);
+            pre.appendChild(text);
+            pre.classList.add('oir-report-pre');
+          });
+          bodyHtml = reportContent.innerHTML;
+          if (unplaced.length)
+            bodyHtml += '<div class="oir-report-warning">Unable to place offload marks: ' + escapeReportValue(unplaced.join(', ')) + '</div>';
+          if (!richHtml && !imagesHtml && !formattedPlainHtml)
+            return '<div class="section"><h2>' + title + '</h2>' + bodyHtml + '</div>';
+        }
+        return htmlSection(title, bodyHtml + imagesHtml, 'wide');
       }
 
       var body = [
@@ -9971,7 +10002,7 @@ function renderPaxLoadTable() {
         '<div class="page-break">'+contentReportSection('ITD Tag Card', 'itd-tag-card-textarea', itdTagCardContent)+'</div>',
 
         // === Page 5: Arrival Offloading Instruction ===
-        '<div class="page-break" data-oir-report>'+contentReportSection('Arrival Offload', 'oir-textarea', oirContent)+'</div>',
+        '<div class="page-break" data-oir-report data-offload-marks="'+escapeReportValue(offloadMarksText)+'">'+contentReportSection('Arrival Offload', 'oir-textarea', oirContent)+'</div>',
 
         // === Page 6: Departure Onloading Instruction ===
         '<div class="page-break">'+contentReportSection('Departure Onload', 'dep-lir-textarea', depLirContent)+'</div>',
@@ -9992,10 +10023,22 @@ function renderPaxLoadTable() {
       return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>PTS Report '+(s.flight||'')+'</title><style>'+css+'</style></head><body>'+body+'</body></html>';
     }
 
-    function highlightReportOffload(root) {
-      var section = root.querySelector('[data-oir-report]');
-      var textarea = document.getElementById('oir-textarea');
-      if (section && textarea) highlightOirOffloadUnits(section, textarea);
+    function fitReportOffload(root) {
+      root.querySelectorAll('[data-oir-report] .oir-report-pre').forEach(function(pre) {
+        var text = pre.querySelector('.oir-report-text');
+        if (!text) return;
+        text.style.transform = '';
+        pre.style.height = '';
+        var style = pre.ownerDocument.defaultView.getComputedStyle(pre);
+        var available = pre.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
+        var width = text.getBoundingClientRect().width;
+        if (available <= 0 || width <= 0 || width <= available) return;
+        var scale = available / width;
+        text.style.transform = 'scale(' + scale + ')';
+        pre.style.height = Math.ceil(text.offsetHeight * scale +
+          (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0) +
+          (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0)) + 'px';
+      });
     }
 
     function fitReportTables(root) {
@@ -10059,8 +10102,9 @@ function renderPaxLoadTable() {
         w.document.open();
         w.document.write(reportHtml);
         w.document.close();
-        highlightReportOffload(w.document.body);
         if (!fitReportTables(w.document.body)) showToast('A report table is too wide to fit on the page.', 'red');
+        fitReportOffload(w.document.body);
+        w.addEventListener('resize', function() { fitReportOffload(w.document.body); });
         w.generatePDF = function(){ downloadPtsPdf(w); };
         w.emailTextReport = function(){
           var subj=encodeURIComponent(((w.document.querySelector('h1')||{}).textContent||'PTS Report').trim());
@@ -10074,8 +10118,8 @@ function renderPaxLoadTable() {
             if (oir) {
               var rich = oir.querySelector('.rich-content, .pre-content');
               if (rich && rich !== n) lines.push(rich.textContent.trim());
-              var marks = oir.querySelector('.oir-report-marks');
-              if (marks) lines.push(marks.textContent.trim());
+              var marks = oir.getAttribute('data-offload-marks');
+              if (marks) lines.push(marks);
             }
           });
           w.location.href='mailto:?subject='+subj+'&body='+encodeURIComponent(lines.join('\n'));
@@ -10091,8 +10135,8 @@ function renderPaxLoadTable() {
         // actions live in the modal footer instead, so drop the inline one.
         if (sp) { var inlineBar = sp.querySelector('.no-print'); if (inlineBar) inlineBar.remove(); }
         if (sm) sm.style.display = 'flex';
-        if (sp) highlightReportOffload(sp);
         if (sp && !fitReportTables(sp)) showToast('A report table is too wide to fit on the page.', 'red');
+        if (sp) fitReportOffload(sp);
         // Popup was blocked, so wire the report's own "Download PDF" button (rendered
         // inline inside #send-report-pre) to capture just that container, not the
         // whole app page behind the modal.
@@ -10109,8 +10153,8 @@ function renderPaxLoadTable() {
             if (oir) {
               var rich = oir.querySelector('.rich-content, .pre-content');
               if (rich && rich !== n) lines.push(rich.textContent.trim());
-              var marks = oir.querySelector('.oir-report-marks');
-              if (marks) lines.push(marks.textContent.trim());
+              var marks = oir.getAttribute('data-offload-marks');
+              if (marks) lines.push(marks);
             }
           });
           window.location.href='mailto:?subject='+subj+'&body='+encodeURIComponent(lines.join('\n'));
@@ -10234,6 +10278,7 @@ function renderPaxLoadTable() {
         showToast('A report table is too wide to fit on the page.', 'red');
         return;
       }
+      fitReportOffload(captureRoot);
       var btn = doc.getElementById('pts-download-pdf-btn') || doc.getElementById('send-download-pdf-btn');
       var origLabel = btn ? btn.innerHTML : '';
       if (btn) { btn.textContent = 'Generating PDF...'; btn.disabled = true; }
@@ -10274,6 +10319,7 @@ function renderPaxLoadTable() {
         showToast('A report table is too wide to fit on the page.', 'red');
         return;
       }
+      fitReportOffload(renderRoot);
 
       // Render each top-level block (h1, subtitle, each .section/.page-break) as its own
       // canvas and pack them onto pages ourselves, instead of screenshotting the whole

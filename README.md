@@ -55,7 +55,7 @@ The number inside a reminder counts the visible reminder and other reminders wai
 
 The Arrival Overview includes **Connections** and **Baggage** subsections below Special Handling. Connections shows INTL CNX, US CNX, WS CNX / ITD Bags, WS WCH / MAAS, and AC WCH / MAAS; Baggage shows Doorside and Total Bags from Flight Info.
 
-In the **Arrival Offload** preview, tap a position such as `31L` or its associated ULD code such as `AKE91160CX` to toggle it offloaded. A large green check and its local `HH:mm` mark time appear beneath the matching flight code. Marks and timestamps sync with the flight and appear in the generated report; they clear when the instruction changes or is cleared. Existing device-only marks migrate when the matching instruction is loaded on that device from an older flight snapshot.
+In the **Arrival Offload** preview, tap a position such as `31L` or its associated ULD code such as `AKE91160CX` to toggle it offloaded. A large green check and its local `HH:mm` mark time appear beneath the matching flight code. Marks and timestamps sync with the flight and appear on the offload layout in the generated PDF report; they clear when the instruction changes or is cleared. Existing device-only marks migrate when the matching instruction is loaded on that device from an older flight snapshot.
 
 In Arrival Offload, `NO FIT` areas are marked with a red diagonal and an `N`.
 
