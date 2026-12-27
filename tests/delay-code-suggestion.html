@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Delay code suggestion tests</title>
+</head>
+<body>
+  <h1>Delay code suggestion tests</h1>
+  <pre id="result">Running...</pre>
+  <iframe id="app" src="../PTS_FlightApp.html" hidden></iframe>
+  <script>
+    document.getElementById('app').addEventListener('load', async function() {
+      var result = document.getElementById('result');
+      var w = this.contentWindow;
+      var d = this.contentDocument;
+      var passed = 0;
+      function check(condition, message) {
+        if (!condition) throw new Error(message);
+        passed++;
+      }
+      function configure(inbound, std, ata, atd) {
+        w.state.delayCode = inbound;
+        w.state.dep_std = std;
+        w.state.dep_delay_codes = '';
+        w.state._depDelayCodeAuto = '';
+        w.state._depDelayCodeManual = false;
+        if (ata) w.arrActual[0] = ata; else delete w.arrActual[0];
+        if (atd) w.depActual[25] = atd; else delete w.depActual[25];
+        w.syncDepartureDelayCodeSuggestion();
+      }
+      try {
+        w.persistOirOffloadChecks = function() {};
+        w.readLegacyOirOffloadChecks = function() { return null; };
+        w.persistCompleteFlight = function() { return true; };
+        w.initEventHandlers();
+
+        [
+          ['ROR','RAR'], ['RCM','RAR'], ['TDA','RAT'], ['IAK','RAA'],
+          ['FAC','RAC'], ['FPC','RAF'], ['GCO','RAG'], ['ICK','RAH'],
+          ['AMR','RAM'], ['RAN','RAN'], ['MXX','RAO'], ['IPK','RAP'],
+          ['ASC','RAQ'], ['SXX','RAS'], ['AMC','RAU'], ['AMW','RAW']
+        ].forEach(function(pair) {
+          check(w.reactionaryDelayCode(pair[0]) === pair[1], 'mapping ' + pair[0]);
+        });
+
+        configure('ROR 0347 / TDA 0057 / IAK 0004', '01:05', '01:38', '03:45');
+        check(w.state.dep_delay_codes === 'RAR 0208', 'confirmed example');
+        check(d.getElementById('dep-delay-code-hint').textContent.startsWith('RAR 0208 - Open the dialog to load the delay coding manual.\nTotal Delay: 02:40'), 'suggestion and total delay');
+        configure('ROR 0347', '01:05', '01:38', '02:50');
+        check(w.state.dep_delay_codes === 'RAR 0145', 'less than 95 minutes');
+        configure('ROR 0347', '01:05', '01:38', '03:13');
+        check(w.state.dep_delay_codes === 'RAR 0208', 'exactly 95 minutes');
+        configure('ROR 0347', '23:30', '00:20', '02:45');
+        check(w.state.dep_delay_codes === 'RAR 0225', 'midnight rollover');
+        check(w.departureDelayCodeSuggestion().remaining === 50, 'midnight remainder');
+        configure('ROR 0347', '01:05', '23:00', '03:00');
+        check(!w.state.dep_delay_codes && /manually/.test(w.departureDelayCodeSuggestion().message), 'early arrival');
+        configure('ROR 0347', '01:05', '01:38', '01:00');
+        check(!w.state.dep_delay_codes, 'invalid ground time');
+        configure('ROR 0347', '01:05', '01:38', '');
+        check(!w.state.dep_delay_codes && /record STD, ATA and ATD/i.test(w.departureDelayCodeSuggestion().message), 'missing ATD');
+        configure('ROR 0347 / TDA 0347', '01:05', '01:38', '03:45');
+        check(w.state.dep_delay_codes === 'RAR 0208', 'ties follow inbound entry order');
+        configure('ROR 0360', '01:05', '01:38', '03:45');
+        check(!w.state.dep_delay_codes && /Enter inbound/.test(w.departureDelayCodeSuggestion().message), 'invalid duration');
+        configure('ZZZ 0347', '01:05', '01:38', '03:45');
+        check(w.state.dep_delay_codes === 'RAN 0208' && /No specific mapping/.test(w.departureDelayCodeSuggestion().message), 'unknown prefix defaults to RAN with a warning');
+        configure('TDA 03:47 / ROR 0057', '01:05', '01:38', '03:45');
+        check(w.state.dep_delay_codes === 'RAT 0208', 'major technical cause');
+        configure('IAK 0347', '01:05', '01:38', '03:45');
+        check(w.state.dep_delay_codes === 'RAA 0208', 'major air traffic control cause');
+        configure('ASU 0034', '01:05', '01:38', '03:45');
+        check(w.state.dep_delay_codes === 'RAQ 0034 / RAN 0134', 'reactionary suggestion is capped and remaining arrival time defaults to RAN');
+        check(w.departureDelayCodeSuggestion().remaining === 32, 'post-turn delay remains for manual coding');
+        configure('ASU 0034 / TDA 0020 / IAK 0010', '01:05', '01:38', '03:45');
+        check(w.state.dep_delay_codes === 'RAQ 0034 / RAT 0020 / RAA 0010 / RAN 0104', 'remaining inbound reasons are suggested and individually capped');
+        configure('ASU 0034 / WOK 0020', '01:05', '01:38', '03:45');
+        check(w.state.dep_delay_codes === 'RAQ 0034 / RAW 0020 / RAN 0114', 'inbound weather maps to an R-prefixed code and is capped');
+        configure('ASU 0034 / TDA 0020', '01:05', '01:38', '01:45');
+        check(w.state.dep_delay_codes === 'RAQ 0034 / RAT 0006', 'suggestions cannot exceed the actual departure delay');
+        configure('', '01:05', '01:38', '03:45');
+        check(!w.state.dep_delay_codes, 'no local weather is assumed without an inbound delay');
+
+        configure('ROR 0347', '01:05', '01:38', '03:45');
+        w.depActual[25] = '03:00';
+        w.renderActivities();
+        check(w.state.dep_delay_codes === 'RAR 0155', 'logged ATD update');
+        delete w.depActual[25];
+        w.renderActivities();
+        check(!w.state.dep_delay_codes, 'clearing ATD removes only automatic suggestion');
+
+        configure('ROR 0347 / TDA 0057 / IAK 0004', '01:05', '', '');
+        w.renderActivities();
+        function enterTime(type, index, value) {
+          d.querySelector('.act-edit-btn[data-ms-type="' + type + '"][data-ms-idx="' + index + '"]').click();
+          var editor = d.querySelector('.act-inline-input');
+          editor.value = value;
+          d.querySelector('.act-inline-ok').click();
+        }
+        enterTime('arr', 0, '0138');
+        enterTime('dep', 25, '0345');
+        check(w.state.dep_delay_codes === 'RAR 0208', 'manual activity entry updates suggestion');
+        var modal = d.getElementById('delay-codes-modal');
+        var entries = d.getElementById('delay-codes-entries');
+        check(modal.style.display === 'flex', 'ATD entry opens delay-code dialog');
+        check(modal.contains(d.getElementById('dep-delay-code-hint')), 'suggestion details appear only inside the dialog');
+        check(d.querySelector('label[for="f-dep_delay_codes"]').nextElementSibling === d.getElementById('edit-delay-codes'), 'edit control follows the delay-code label');
+        check(/RAR 0208 - /.test(d.getElementById('dep-delay-code-hint').textContent), 'dialog shows suggestion and remainder');
+        check(entries.querySelectorAll('input').length === 2 && entries.querySelector('input').value === 'RAR 0208', 'suggestion and blank remainder row');
+        function editCode(index, value) {
+          var field = entries.querySelectorAll('input')[index];
+          field.value = value;
+          field.dispatchEvent(new w.Event('input', { bubbles:true }));
+        }
+        editCode(1, 'TDA 0015');
+        check(entries.querySelectorAll('input').length === 3 && /17 min remain/.test(d.getElementById('delay-codes-status').textContent), 'additional row for remaining minutes');
+        editCode(2, 'IAK 0018');
+        d.getElementById('delay-codes-save').click();
+        check(modal.style.display === 'flex' && /exceeds/.test(d.getElementById('delay-codes-status').textContent), 'over-allocation cannot be saved');
+        editCode(2, 'IAK 0017');
+        check(/All delay minutes/.test(d.getElementById('delay-codes-status').textContent), 'complete allocation');
+        d.getElementById('delay-codes-save').click();
+        check(modal.style.display === 'none' && w.state.dep_delay_codes === 'RAR 0208 / TDA 0015 / IAK 0017', 'save all delay codes');
+        check(d.getElementById('f-dep_delay_codes').value === w.state.dep_delay_codes, 'saved codes populate departure field');
+        d.getElementById('edit-delay-codes').click();
+        check(entries.querySelectorAll('input').length === 3 && entries.querySelectorAll('input')[1].value === 'TDA 0015', 'reopen preserves manually entered codes');
+        editCode(1, 'BAD');
+        d.getElementById('delay-codes-save').click();
+        check(modal.style.display === 'flex' && /Enter each code/.test(d.getElementById('delay-codes-status').textContent), 'invalid entry cannot be saved');
+        d.getElementById('delay-codes-cancel').click();
+        check(w.state.dep_delay_codes === 'RAR 0208 / TDA 0015 / IAK 0017', 'cancel preserves saved codes');
+        d.getElementById('edit-delay-codes').click();
+        entries.querySelectorAll('button')[2].click();
+        d.getElementById('delay-codes-save').click();
+        check(w.state.dep_delay_codes === 'RAR 0208 / TDA 0015', 'partially coded delay can be saved for later');
+
+        configure('ROR 0347', '01:05', '01:38', '');
+        var NativeDate = w.Date;
+        w.Date = class extends NativeDate {
+          constructor() { super(2026, 0, 1, 3, 45); }
+        };
+        try { w.logTime('dep', 25); } finally { w.Date = NativeDate; }
+        check(modal.style.display === 'flex' && w.state.dep_delay_codes === 'RAR 0208', 'log button opens suggested code dialog');
+        d.getElementById('delay-codes-cancel').click();
+        w.renderActivities();
+        check(modal.style.display === 'none', 'rendering does not reopen dialog');
+
+        configure('ROR 0360', '01:05', '01:38', '03:45');
+        w.openDelayCodesModal();
+        check(/Enter inbound/.test(d.getElementById('dep-delay-code-hint').textContent) && entries.querySelectorAll('input').length === 1, 'manual coding when inbound duration is invalid');
+        editCode(0, 'TDA 0240');
+        d.getElementById('delay-codes-save').click();
+        check(w.state.dep_delay_codes === 'TDA 0240', 'manual allocation without suggestion');
+        w.depActual[25] = '03:46';
+        w.renderActivities();
+        w.openDelayCodesModal();
+        check(entries.querySelector('input').value === 'TDA 0240' && /1 min remain/.test(d.getElementById('delay-codes-status').textContent), 'changed ATD preserves existing manual entries');
+        d.getElementById('delay-codes-cancel').click();
+
+        configure('ROR 0347', '01:05', '01:38', '03:45');
+        var input = d.getElementById('f-dep_delay_codes');
+        input.value = 'RAR 0208 / TDA 0032';
+        input.dispatchEvent(new w.Event('input', { bubbles:true }));
+        w.arrActual[0] = '01:45';
+        w.renderActivities();
+        check(w.state.dep_delay_codes === 'RAR 0208 / TDA 0032', 'manual codes preserved');
+        check(/RAR 0215 - /.test(d.getElementById('dep-delay-code-hint').textContent), 'updated suggestion shown despite manual override');
+        input.value = '';
+        input.dispatchEvent(new w.Event('input', { bubbles:true }));
+        w.renderActivities();
+        check(w.state.dep_delay_codes === '', 'intentional manual clearing preserved');
+
+        configure('ROR 0347', '01:05', '01:38', '03:45');
+        var inbound = d.getElementById('f-delayCode');
+        inbound.value = 'TDA 0347';
+        inbound.dispatchEvent(new w.Event('input', { bubbles:true }));
+        check(modal.style.display === 'none' && w.state.dep_delay_codes === 'RAT 0208', 'typing updates automatic suggestion without opening dialog');
+        inbound.dispatchEvent(new w.Event('change', { bubbles:true }));
+        check(modal.style.display === 'flex' && /RAT 0208/.test(d.getElementById('dep-delay-code-hint').textContent), 'committed inbound edit opens updated suggestion');
+        check(entries.querySelector('input').value === 'RAT 0208' && d.getElementById('delay-codes-use-suggestion').hidden, 'automatic suggestion appears in first entry');
+        d.getElementById('delay-codes-cancel').click();
+
+        configure('ROR 0347', '01:05', '01:38', '03:45');
+        input.value = 'RAR 0208 / IAK 0032';
+        input.dispatchEvent(new w.Event('input', { bubbles:true }));
+        inbound.value = 'TDA 0347';
+        inbound.dispatchEvent(new w.Event('input', { bubbles:true }));
+        inbound.dispatchEvent(new w.Event('change', { bubbles:true }));
+        check(modal.style.display === 'flex' && /RAT 0208/.test(d.getElementById('dep-delay-code-hint').textContent), 'manual codes show new suggestion');
+        check(entries.querySelectorAll('input')[0].value === 'RAR 0208' && entries.querySelectorAll('input')[1].value === 'IAK 0032', 'inbound change preserves manual entries');
+        check(!d.getElementById('delay-codes-use-suggestion').hidden, 'new suggestion can be applied explicitly');
+        d.getElementById('delay-codes-use-suggestion').click();
+        check(entries.querySelectorAll('input')[0].value === 'RAT 0208' && entries.querySelectorAll('input')[1].value === 'IAK 0032', 'using suggestion preserves other entries');
+        check(w.state.dep_delay_codes === 'RAR 0208 / IAK 0032', 'using suggestion does not save before confirmation');
+        d.getElementById('delay-codes-cancel').click();
+        check(w.state.dep_delay_codes === 'RAR 0208 / IAK 0032', 'cancel leaves manual codes unchanged');
+        d.getElementById('edit-delay-codes').click();
+        d.getElementById('delay-codes-use-suggestion').click();
+        d.getElementById('delay-codes-save').click();
+        check(w.state.dep_delay_codes === 'RAT 0208 / IAK 0032', 'confirmed suggestion updates the departure field');
+        inbound.value = 'ZZZ 0347';
+        inbound.dispatchEvent(new w.Event('input', { bubbles:true }));
+        inbound.dispatchEvent(new w.Event('change', { bubbles:true }));
+        check(modal.style.display === 'flex' && /No specific mapping/.test(d.getElementById('dep-delay-code-hint').textContent) && !d.getElementById('delay-codes-use-suggestion').hidden, 'unknown inbound prefix suggests RAN for review');
+        d.getElementById('delay-codes-cancel').click();
+        delete w.depActual[25];
+        inbound.value = 'ROR 0347';
+        inbound.dispatchEvent(new w.Event('input', { bubbles:true }));
+        inbound.dispatchEvent(new w.Event('change', { bubbles:true }));
+        check(modal.style.display === 'none', 'inbound edit does not open dialog before ATD');
+
+        configure('ROR 0347', '01:05', '01:38', '03:45');
+        var saved = JSON.stringify(w.buildLocalSavePayload());
+        var originalGetItem = w.Storage.prototype.getItem;
+        w.Storage.prototype.getItem = function(key) {
+          return key === w.eval('PTS_SAVE_KEY') ? saved : originalGetItem.call(this, key);
+        };
+        w.state.dep_delay_codes = '';
+        check(!!w.restoreFromLocal() && w.state.dep_delay_codes === 'RAR 0208', 'local restore');
+        w.Storage.prototype.getItem = originalGetItem;
+        var qr = JSON.parse(JSON.stringify(w.buildConnectPayload(false, true)));
+        w.state.dep_delay_codes = '';
+        w.lockFields = function() {};
+        w.persistCompleteFlight = function() { return true; };
+        w.showToast = function() {};
+        w.applyConnectPayload(qr, '', false);
+        check(w.state.dep_delay_codes === 'RAR 0208', 'QR transfer restore');
+        check(w.buildReport().indexOf('Delay Code(s): RAR 0208') !== -1, 'text report');
+        check(w.buildPrintReport().indexOf('Delay Code(s)</td><td class="val">RAR 0208</td>') !== -1, 'print report');
+
+        var fakeUser = 'test-user';
+        var filename = '00000000-0000-0000-0000-000000000001.' + w.referenceMetadataEncode([
+          'DCM_v18.0_220823 (effective from 1st Sep).pdf', 'Delay Coding'
+        ]);
+        var listing = [{ id:'document', name:filename }];
+        w.cloudUser = { id:fakeUser };
+        w.supabaseClient = { storage:{ from:function() { return {
+          download:async function() { return { data:new w.Blob(['synthetic']) }; }
+        }; } } };
+        w.listReferenceObjects = async function() { return listing; };
+        function item(text, x, y) { return { str:text, transform:[1, 0, 0, 1, x, y] }; }
+        var items = [
+          item('RAR', 72, 100), item('Synthetic ', 108, 100), item('rotation', 160, 100),
+          item('TDA', 72, 80), item('Synthetic technical', 108, 80),
+          item('DUP', 72, 60), item('First entry', 108, 60),
+          item('DUP', 72, 40), item('Second entry', 108, 40),
+          item('ZZZ', 124, 20), item('Not a heading', 160, 20)
+        ];
+        w.ensurePdfJsLoaded = async function() { return { getDocument:function() {
+          return {
+            promise:Promise.resolve({ numPages:1, getPage:async function() {
+              return { getTextContent:async function() { return { items:items }; } };
+            } }),
+            destroy:async function() {}
+          };
+        } }; };
+        configure('ASU 0034 / TDA 0020 / IAK 0010', '01:05', '01:38', '03:45');
+        w.openDelayCodesModal();
+        await w.loadDelayCodeReasons();
+        check(Array.from(entries.querySelectorAll('input')).map(function(el) { return el.value; }).join(' / ') ===
+          'RAQ 0034 / RAT 0020 / RAA 0010 / RAN 0104 / ', 'all capped inbound suggestions and the default appear in the modal');
+        d.getElementById('delay-codes-save').click();
+        w.renderActivities();
+        check(w.state.dep_delay_codes === 'RAQ 0034 / RAT 0020 / RAA 0010 / RAN 0104', 'confirmed allocation survives modal close and recalculation');
+        configure('ASU 0034 / ZZZ 0020', '01:05', '01:38', '03:45');
+        w.openDelayCodesModal();
+        await w.loadDelayCodeReasons();
+        check(Array.from(entries.querySelectorAll('input')).map(function(el) { return el.value; }).join(' / ') ===
+          'RAQ 0034 / RAN 0134 / ', 'unmapped inbound minutes use the RAN default');
+        check(/No specific mapping/.test(d.getElementById('dep-delay-code-hint').textContent), 'unmapped prefixes are explained');
+        w.closeDelayCodesModal();
+        configure('ROR 0347', '01:05', '01:38', '03:45');
+        w.openDelayCodesModal();
+        await w.loadDelayCodeReasons();
+        var reasons = function() { return entries.querySelectorAll('.delay-code-reason'); };
+        check(d.getElementById('dep-delay-code-hint').textContent.includes('RAR 0208 - Synthetic rotation\nTotal Delay: 02:40'), 'manual reason in suggestion');
+        check(reasons()[0].textContent === 'Synthetic rotation', 'reason below suggested entry');
+        check(entries.querySelectorAll('input')[1].value === '', 'local delay remains uncoded after the 95-minute turn');
+        editCode(1, 'TDA');
+        check(reasons()[1].textContent === 'Synthetic technical', 'reason appears before duration is complete');
+        editCode(1, 'ZZZ 0032');
+        check(/not found/.test(reasons()[1].textContent), 'references in body are not mistaken for headings');
+        editCode(1, 'DUP 0032');
+        check(/Multiple/.test(reasons()[1].textContent), 'ambiguous manual headings are reported');
+        editCode(1, 'T');
+        check(/three-letter/.test(reasons()[1].textContent), 'incomplete code is identified');
+        w.cloudUser = { id:'other-user' };
+        editCode(1, 'TDA 0032');
+        check(/Account changed/.test(reasons()[1].textContent), 'cached reasons are scoped to the signed-in account');
+        w.cloudUser = { id:fakeUser };
+        var resolveListing;
+        w.listReferenceObjects = function() { return new Promise(function(resolve) { resolveListing = resolve; }); };
+        var pending = w.loadDelayCodeReasons();
+        editCode(1, 'TDA 0032');
+        resolveListing(listing);
+        await pending;
+        check(reasons()[1].textContent === 'Synthetic technical', 'lookup uses the current input after loading');
+        check(entries.querySelectorAll('input')[1].value === 'TDA 0032', 'late manual lookup does not overwrite edits');
+        var stale = w.loadDelayCodeReasons();
+        w.cloudUser = { id:'other-user' };
+        resolveListing(listing);
+        await stale;
+        check(/Account changed/.test(reasons()[0].textContent), 'account change rejects an in-flight lookup');
+        w.cloudUser = { id:fakeUser };
+        w.listReferenceObjects = async function() { return []; };
+        await w.loadDelayCodeReasons();
+        check(/not found in References/.test(reasons()[0].textContent), 'missing manual is reported');
+        listing.push({ id:'duplicate', name:filename });
+        w.listReferenceObjects = async function() { return listing; };
+        await w.loadDelayCodeReasons();
+        check(/Multiple copies/.test(reasons()[0].textContent), 'duplicate manuals are reported');
+        w.listReferenceObjects = async function() { throw new Error('Storage unavailable'); };
+        await w.loadDelayCodeReasons();
+        check(/Storage unavailable/.test(reasons()[0].textContent), 'storage errors are reported');
+        listing.pop();
+        w.listReferenceObjects = async function() { return listing; };
+        var savedItems = items;
+        items = [item('Not a heading', 108, 100)];
+        await w.loadDelayCodeReasons();
+        check(/No delay code headings/.test(reasons()[0].textContent), 'unreadable manual is reported');
+        items = savedItems;
+        w.listReferenceObjects = function() { return new Promise(function(resolve) { resolveListing = resolve; }); };
+        var cancelled = w.loadDelayCodeReasons();
+        w.closeDelayCodesModal();
+        resolveListing(listing);
+        await cancelled;
+        check(w.delayReasonIndex === null, 'closing the dialog discards an in-flight lookup');
+        w.openDelayCodesModal();
+        w.cloudUser = null;
+        await w.loadDelayCodeReasons();
+        check(/Sign in/.test(reasons()[0].textContent), 'signed-out access is reported');
+        w.closeDelayCodesModal();
+
+        result.textContent = 'PASS: ' + passed + ' checks';
+        result.dataset.status = 'pass';
+      } catch (error) {
+        result.textContent = 'FAIL after ' + passed + ' checks: ' + error.message;
+        result.dataset.status = 'fail';
+      }
+    });
+  </script>
+</body>
+</html>

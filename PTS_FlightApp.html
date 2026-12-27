@@ -307,21 +307,28 @@ document.addEventListener('DOMContentLoaded', function() {
       .header-reminders { display:flex; flex-direction:column; align-items:flex-start; max-width:100%; position:relative; z-index:21; }
       .header-reminders:not(:has(.header-reminder:not([hidden]))) { display:none; }
       .header-reminder {
-        display:flex; align-items:center; justify-content:flex-start; gap:5px; width:max-content; min-width:300px; max-width:calc(100vw - 130px);
+        display:flex; align-items:center; justify-content:flex-start; gap:5px; width:max-content; max-width:calc(100vw - 130px);
         min-height:30px; padding:4px 8px; border:0; border-radius:0;
-        background:#b91c1c; color:#fff; font:700 12px Arial,sans-serif;
+        background:#b91c1c; color:#fff; font:700 13px Arial,sans-serif;
         text-align:left; white-space:normal; cursor:pointer;
       }
-      .header-reminder-count { flex:0 0 auto; margin-left:auto; padding:0 4px; color:inherit; font:inherit; }
+      .header-reminder .reminder-message { min-width:0; overflow-wrap:anywhere; }
+      #triangle-handshake-ack { min-width:min(500px, calc(100vw - 130px)); }
+      #notices-ack-ok { width:min(600px, calc(100vw - 130px)); }
+      #triangle-handshake-ack .reminder-close, #notices-ack-ok .reminder-close { margin-left:auto; }
+      .header-reminder-count { flex:0 0 auto; margin-left:auto; padding:0; color:inherit; font:inherit; }
       .header-reminder-count[hidden] { display:none; }
       #gate-closing-reminder-ack.gate-closing-approaching { background:#ffd700; color:#000; }
       .header-reminder svg { flex:0 0 16px; }
       .header-reminder .reminder-close { box-sizing:content-box; flex:0 0 14px; padding-left:5px; }
+      .header-reminder-count:not([hidden]) + .reminder-close { padding-left:0; }
+      #triangle-handshake-ack .header-reminder-count:not([hidden]) + .reminder-close,
+      #notices-ack-ok .header-reminder-count:not([hidden]) + .reminder-close { margin-left:0; }
       .header-reminder[hidden] { display:none; }
       .header-reminder:focus-visible { outline:2px solid #fff; outline-offset:2px; }
       @media (min-width:768px) {
         #header-flight-line:has(.header-reminder:not([hidden])),
-        #hdr-aircraft-details:has(.header-reminder:not([hidden])) { max-width:calc(100vw - 80px); flex-wrap:wrap; }
+        #hdr-aircraft-details:has(.header-reminder:not([hidden])) { max-width:calc(100vw - 130px); flex-wrap:wrap; }
         #header-update-group:has(.header-reminder:not([hidden])) { max-width:100%; flex-wrap:wrap; }
       }
       @media (max-width:767px) {
@@ -330,14 +337,15 @@ document.addEventListener('DOMContentLoaded', function() {
         #hdr-mobile > div:first-child > div:first-child:has(.header-reminder:not([hidden])),
         #hdr-mobile > div:first-child > div:first-child > div:last-child:has(.header-reminder:not([hidden])),
         #hdr-mobile > div:first-child > div:first-child > div:last-child > div:first-child:has(.header-reminder:not([hidden])) { overflow:visible !important; }
-        #header-update-group-m .header-reminders { margin-top:24px; }
-        .header-reminder { min-width:min(300px, calc(100vw - 80px)); max-width:calc(100vw - 80px); }
+        #header-update-group-m .header-reminders { margin-top:28px; }
+        #hdr-mobile .header-reminder { max-width:calc(100vw - 80px); font-size:13px !important; }
+        #hdr-mobile #triangle-handshake-ack { min-width:min(500px, calc(100vw - 80px)); }
+        #hdr-mobile #notices-ack-ok { width:min(600px, calc(100vw - 80px)); }
       }
       @media (max-width:380px) {
         #hdr-mobile > div:first-child:has(.header-reminder:not([hidden])) { flex-wrap:wrap !important; }
         #hdr-mobile > div:first-child:has(.header-reminder:not([hidden])) > div:first-child { min-width:240px !important; }
         #header-flight-line-m:has(.header-reminder:not([hidden])) { flex-direction:column; align-items:flex-start !important; }
-        #header-update-group-m:has(.header-reminder:not([hidden])) { width:300px; }
       }
       @media (pointer:coarse) {
         .act-inline-input { font-size:16px !important; }
@@ -421,6 +429,50 @@ document.addEventListener('DOMContentLoaded', function() {
       .field-input:focus { border-color: var(--cx-teal); box-shadow: 0 0 0 3px rgba(0,92,92,0.12); }
       .field-input::placeholder { color: #9CA3AF; }
       .field-input.sm { min-height: 40px; padding: 8px 10px; font-size: 15px; }
+      .dep-time-code-grid {
+        display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)) minmax(180px, 1.3fr); gap:8px;
+      }
+      .dep-time-code-grid label[for="f-dep_delay_codes"] { white-space:nowrap; letter-spacing:0; }
+      .dep-code-heading { display:flex; align-items:flex-start; gap:4px; white-space:nowrap; }
+      .dep-code-heading .field-label { flex:none; }
+      #edit-delay-codes {
+        min-height:0 !important; min-width:0 !important; padding:0; border:0; background:none; color:#1375a2;
+        font:400 11px Arial,sans-serif; text-decoration:underline; cursor:pointer;
+      }
+      #edit-delay-codes[hidden], .delay-code-edit-short, .delay-code-edit-icon { display:none; }
+      @container (max-width:600px) {
+        .dep-time-code-grid { grid-template-columns:repeat(3, minmax(0, 1fr)) minmax(112px, 1.3fr); }
+        .dep-time-code-grid input.field-input.sm { padding-left:5px !important; padding-right:5px !important; }
+        .delay-code-edit-full { display:none; }
+        .delay-code-edit-short { display:inline; }
+      }
+      @media (min-width:768px) {
+        @container (min-width:450px) and (max-width:600px) {
+          .dep-time-code-grid { grid-template-columns:repeat(3, minmax(0, 1fr)) minmax(165px, 1.3fr); }
+          #edit-delay-codes { font-size:10px; }
+          .delay-code-edit-full { display:inline; }
+          .delay-code-edit-short { display:none; }
+        }
+      }
+      @media (max-width:379px) {
+        .dep-time-code-grid { grid-template-columns:repeat(3, minmax(0, 1fr)) minmax(75px, 1.3fr); gap:4px; }
+        .dep-time-code-grid input.field-input.sm { padding-left:3px !important; padding-right:3px !important; }
+        .dep-time-code-grid label[for="f-dep_delay_codes"] { font-size:8px !important; height:11px; line-height:11px; }
+        .dep-code-heading { gap:2px; }
+        .delay-code-edit-full, .delay-code-edit-short { display:none; }
+        .delay-code-edit-icon { display:inline-block; }
+      }
+      @media (min-width:601px) {
+        @container (max-width:400px) {
+          #tab-pts .dep-time-code-grid { grid-template-columns:repeat(3, minmax(0, 1fr)) minmax(64px, 1.3fr); gap:2px; padding:0 !important; }
+          #tab-pts .dep-time-code-grid input.field-input.sm { padding-left:0 !important; padding-right:0 !important; font-size:11px !important; }
+          #tab-pts .dep-time-code-grid .field-label { height:12px; line-height:12px; }
+          #tab-pts .dep-time-code-grid label[for="f-dep_delay_codes"] { font-size:7px !important; }
+          .dep-code-heading { gap:2px; }
+          .delay-code-edit-full, .delay-code-edit-short { display:none; }
+          .delay-code-edit-icon { display:inline-block; }
+        }
+      }
       .locked-input {
         background: #F3F4F6 !important;
         border-color: #D1D5DB !important;
@@ -2232,6 +2284,20 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       </div>
     </div>
 
+    <div id="delay-codes-modal" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="delay-codes-title" aria-describedby="dep-delay-code-hint">
+      <div class="modal-card" style="max-width:360px;padding:18px;">
+        <div id="delay-codes-title" style="font-size:15px;font-weight:700;color:#1375a2;text-align:center;">Suggested Delay Code(s)</div>
+        <div id="dep-delay-code-hint" role="status" aria-live="polite" hidden style="margin-top:8px;font-size:13px;text-align:left;white-space:pre-line;"></div>
+        <button id="delay-codes-use-suggestion" type="button" hidden style="margin-top:8px;background:none;border:0;padding:0;color:#1375a2;text-decoration:underline;cursor:pointer;">Use suggestion for Delay Code 1</button>
+        <div id="delay-codes-entries" style="margin-top:12px;"></div>
+        <div id="delay-codes-status" role="status" aria-live="polite" style="margin-top:8px;font-size:12px;"></div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;">
+          <button id="delay-codes-save" type="button" style="background:#1375a2;color:white;border:none;border-radius:8px;font-weight:700;cursor:pointer;">Save</button>
+          <button id="delay-codes-cancel" type="button" style="background:#F3F4F6;color:#111827;border:1px solid #E5E7EB;border-radius:8px;cursor:pointer;">Cancel</button>
+        </div>
+      </div>
+    </div>
+
     <div id="etd-revert-confirm-modal" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="etd-revert-confirm-title">
       <div class="modal-card" style="max-width:240px;padding:14px;text-align:center;">
         <div id="etd-revert-confirm-title" style="font-size:14px;font-weight:700;color:#1a6e4e;">Confirm Revert ETD?</div>
@@ -2316,40 +2382,40 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       <div class="header-reminders">
         <button id="triangle-handshake-ack" class="header-reminder" type="button" title="Click to acknowledge" hidden>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg>
-          <span class="reminder-message-blink">Triangle Handshake Due</span>
+          <span class="reminder-message">Triangle Handshake Due</span>
           <svg class="reminder-close" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"></path></svg>
         </button>
         <button id="notoc-reminder-ok" class="header-reminder" type="button" title="Click to acknowledge" hidden>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg>
-          <span class="reminder-message-blink">NOTOC for this flight? Ensure completed and signed</span>
+          <span class="reminder-message">NOTOC for this flight? Ensure completed and signed</span>
           <svg class="reminder-close" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"></path></svg>
         </button>
         <button id="notices-ack-ok" class="header-reminder" type="button" title="Click to acknowledge" hidden>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg>
-          <span class="reminder-message-blink">Verify all locks raised, Re-confirm Final Passenger Figure and update if needed</span>
+          <span class="reminder-message">Verify all locks raised, Re-confirm Final Passenger Figure and update if needed</span>
           <svg class="reminder-close" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"></path></svg>
         </button>
         <button id="grooming-reminder-ack" class="header-reminder" type="button" title="Click to acknowledge" hidden>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg>
-          <span class="reminder-message-blink">Check Grooming Progress</span>
+          <span class="reminder-message">Check Grooming Progress</span>
           <span id="grooming-reminder-countdown" class="tabular-nums" aria-label="Time relative to cleaning completed target">--:--</span>
           <svg class="reminder-close" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"></path></svg>
         </button>
         <button id="late-boarding-reminder-ack" class="header-reminder" type="button" title="Click to acknowledge" hidden>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg>
-          <span class="reminder-message-blink">Late Boarding</span>
+          <span class="reminder-message">Late Boarding</span>
           <span id="late-boarding-reminder-countdown" class="tabular-nums" aria-label="Time since boarding target">--:--</span>
           <svg class="reminder-close" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"></path></svg>
         </button>
         <button id="gate-closing-reminder-ack" class="header-reminder" type="button" title="Click to acknowledge" hidden>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg>
-          <span class="reminder-message-blink">Gate Closing</span>
+          <span class="reminder-message">Gate Closing</span>
           <span id="gate-closing-reminder-countdown" class="tabular-nums" aria-label="Time relative to gate closing target">--:--</span>
           <svg class="reminder-close" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"></path></svg>
         </button>
         <button id="door-closing-reminder-ack" class="header-reminder" type="button" title="Click to acknowledge" hidden>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6.5v7" stroke-width="3"></path><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"></circle></svg>
-          <span class="reminder-message-blink">Door Close Time in</span>
+          <span class="reminder-message">Door Close Time in</span>
           <span id="door-closing-reminder-countdown" class="tabular-nums" aria-label="Time relative to passenger door closing target">--:--</span>
           <svg class="reminder-close" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"></path></svg>
         </button>
@@ -2736,10 +2802,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
         <div data-id="262" id="flightinfo-departure-details" class="section-hdr" tabindex="-1">Departure Flight Info</div>
         <div data-id="263" class="card">
-          <div data-id="264" class="grid grid-cols-3 gap-3">
+          <div data-id="264" class="dep-time-code-grid">
             <div data-id="265"><label data-id="266" class="field-label">STD</label><input data-id="267" class="field-input sm field-locked" id="f-dep_std" data-key="dep_std" placeholder="HH:MM"><div id="dep-std-disruption" style="display:none;font-size:0.7rem;font-weight:700;color:#DC2626;margin-top:2px;"></div></div>
             <div data-id="268"><label data-id="269" class="field-label">ETD</label><input data-id="270" class="field-input sm field-locked" id="f-dep_etd" data-key="dep_etd" placeholder="HH:MM"></div>
             <div data-id="271"><label data-id="272" class="field-label">Delay</label><input data-id="273" class="field-input sm field-locked" id="f-dep_delay" data-key="dep_delay" placeholder="HH:MM"></div>
+            <div><div class="dep-code-heading"><label class="field-label" for="f-dep_delay_codes">Delay Code(s)</label><button id="edit-delay-codes" type="button" aria-label="Edit delay codes" title="Edit delay codes" hidden><span class="delay-code-edit-full">Edit delay codes</span><span class="delay-code-edit-short" aria-hidden="true">Edit</span><svg class="delay-code-edit-icon" aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></button></div><input class="field-input sm" id="f-dep_delay_codes" data-key="dep_delay_codes" placeholder="e.g. 93"></div>
           </div>
           <div data-id="274" class="grid grid-cols-3 gap-3 mt-3">
             <div data-id="275"><label data-id="276" class="field-label">Board Time</label><input data-id="277" class="field-input sm field-locked" id="f-dep_board_time" data-key="dep_board_time" placeholder="HH:MM"></div>
@@ -3581,7 +3648,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       arr_wchr_s:'', arr_wchr_s_details:'', arr_wchc:'', arr_maas:'', arr_meda:'', arr_umnr:'', arr_svip:'', arr_deaf:'', arr_blnd:'',
       intl_cnx:'', us_cnx:'', ws_cnx:'', ws_wch:'', ac_wch:'',
       arr_doorside:'', F19:'', arr_total_bags:'', arr_first_bag:'', arr_last_bag:'',
-      dep_std:'', dep_etd:'', dep_board_time:'', dep_dct:'', dep_gate_close:'', dep_blk:'', dep_eta_hkg:'', dep_sta_hkg:'', dep_delay:'', dep_px_dt:'',
+      dep_std:'', dep_etd:'', dep_board_time:'', dep_dct:'', dep_gate_close:'', dep_blk:'', dep_eta_hkg:'', dep_sta_hkg:'', dep_delay:'', dep_delay_codes:'', dep_px_dt:'',
       dep_cn:'', dep_ism:'', dep_crew_fig:'', dep_ft:'',
       dep_cat_j:'', dep_cat_w:'', dep_cat_y:'',
       dep_cargo_type:'', dep_cargo_kg:'',
@@ -3604,7 +3671,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       _locked: false,
       _badgeVisible: false,
       _flightCancelled: false, _noticesAcked: false, _notocReminderAcked: false, _triangleHandshakeReminderNextAt: 0, _groomingReminderNextAt: 0, _lateBoardingReminderNextAt: 0, _gateClosingReminderNextAt: 0, _doorClosingReminderNextAt: 0,
-      _etdResetShift: 0, _etdResetOriginal: null
+      _etdResetShift: 0, _etdResetOriginal: null,
+      _depDelayCodeAuto: '', _depDelayCodeManual: false
     };
 
     var arrActual = {};
@@ -3652,7 +3720,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       arr_doorside:'Doorside', F19:'Doorside', arr_total_bags:'Arr Total Bags', arr_first_bag:'First Bag', arr_last_bag:'Last Bag',
       dep_std:'STD', dep_etd:'ETD', dep_board_time:'Board Time', dep_dct:'DCT',
       dep_gate_close:'Gate Close', dep_blk:'BLK', dep_eta_hkg:'ETA HKG', dep_sta_hkg:'STA HKG',
-      dep_delay:'Delay Code(s) ex HKG', dep_px_dt:'PX/DT Crew',
+      dep_delay:'Delay Code(s) ex HKG', dep_delay_codes:'Delay Code(s)', dep_px_dt:'PX/DT Crew',
       dep_cn:'Dep CN', dep_ism:'Dep ISM', dep_crew_fig:'Crew Fig', dep_ft:'FT',
       dep_cat_j:'CAT J', dep_cat_w:'CAT W', dep_cat_y:'CAT Y',
       dep_cargo_type:'Cargo Type', dep_cargo_kg:'Cargo KG',
@@ -3709,6 +3777,432 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var abs = Math.abs(minutes);
       return (minutes < 0 ? '-' : '+') + pad(Math.floor(abs / 60)) + ':' + pad(abs % 60);
     }
+
+    function parseInboundDelayCodes(value) {
+      var text = String(value || '').trim().toUpperCase();
+      if (!text) return [];
+      var pattern = /\b([A-Z]{3})\s*[:=]?\s*(\d{1,2}:\d{2}|\d{4})\b/g;
+      var codes = [], match, end = 0;
+      while ((match = pattern.exec(text))) {
+        if (!/^[\s,;/]*$/.test(text.slice(end, match.index))) return null;
+        var digits = match[2].replace(':', '');
+        var hours = Number(digits.slice(0, -2));
+        var minutes = Number(digits.slice(-2));
+        if (minutes >= 60) return null;
+        codes.push({ code: match[1], minutes: hours * 60 + minutes });
+        end = pattern.lastIndex;
+      }
+      return codes.length && /^[\s,;/]*$/.test(text.slice(end)) ? codes : null;
+    }
+
+    function reactionaryDelayCode(code) {
+      var exact = {
+        AEK:'RAA', AMA:'RAA', ATK:'RAA', IAK:'RAA',
+        IGK:'RAG', ICK:'RAH', AMR:'RAM', AMS:'RAM', IPK:'RAP',
+        AMC:'RAU', AMD:'RAU', AMO:'RAU', AMW:'RAW', ATW:'RAW', AWK:'RAW', IWH:'RAW'
+      };
+      if (exact[code]) return exact[code];
+      if (/^RA[ACDEFGHMNOPQRSTUW]$/.test(code)) return code;
+      if (/^(FA|FB|FC|FL|FR|FS|FT)/.test(code)) return 'RAC';
+      if (/^(FF|FP)/.test(code)) return 'RAF';
+      if (/^D/.test(code)) return 'RAD';
+      if (/^E/.test(code)) return 'RAE';
+      if (/^G/.test(code)) return 'RAG';
+      if (/^C/.test(code)) return 'RAH';
+      if (/^M/.test(code)) return 'RAO';
+      if (/^P/.test(code)) return 'RAP';
+      if (/^AS/.test(code)) return 'RAQ';
+      if (/^(RC|RL|RO|RS|RT)/.test(code)) return 'RAR';
+      if (/^S/.test(code)) return 'RAS';
+      if (/^T/.test(code)) return 'RAT';
+      if (/^(AD|AF|AG)/.test(code)) return 'RAU';
+      if (/^W/.test(code)) return 'RAW';
+      return null;
+    }
+
+    function delayClockMinutes(value) {
+      var match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(String(value || '').trim());
+      if (!match || Number(match[1]) > 23 || Number(match[2]) > 59 || (match[3] && Number(match[3]) > 59)) return null;
+      return Number(match[1]) * 60 + Number(match[2]);
+    }
+
+    function delayDuration(minutes, separator) {
+      return pad(Math.floor(minutes / 60)) + separator + pad(minutes % 60);
+    }
+
+    function departureDelayCodeSuggestion() {
+      var incoming = parseInboundDelayCodes(state.delayCode);
+      if (!incoming) return { message:'Enter inbound delay codes and times, e.g. ROR 0347 / TDA 0057.' };
+      if (!incoming.length) return null;
+      incoming = incoming.map(function(item, index) {
+        return { code:item.code, minutes:item.minutes, order:index };
+      }).filter(function(item) { return item.minutes > 0; }).sort(function(a, b) {
+        return b.minutes - a.minutes || a.order - b.order;
+      });
+      if (!incoming.length) return { message:'Enter a nonzero inbound delay time to suggest a code.' };
+      var std = delayClockMinutes(state.dep_std);
+      var ata = delayClockMinutes(arrActual[0]);
+      var atd = delayClockMinutes(depActual[25]);
+      if (std === null || ata === null || atd === null) {
+        return { message:'Record STD, ATA and ATD to calculate suggested delay codes.' };
+      }
+      var ground = getTimeVariance(ata, atd);
+      var totalDelay = getTimeVariance(std, atd);
+      if (ground < 0) return { message:'Check ATA and ATD; the ground time could not be determined.' };
+      if (totalDelay <= 0) return { message:'No departure delay to code against STD.' };
+      var budget = Math.max(0, Math.min(totalDelay, getTimeVariance(std, ata) + 95));
+      var entries = [], unknown = [];
+      incoming.forEach(function(item) {
+        var minutes = Math.min(item.minutes, budget);
+        if (!minutes) return;
+        var code = reactionaryDelayCode(item.code);
+        if (!code) {
+          unknown.push(item.code);
+          return;
+        }
+        budget -= minutes;
+        entries.push({ code:code, minutes:minutes, source:item.code });
+      });
+      if (budget) entries.push({ code:'RAN', minutes:budget, defaultReason:true });
+      var assigned = entries.reduce(function(total, item) { return total + item.minutes; }, 0);
+      var messages = [];
+      if (unknown.length) messages.push('No specific mapping for inbound ' + unknown.join(', ') + '; verify the RAN default.');
+      if (!entries.length && !messages.length) messages.push('No arrival-related delay to suggest; code the delay manually.');
+      return {
+        value: entries.map(function(item) { return item.code + ' ' + delayDuration(item.minutes, ''); }).join(' / '),
+        entries: entries,
+        total: totalDelay,
+        remaining: totalDelay - assigned,
+        message: messages.join(' ')
+      };
+    }
+
+    function syncDepartureDelayCodeSuggestion() {
+      var suggestion = departureDelayCodeSuggestion();
+      var current = state.dep_delay_codes || '';
+      var auto = state._depDelayCodeAuto || '';
+      var manual = !!state._depDelayCodeManual || (!!current && current !== auto);
+      if (!manual) {
+        var value = suggestion && suggestion.value ? suggestion.value : '';
+        state.dep_delay_codes = value;
+        state._depDelayCodeAuto = value;
+        var input = document.getElementById('f-dep_delay_codes');
+        if (input && input.value !== value) input.value = value;
+      }
+      var hint = document.getElementById('dep-delay-code-hint');
+      var editButton = document.getElementById('edit-delay-codes');
+      if (editButton) editButton.hidden = !depActual[25];
+      if (!hint) return;
+      var message = suggestion && suggestion.entries && suggestion.entries.length
+        ? suggestion.entries.map(function(item) {
+          return item.code + ' ' + delayDuration(item.minutes, '') + ' - ' +
+            delayCodeReasonText(item.code) + (item.defaultReason ? ' (default; verify)' : '');
+        }).join('\n') + '\nTotal Delay: ' + delayDuration(suggestion.total, ':') +
+          (suggestion.message ? '\n' + suggestion.message : '')
+        : suggestion && suggestion.message;
+      hint.textContent = message || '';
+      hint.hidden = !message;
+    }
+
+    function parseDepartureDelayCode(value) {
+      var match = /^([a-z0-9]{2,5})\s+(\d{4}|\d{1,2}:\d{2})$/i.exec(value.trim());
+      if (!match) return null;
+      var digits = match[2].replace(':', '');
+      var minutes = Number(digits.slice(-2));
+      var duration = Number(digits.slice(0, -2)) * 60 + minutes;
+      if (minutes >= 60 || duration <= 0) return null;
+      return { value:match[1].toUpperCase() + ' ' + delayDuration(duration, ''), minutes:duration };
+    }
+
+    var delayCodesTotal = null;
+    var delayCodesReturnFocus = null;
+    var delayReasonSequence = 0;
+    var delayReasonIndex = null;
+    var delayReasonOwner = null;
+    var delayReasonGeneration = null;
+    var delayReasonStatus = 'Open the dialog to load the delay coding manual.';
+
+    function delayCodeReasonText(code) {
+      if (!delayReasonIndex) return delayReasonStatus;
+      if (!cloudUser || cloudUser.id !== delayReasonOwner || referenceAuthGeneration !== delayReasonGeneration) {
+        return 'Account changed; reopen the dialog to load the manual.';
+      }
+      var matches = delayReasonIndex[code] || [];
+      if (!matches.length) return 'Code not found in the delay coding manual.';
+      if (matches.length !== 1) return 'Multiple manual entries found; check the manual.';
+      return matches[0];
+    }
+
+    function addDelayCodeReasonItems(index, items) {
+      items.forEach(function(item) {
+        var code = String(item.str || '').trim();
+        if (!/^[A-Z]{3}$/.test(code) || !item.transform || Math.abs(item.transform[4] - 72) >= 1) return;
+        var line = items.filter(function(part) {
+          return part.transform && Math.abs(part.transform[5] - item.transform[5]) < 1 &&
+            part.transform[4] >= 105 && part.str;
+        }).sort(function(a, b) { return a.transform[4] - b.transform[4]; })
+          .map(function(part) { return part.str; }).join('').replace(/\s+/g, ' ').trim();
+        if (!line) return;
+        if (!index[code]) index[code] = [];
+        index[code].push(line);
+      });
+    }
+
+    function refreshDelayCodeReasons() {
+      syncDepartureDelayCodeSuggestion();
+      var container = document.getElementById('delay-codes-entries');
+      if (!container) return;
+      Array.from(container.children).forEach(function(row) {
+        var input = row.querySelector('input');
+        var reason = row.querySelector('.delay-code-reason');
+        if (!reason) return;
+        var value = input.value.trim();
+        var match = /^([a-z]{3})(?=\s|$)/i.exec(value);
+        reason.textContent = !value ? '' : match
+          ? delayCodeReasonText(match[1].toUpperCase())
+          : 'Enter a three-letter delay code.';
+      });
+    }
+
+    async function loadDelayCodeReasons() {
+      var sequence = ++delayReasonSequence;
+      var userId = cloudUser && cloudUser.id;
+      var generation = referenceAuthGeneration;
+      delayReasonIndex = null;
+      delayReasonOwner = null;
+      delayReasonStatus = 'Loading delay coding manual...';
+      refreshDelayCodeReasons();
+      function current() {
+        return sequence === delayReasonSequence && cloudUser && cloudUser.id === userId &&
+          generation === referenceAuthGeneration;
+      }
+      if (!supabaseClient || !userId) {
+        delayReasonStatus = 'Sign in to access the delay coding manual in References.';
+        refreshDelayCodeReasons();
+        return;
+      }
+      var task = null;
+      try {
+        var files = await listReferenceObjects(userId);
+        if (!current()) return;
+        var candidates = [];
+        var invalidMetadata = false;
+        files.forEach(function(file) {
+          if (!file.id) return;
+          try {
+            var metadata = referenceMetadataDecode(file.name);
+            if (/^DCM_v18\.0_220823 \(effective from 1st Sep\)\.pdf$/i.test(metadata[0])) {
+              candidates.push(userId + '/' + file.name);
+            }
+          } catch (error) {
+            invalidMetadata = true;
+          }
+        });
+        if (!candidates.length) throw new Error(invalidMetadata
+          ? 'Delay coding manual not found; some reference metadata could not be read.'
+          : 'Delay coding manual v18.0 was not found in References.');
+        if (candidates.length > 1) throw new Error('Multiple copies of delay coding manual v18.0 found in References.');
+        var loaded = await Promise.all([
+          supabaseClient.storage.from(REFERENCES_BUCKET).download(candidates[0]),
+          ensurePdfJsLoaded()
+        ]);
+        if (!current()) return;
+        if (loaded[0].error) throw loaded[0].error;
+        if (!loaded[0].data) throw new Error('The delay coding manual could not be downloaded.');
+        var bytes = await loaded[0].data.arrayBuffer();
+        if (!current()) return;
+        task = loaded[1].getDocument({ data:bytes });
+        var pdf = await task.promise;
+        var index = Object.create(null);
+        for (var pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+          if (!current()) return;
+          var page = await pdf.getPage(pageNumber);
+          var text = await page.getTextContent();
+          addDelayCodeReasonItems(index, text.items);
+        }
+        if (!current()) return;
+        if (!Object.keys(index).length) throw new Error('No delay code headings could be read from the manual.');
+        delayReasonIndex = index;
+        delayReasonOwner = userId;
+        delayReasonGeneration = generation;
+        delayReasonStatus = '';
+        refreshDelayCodeReasons();
+      } catch (error) {
+        if (!current()) return;
+        console.error('Could not load delay code reasons', error);
+        delayReasonStatus = 'Delay reason unavailable: ' + (error.message || 'Check References and your connection.');
+        refreshDelayCodeReasons();
+      } finally {
+        if (task) {
+          try { await task.destroy(); }
+          catch (error) { console.error('Could not close delay coding manual', error); }
+        }
+        if (sequence === delayReasonSequence && !current()) {
+          delayReasonIndex = null;
+          delayReasonOwner = null;
+          delayReasonStatus = 'Account changed; reopen the dialog to load the manual.';
+          refreshDelayCodeReasons();
+        }
+      }
+    }
+
+    function appendDelayCodeEntry(value) {
+      var container = document.getElementById('delay-codes-entries');
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:end;gap:8px;margin-top:8px;';
+      var group = document.createElement('div');
+      group.style.flex = '1';
+      var label = document.createElement('label');
+      label.style.cssText = 'display:block;font-size:12px;color:#374151;margin-bottom:4px;';
+      var input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'delay-code-entry';
+      input.placeholder = 'e.g. TDA 0032';
+      input.value = value || '';
+      input.style.cssText = 'width:100%;box-sizing:border-box;padding:7px;border:1px solid #D1D5DB;border-radius:8px;font-size:14px;';
+      var reason = document.createElement('div');
+      reason.className = 'delay-code-reason';
+      reason.setAttribute('aria-live', 'polite');
+      reason.style.cssText = 'font-size:12px;color:#4b5563;margin-top:3px;';
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Remove';
+      remove.style.cssText = 'background:#F3F4F6;border:1px solid #E5E7EB;border-radius:8px;cursor:pointer;';
+      input.addEventListener('input', updateDelayCodesModal);
+      remove.addEventListener('click', function() {
+        row.remove();
+        if (!container.children.length) appendDelayCodeEntry('');
+        updateDelayCodesModal();
+      });
+      group.appendChild(label);
+      group.appendChild(input);
+      group.appendChild(reason);
+      row.appendChild(group);
+      row.appendChild(remove);
+      container.appendChild(row);
+    }
+
+    function updateDelayCodesModal() {
+      var container = document.getElementById('delay-codes-entries');
+      var rows = Array.from(container.children);
+      var sum = 0, invalid = false, hasEmpty = false;
+      rows.forEach(function(row, index) {
+        var input = row.querySelector('input');
+        var label = row.querySelector('label');
+        input.id = 'delay-code-entry-' + (index + 1);
+        var reason = row.querySelector('.delay-code-reason');
+        reason.id = input.id + '-reason';
+        input.setAttribute('aria-describedby', reason.id);
+        label.htmlFor = input.id;
+        label.textContent = 'Delay Code ' + (index + 1);
+        row.querySelector('button').setAttribute('aria-label', 'Remove Delay Code ' + (index + 1));
+        if (!input.value.trim()) { input.removeAttribute('aria-invalid'); hasEmpty = true; return; }
+        var code = parseDepartureDelayCode(input.value);
+        input.setAttribute('aria-invalid', code ? 'false' : 'true');
+        if (code) sum += code.minutes; else invalid = true;
+      });
+      var remaining = delayCodesTotal === null ? null : delayCodesTotal - sum;
+      if (!invalid && !hasEmpty && remaining !== null && remaining > 0) {
+        appendDelayCodeEntry('');
+        return updateDelayCodesModal();
+      }
+      while (rows.length > 1 && remaining !== null && remaining <= 0 && !rows[rows.length - 1].querySelector('input').value.trim()) {
+        rows.pop().remove();
+      }
+      var suggestion = departureDelayCodeSuggestion();
+      var firstCode = parseDepartureDelayCode(rows[0].querySelector('input').value);
+      var firstSuggestion = suggestion && suggestion.entries && suggestion.entries[0];
+      document.getElementById('delay-codes-use-suggestion').hidden =
+        !firstSuggestion || (firstCode && firstCode.value === firstSuggestion.code + ' ' + delayDuration(firstSuggestion.minutes, ''));
+      var status = document.getElementById('delay-codes-status');
+      if (invalid) {
+        status.textContent = 'Enter each code and duration, for example TDA 0032.';
+      } else if (remaining === null) {
+        status.textContent = 'The total delay is unavailable; check the times and code manually.';
+      } else if (remaining < 0) {
+        status.textContent = Math.abs(remaining) + ' min exceeds the actual departure delay.';
+      } else if (remaining > 0) {
+        status.textContent = remaining + ' min remain to code.';
+      } else {
+        status.textContent = 'All delay minutes are coded.';
+      }
+      status.style.color = invalid || (remaining !== null && remaining < 0) ? '#b91c1c' : '#365b57';
+      refreshDelayCodeReasons();
+      return { invalid:invalid, remaining:remaining };
+    }
+
+    function openDelayCodesModal(returnFocus) {
+      var modal = document.getElementById('delay-codes-modal');
+      var container = document.getElementById('delay-codes-entries');
+      var std = delayClockMinutes(state.dep_std);
+      var atd = delayClockMinutes(depActual[25]);
+      var total = std === null || atd === null ? null : getTimeVariance(std, atd);
+      delayCodesTotal = total !== null && total >= 0 ? total : null;
+      syncDepartureDelayCodeSuggestion();
+      var hint = document.getElementById('dep-delay-code-hint');
+      if (hint.hidden) {
+        hint.textContent = 'No automatic suggestion is available.';
+        hint.hidden = false;
+      }
+      container.replaceChildren();
+      var existing = (state.dep_delay_codes || '').split('/');
+      existing.forEach(function(value) { if (value.trim()) appendDelayCodeEntry(value.trim()); });
+      if (!container.children.length) appendDelayCodeEntry('');
+      updateDelayCodesModal();
+      delayCodesReturnFocus = returnFocus && returnFocus.nodeType === 1 ? returnFocus : document.activeElement;
+      if (delayCodesReturnFocus === document.body) {
+        delayCodesReturnFocus = [
+          document.querySelector('.log-btn[data-ms-type="dep"][data-ms-idx="25"]'),
+          document.getElementById('edit-delay-codes')
+        ].find(function(el) { return el && el.getClientRects().length; }) || null;
+      }
+      modal.style.display = 'flex';
+      loadDelayCodeReasons();
+      var inputs = container.querySelectorAll('input');
+      inputs[inputs.length - 1].focus();
+    }
+
+    function closeDelayCodesModal() {
+      document.getElementById('delay-codes-modal').style.display = 'none';
+      delayReasonSequence++;
+      delayReasonIndex = null;
+      delayReasonOwner = null;
+      delayReasonStatus = 'Open the dialog to load the delay coding manual.';
+      if (delayCodesReturnFocus && delayCodesReturnFocus.isConnected) delayCodesReturnFocus.focus();
+      delayCodesReturnFocus = null;
+    }
+
+    function saveDelayCodesModal() {
+      var result = updateDelayCodesModal();
+      if (result.invalid || (result.remaining !== null && result.remaining < 0)) {
+        showToast('Correct the delay codes before saving.', 'red');
+        return;
+      }
+      var codes = Array.from(document.querySelectorAll('#delay-codes-entries input')).map(function(input) {
+        return input.value.trim() ? parseDepartureDelayCode(input.value).value : '';
+      }).filter(Boolean).join(' / ');
+      var suggestion = departureDelayCodeSuggestion();
+      var wasAuto = !state._depDelayCodeManual && (!state.dep_delay_codes || state.dep_delay_codes === state._depDelayCodeAuto);
+      var isAuto = wasAuto && suggestion && codes === suggestion.value;
+      state.dep_delay_codes = codes;
+      state._depDelayCodeAuto = isAuto ? codes : '';
+      state._depDelayCodeManual = !isAuto;
+      document.getElementById('f-dep_delay_codes').value = codes;
+      syncDepartureDelayCodeSuggestion();
+      closeDelayCodesModal();
+      persistCompleteFlight(true);
+    }
+
+    function useSuggestedDelayCode() {
+      var suggestion = departureDelayCodeSuggestion();
+      var first = suggestion && suggestion.entries && suggestion.entries[0];
+      if (!first) return;
+      var input = document.querySelector('#delay-codes-entries input');
+      input.value = first.code + ' ' + delayDuration(first.minutes, '');
+      updateDelayCodesModal();
+      input.focus();
+    }
+
     function numOrZero(v) { var n = parseInt(v); return isNaN(n) ? 0 : n; }
     function getPaxTotal(keys) {
       return keys.reduce(function(total, key) { return total + numOrZero(state[key]); }, 0);
@@ -4118,7 +4612,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var count = document.getElementById('header-reminder-count');
       if (count) {
         var total = headerReminderQueue.length;
-        count.hidden = !total;
+        count.hidden = total < 2;
         count.textContent = total ? String(total) : '';
         count.setAttribute('aria-label', total + (total === 1 ? ' reminder pending action' : ' reminders pending action'));
         count.title = count.getAttribute('aria-label');
@@ -4183,6 +4677,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       updateETDCountdown();
       maybePromptNotices(type, idx, hadTime);
       persistCompleteFlight(false);
+      if (type === 'dep' && idx === 25) openDelayCodesModal();
     }
     function resetTime(type, idx) {
       if (type === 'arr') delete arrActual[idx];
@@ -4312,6 +4807,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       updateArrPaxTotal();
       updateHeaderFlightNum();
       autoCalculateDepDelay();
+      syncDepartureDelayCodeSuggestion();
     }
 
     function underloadDifferenceKg() {
@@ -4405,7 +4901,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       
       var etdTotalMins = etdHours * 60 + etdMins;
       var stdTotalMins = stdHours * 60 + stdMins;
-      var delayMins = etdTotalMins - stdTotalMins;
+      var delayMins = getTimeVariance(stdTotalMins, etdTotalMins);
       
       var sign = delayMins < 0 ? '-' : '+';
       delayMins = Math.abs(delayMins);
@@ -4457,7 +4953,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             '</span>';
         }
         var variance = formatTimeVariance(diffMin);
-        var targetTdStyle = ((shift > 0 || (type === 'dep' && Number(state._etdResetShift) !== 0 && state._etdResetOriginal)) && target !== null && i > lastLoggedIndex) ? ' style="color:#DC2626;font-weight:700;"' : '';
+        var targetTdStyle = ((shift !== 0 || (type === 'dep' && Number(state._etdResetShift) !== 0 && state._etdResetOriginal)) && target !== null && i > lastLoggedIndex) ? ' style="color:#DC2626;font-weight:700;"' : '';
         var varianceColor = diffMin > 0 ? '#DC2626' : '#059669';
         html += '<tr><td>' + act.name + '</td><td' + targetTdStyle + '>' + targetStr + '</td><td>' + actualCell + '</td><td style="text-align:center;font-weight:600;color:' + varianceColor + ';">' + variance + '</td>' +
           '<td class="activity-spacer" aria-hidden="true"></td></tr>';
@@ -4466,28 +4962,31 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       return targetsOut;
     }
 
-    // Standard turnaround is 95 min (ATA -> target ATD). Departure PTS moves
-    // only by the portion of ATA + 95 minutes that exceeds STD.
-    function computeDepTurnaroundShift() {
+    // Compare ATA with the original ETD, not the ETD produced by this adjustment.
+    function computeDepTurnaroundAdjustment() {
       var ataMin = arrActual[0] ? parseTime(arrActual[0]) : null;
-      var targetAtdMin = parseTime(state.dep_std);
-      if (ataMin === null || targetAtdMin === null) return 0;
-      var ataAbs = ataMin;
-      var targetAtdAbs = targetAtdMin;
-      // A much earlier clock time represents a genuine next-day departure. Do not
-      // otherwise roll the target forward merely because ATA has passed it.
-      if (targetAtdAbs < ataMin - 720) targetAtdAbs += 1440;
-      var requiredAtdAbs = ataAbs + 95;
-      return requiredAtdAbs > targetAtdAbs ? (requiredAtdAbs - targetAtdAbs) : 0;
+      var stdMin = parseTime(state.dep_std);
+      var reset = state._etdResetOriginal;
+      var autoTimes = reset && reset.autoTimes ? reset.autoTimes : _autoDepTimes;
+      var etd = reset && reset.fields ? reset.fields.dep_etd : state.dep_etd;
+      if (autoTimes.etd && etd === autoTimes.etd) etd = autoTimes.etdBeforeCompression;
+      var etdMin = parseTime(etd);
+      if (ataMin === null || stdMin === null || etdMin === null) return null;
+      if (getTimeVariance(ataMin, etdMin) > 95) return null;
+      return getTimeVariance(stdMin, ataMin) + 95;
+    }
+
+    function computeDepTurnaroundShift() {
+      var adjustment = computeDepTurnaroundAdjustment();
+      return adjustment === null ? 0 : adjustment;
     }
 
     // Track last auto-computed values so manual user edits are not overwritten
     var _autoDepTimes = { etd: null, etdBeforeCompression: null, etaBeforeCompression: null, board: null, dct: null, gateclose: null };
 
-    // Auto-populate ETD / Board Time / DCT / Gate Close from the (possibly
-    // compressed) departure targets, based on the 95-min turnaround.
+    // Auto-populate ETD / Board Time / DCT / Gate Close from departure targets.
     // depTargets indices: 13 Boarding Signal Released, 23 Last Pax Door Closed, 25 ATD.
-    function syncDepAutoTimeFields(depTargets, shift) {
+    function syncDepAutoTimeFields(depTargets) {
       if (!depTargets) return;
       function applyField(key, elId, autoKey, minutes, force) {
         if (minutes === null || minutes === undefined) return;
@@ -4501,12 +5000,17 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         _autoDepTimes[autoKey] = v;
       }
       var atdTarget = depTargets[25];
-      if (shift > 0 && atdTarget !== null && atdTarget !== undefined) {
-        if (_autoDepTimes.etd === null) {
+      var resetTarget = state._etdResetOriginal && state._etdResetOriginal.resetTarget;
+      if (parseTime(resetTarget) !== null) {
+        state.dep_etd = resetTarget;
+        var resetEtdField = document.getElementById('f-dep_etd');
+        if (resetEtdField) resetEtdField.value = resetTarget;
+      } else if (computeDepTurnaroundAdjustment() !== null && atdTarget !== null && atdTarget !== undefined) {
+        if (_autoDepTimes.etd === null || (!state._etdResetOriginal && state.dep_etd !== _autoDepTimes.etd)) {
           _autoDepTimes.etdBeforeCompression = state.dep_etd || '';
           _autoDepTimes.etaBeforeCompression = state.dep_eta_hkg || '';
         }
-        // ATD becomes the new ETD when the schedule is compressed (force overwrite)
+        // ATD becomes the new ETD when the turnaround is adjusted.
         applyField('dep_etd', 'f-dep_etd', 'etd', atdTarget, true);
       } else {
         if (_autoDepTimes.etd !== null) {
@@ -4606,6 +5110,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var original = {
         shift: Number(state._etdResetShift) || 0,
         autoTimes: Object.assign({}, _autoDepTimes),
+        resetTarget: etdValue,
         frozenTargets: depTargets.slice(0, lastLoggedIndex + 1),
         fields: {}
       };
@@ -4674,8 +5179,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       attachActivityListeners();
       updateATAFromArrival();
       syncBaggageAutoFields();
-      syncDepAutoTimeFields(depTargets, depShift);
+      syncDepAutoTimeFields(depTargets);
       autoCalculateDepDelay();
+      syncDepartureDelayCodeSuggestion();
       if (typeof updateETDCountdown === 'function') updateETDCountdown();
       restoreActivityScroll(scrollAnchor);
     }
@@ -4738,6 +5244,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
               renderActivities(type, idx); updateETDCountdown();
               maybePromptNotices(type, idx, hadTime);
               persistCompleteFlight(false);
+              if (type === 'dep' && idx === 25 && n !== cur) openDelayCodesModal();
             } else { showToast('Time out of range (HH 0-23, MM/SS 0-59)', 'red'); }
           }
 
@@ -5060,7 +5567,7 @@ function renderPaxLoadTable() {
       fld('STD','dep_std'); fld('ETD','dep_etd'); fld('Board Time','dep_board_time');
       fld('DCT','dep_dct'); fld('Gate Close','dep_gate_close'); fld('BLK','dep_blk');
       fld('FT','dep_ft'); fld('ETA HKG','dep_eta_hkg'); fld('STA HKG','dep_sta_hkg');
-      fld('Delay Code(s) ex HKG','dep_delay');
+      fld('Delay','dep_delay'); fld('Delay Code(s)','dep_delay_codes');
       lines.push('');
 
       sec('DEPARTURE CREW');
@@ -6840,6 +7347,7 @@ function renderPaxLoadTable() {
         state: statePayload,
         arrActual: arrActual,
         depActual: depActual,
+        _autoDepTimes: Object.assign({}, _autoDepTimes),
         _replace_state: !!compact
       };
       Object.keys(OPERATIONAL_TEXT_FIELDS).forEach(function(textareaId) {
@@ -7381,6 +7889,10 @@ function renderPaxLoadTable() {
       Object.keys(depActual).forEach(function(k) { delete depActual[k]; });
       if (data.arrActual) Object.assign(arrActual, data.arrActual);
       if (data.depActual) Object.assign(depActual, data.depActual);
+      Object.keys(_autoDepTimes).forEach(function(k) {
+        _autoDepTimes[k] = data._autoDepTimes && typeof data._autoDepTimes[k] === 'string'
+          ? data._autoDepTimes[k] : null;
+      });
 
       var textFields = OPERATIONAL_TEXT_FIELDS;
       Object.keys(textFields).forEach(function(id) {
@@ -7690,32 +8202,31 @@ function renderPaxLoadTable() {
       lastParsedResult = null;
     }
 
-    // Arrival actuals adjust arrival targets; departure uses STD plus the turnaround shift.
+    // Arrival targets follow ATA, not later actuals; departure uses the turnaround shift.
     // Shared by the table, reports and countdowns; retains schedule minutes across midnight.
     function computeActivityTargets(defs, baseTimeKey, shift, actualObj) {
       var baseMin = parseTime(state[baseTimeKey]);
       var targetShift = (shift || 0) + (baseTimeKey === 'dep_std' ? (Number(state._etdResetShift) || 0) : 0);
       var frozenTargets = baseTimeKey === 'dep_std' && state._etdResetOriginal && state._etdResetOriginal.frozenTargets;
+      var resetTarget = baseTimeKey === 'dep_std' && state._etdResetOriginal
+        ? parseTime(state._etdResetOriginal.resetTarget) : null;
+      if (baseMin !== null && resetTarget !== null) targetShift = getTimeVariance(baseMin, resetTarget);
       var out = [];
       var prevOrigTarget = null;
-      var drift = 0;
+      var ataMin = baseTimeKey === 'eta' ? parseTime(actualObj[0]) : null;
       for (var i = 0; i < defs.length; i++) {
         var act = defs[i];
         var origTarget = null;
-        if (act.offset !== null && baseMin !== null) {
-          origTarget = baseMin + act.offset + targetShift;
+        var activityBase = i > 0 && ataMin !== null ? ataMin : baseMin;
+        if (act.offset !== null && activityBase !== null) {
+          origTarget = activityBase + act.offset + targetShift;
           prevOrigTarget = origTarget;
         } else if (act.offset === null && prevOrigTarget !== null) {
           origTarget = prevOrigTarget;
         }
-        var target = origTarget !== null ? origTarget + drift : null;
+        var target = origTarget;
         if (Array.isArray(frozenTargets) && i < frozenTargets.length) target = frozenTargets[i];
         out.push(target);
-        var logged = actualObj[i];
-        if (baseTimeKey !== 'dep_std' && target !== null && logged) {
-          var diff = getTimeVariance(target, parseTime(logged));
-          if (diff !== null) drift = target + diff - origTarget;
-        }
       }
       return out;
     }
@@ -9937,7 +10448,7 @@ function renderPaxLoadTable() {
         ),
         arrPtsHtml ? section('Arrival Precision Timing Schedule', arrPtsHtml) : section('Arrival Precision Timing Schedule', ''),
         section('Departure Flight Info',
-          row('STD',v('dep_std'))+row('ETD',v('dep_etd'))+row('Delay Code(s)',v('dep_delay'))+
+          row('STD',v('dep_std'))+row('ETD',v('dep_etd'))+row('Delay',v('dep_delay'))+row('Delay Code(s)',v('dep_delay_codes'))+
           row('Board Time',v('dep_board_time'))+row('Gate Close',v('dep_gate_close'))+
           row('DCT',v('dep_dct'))+row('FT',v('dep_ft'))+row('BLK',v('dep_blk'))+
           row('ETA HKG',v('dep_eta_hkg'))+row('STA HKG',v('dep_sta_hkg'))
@@ -12303,6 +12814,11 @@ function renderPaxLoadTable() {
     function clearReferencesOnSignOut() {
       invalidateReferenceLoad();
       referenceAuthGeneration++;
+      delayReasonSequence++;
+      delayReasonIndex = null;
+      delayReasonOwner = null;
+      delayReasonStatus = 'Sign in to access the delay coding manual in References.';
+      refreshDelayCodeReasons();
       referenceSnapshotUserId = null;
       referenceDocuments = [];
       referenceFolders = [];
@@ -12364,6 +12880,27 @@ function renderPaxLoadTable() {
         if (event.target === etdRevertModal) closeEtdRevertConfirm();
       });
       safeOn('etd-reset-apply', applyEtdReset);
+      safeOn('edit-delay-codes', openDelayCodesModal);
+      safeOn('delay-codes-save', saveDelayCodesModal);
+      safeOn('delay-codes-cancel', closeDelayCodesModal);
+      safeOn('delay-codes-use-suggestion', useSuggestedDelayCode);
+      var delayCodesModal = document.getElementById('delay-codes-modal');
+      delayCodesModal.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          closeDelayCodesModal();
+        } else if (event.key === 'Tab') {
+          var focusable = Array.from(delayCodesModal.querySelectorAll('input, button')).filter(function(el) {
+            return !el.hidden && !el.disabled;
+          });
+          var first = focusable[0], last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault(); last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault(); first.focus();
+          }
+        }
+      });
       safeOn('etd-reset-cancel', function() {
         var modal = document.getElementById('etd-reset-modal');
         if (modal) modal.style.display = 'none';
@@ -12749,6 +13286,11 @@ function renderPaxLoadTable() {
         } else {
           state[key] = el.value;
         }
+        if (key === 'dep_delay_codes') {
+          state._depDelayCodeAuto = '';
+          state._depDelayCodeManual = true;
+        }
+        if (key === 'delayCode' || key === 'dep_delay_codes') syncDepartureDelayCodeSuggestion();
         if (el.tagName === 'TEXTAREA') autosizeTextarea(el);
         if (key === 'flight') updateHeaderFlightNum();
         if (key.indexOf('arr_pax') === 0) updateArrPaxTotal();
@@ -12768,6 +13310,19 @@ function renderPaxLoadTable() {
         }
         refreshSummarySpans();
         refreshFinalLoading();
+      });
+
+      var inboundDelayInput = document.getElementById('f-delayCode');
+      inboundDelayInput.addEventListener('change', function() {
+        state.delayCode = this.value;
+        syncDepartureDelayCodeSuggestion();
+        if (depActual[25] && delayCodesModal.style.display !== 'flex') openDelayCodesModal(this);
+      });
+      inboundDelayInput.addEventListener('keydown', function(event) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          this.blur();
+        }
       });
 
       function queueFlightAutosave(event) {
