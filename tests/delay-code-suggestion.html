@@ -20,6 +20,7 @@
       }
       function configure(inbound, std, ata, atd) {
         w.state.delayCode = inbound;
+        w.state.sta = '';
         w.state.dep_std = std;
         w.state.dep_delay_codes = '';
         w.state._depDelayCodeAuto = '';
@@ -45,7 +46,49 @@
 
         configure('ROR 0347 / TDA 0057 / IAK 0004', '01:05', '01:38', '03:45');
         check(w.state.dep_delay_codes === 'RAR 0208', 'confirmed example');
+        w.state.dep_eta_hkg = '13:00';
+        w.state.dep_sta_hkg = '12:30';
+        w.updateETDCountdown();
+        check(!d.getElementById('dep-std-disruption'), 'STD disruption text is removed');
+        check(/Disruption: Delay \+02:40/.test(d.getElementById('etd-countdown').textContent), 'header disruption remains visible');
+        ['etd-countdown', 'etd-countdown-m'].forEach(function(id) {
+          var header = d.getElementById(id);
+          var spans = Array.from(header.querySelectorAll('span'));
+          var disruption = spans.find(function(span) { return /Disruption: Delay/.test(span.textContent); });
+          check(w.getComputedStyle(spans[0]).color === 'rgb(255, 255, 255)' &&
+            w.getComputedStyle(disruption).color === 'rgb(252, 165, 165)', 'departed time stays white and disruption is red: ' + id);
+          var zones = Array.from(header.querySelectorAll('small'));
+          check(zones.length === 2 && zones.every(function(zone) { return w.getComputedStyle(zone).color === 'rgb(255, 255, 255)'; }),
+            'departure and HKG zones stay white after departure: ' + id);
+        });
         check(d.getElementById('dep-delay-code-hint').textContent.startsWith('RAR 0208 - Open the dialog to load the delay coding manual.\nTotal Delay: 02:40'), 'suggestion and total delay');
+        configure('ROR 0347', '01:05', '00:00', '01:05');
+        w.updateETDCountdown();
+        check(w.getComputedStyle(d.getElementById('etd-countdown').querySelector('span')).color === 'rgb(255, 255, 255)' &&
+          !/Disruption: Delay/.test(d.getElementById('etd-countdown').textContent), 'on-time departure remains white');
+        var RealDate = w.Date;
+        try {
+          [0, 3].forEach(function(hour) {
+            w.Date = class extends RealDate {
+              constructor(...args) { if (args.length) super(...args); else super(2026, 0, 1, hour, 0); }
+            };
+            configure('ROR 0347', '01:05', '', '');
+            w.state.dep_etd = '02:00';
+            w.updateETDCountdown();
+            ['etd-countdown', 'etd-countdown-m'].forEach(function(id) {
+              var spans = Array.from(d.getElementById(id).querySelectorAll('span'));
+              var disruption = spans.find(function(span) { return /Disruption: Delay/.test(span.textContent); });
+              check(disruption && w.getComputedStyle(spans[0]).color === 'rgb(252, 165, 165)' &&
+                w.getComputedStyle(disruption).color === 'rgb(252, 165, 165)',
+                'scheduled departure and delay are red before and after ETD: ' + id + ' hour ' + hour);
+              var zones = Array.from(d.getElementById(id).querySelectorAll('small'));
+              check(zones.length === 2 && zones.every(function(zone) { return w.getComputedStyle(zone).color === 'rgb(255, 255, 255)'; }),
+                'departure and HKG zones stay white before departure: ' + id + ' hour ' + hour);
+            });
+          });
+        } finally { w.Date = RealDate; }
+        w.state.dep_eta_hkg = '';
+        w.state.dep_sta_hkg = '';
         configure('ROR 0347', '01:05', '01:38', '02:50');
         check(w.state.dep_delay_codes === 'RAR 0145', 'less than 95 minutes');
         configure('ROR 0347', '01:05', '01:38', '03:13');
@@ -81,6 +124,20 @@
         configure('', '01:05', '01:38', '03:45');
         check(!w.state.dep_delay_codes, 'no local weather is assumed without an inbound delay');
 
+        configure('ROR 0347', '13:00', '11:30', '13:30');
+        check(!!w.state.dep_delay_codes, 'arrival delay remains unknown without STA');
+        var staInput = d.getElementById('f-sta');
+        staInput.value = '11:30';
+        staInput.dispatchEvent(new w.Event('input', { bubbles:true }));
+        check(!w.state.dep_delay_codes && !w.departureDelayCodeSuggestion(),
+          'on-time arrival clears an automatic reactionary suggestion');
+        staInput.value = '11:40';
+        staInput.dispatchEvent(new w.Event('input', { bubbles:true }));
+        check(!w.state.dep_delay_codes, 'early arrival does not suggest reactionary codes');
+        staInput.value = '11:20';
+        staInput.dispatchEvent(new w.Event('input', { bubbles:true }));
+        check(!!w.state.dep_delay_codes, 'a late arrival allows reactionary suggestions');
+
         configure('ROR 0347', '01:05', '01:38', '03:45');
         w.depActual[25] = '03:00';
         w.renderActivities();
@@ -112,6 +169,7 @@
           field.value = value;
           field.dispatchEvent(new w.Event('input', { bubbles:true }));
         }
+        check(d.getElementById('delay-codes-title').textContent === 'Suggested Delay Code(s)', 'arrival-related suggestion title');
         editCode(1, 'TDA 0015');
         check(entries.querySelectorAll('input').length === 3 && /17 min remain/.test(d.getElementById('delay-codes-status').textContent), 'additional row for remaining minutes');
         editCode(2, 'IAK 0018');
@@ -144,6 +202,134 @@
         d.getElementById('delay-codes-cancel').click();
         w.renderActivities();
         check(modal.style.display === 'none', 'rendering does not reopen dialog');
+
+        configure('', '13:00', '11:30', '');
+        w.state.sta = '11:30';
+        w.renderActivities();
+        enterTime('dep', 25, '13:30');
+        check(modal.style.display === 'flex' && d.getElementById('delay-codes-title').textContent === 'Delay Code(s) required:',
+          'on-time arrival with delayed departure requests codes');
+        check(d.getElementById('dep-delay-code-hint').hidden &&
+          !d.getElementById('dep-delay-code-hint').textContent &&
+          /30 min remain/.test(d.getElementById('delay-codes-status').textContent),
+          'manual prompt omits the hint and still shows the remaining delay');
+        check(entries.querySelectorAll('input').length === 1 && !entries.querySelector('input').value &&
+          !entries.querySelector('input').placeholder &&
+          d.getElementById('delay-codes-use-suggestion').hidden, 'manual prompt starts with a blank code field and no sample text');
+        editCode(0, 'WRK 0010');
+        check(entries.querySelectorAll('input').length === 2 && !entries.querySelectorAll('input')[1].placeholder &&
+          /20 min remain/.test(d.getElementById('delay-codes-status').textContent),
+          'manual prompt requests another code for the remaining delay');
+        editCode(1, 'WGI 0020');
+        d.getElementById('delay-codes-save').click();
+        check(modal.style.display === 'none' && w.state.dep_delay_codes === 'WRK 0010 / WGI 0020' &&
+          d.getElementById('f-dep_delay_codes').value === 'WRK 0010 / WGI 0020',
+          'manual codes populate the departure field on save');
+        w.state.sta = '11:20';
+        w.state.delayCode = 'ROR 0347';
+        w.syncDepartureDelayCodeSuggestion();
+        check(w.state.dep_delay_codes === 'WRK 0010 / WGI 0020', 'manual codes survive subsequent arrival changes');
+
+        configure('', '13:00', '', '13:30');
+        w.openDelayCodesModal();
+        check(d.getElementById('delay-codes-title').textContent === 'Delay Code(s) required:' &&
+          !/No arrival delay/.test(d.getElementById('dep-delay-code-hint').textContent),
+          'missing arrival data requests codes without claiming an on-time arrival');
+        d.getElementById('delay-codes-cancel').click();
+
+        configure('ROR 0347', '00:10', '00:00:10', '00:20');
+        w.state.sta = '23:59:30';
+        w.syncDepartureDelayCodeSuggestion();
+        check(!!w.state.dep_delay_codes, 'late arrival across midnight allows a suggestion');
+        w.state.sta = '00:00:10';
+        w.syncDepartureDelayCodeSuggestion();
+        check(!w.state.dep_delay_codes, 'on-time arrival with seconds suppresses the suggestion');
+        w.state.sta = '00:00:00';
+        w.syncDepartureDelayCodeSuggestion();
+        check(!!w.state.dep_delay_codes, 'arrival seconds distinguish late from on-time');
+
+        [
+          { name:'early', std:'01:05', hour:1, minute:4, opens:false },
+          { name:'on time', std:'01:05', hour:1, minute:5, opens:false },
+          { name:'one minute late', std:'01:05', hour:1, minute:6, opens:true },
+          { name:'missing STD', std:'', hour:1, minute:6, opens:false },
+          { name:'invalid STD', std:'25:00', hour:1, minute:6, opens:false },
+          { name:'after midnight', std:'23:59', hour:0, minute:0, opens:true }
+        ].forEach(function(test) {
+          configure('ROR 0347', test.std, '00:00', '');
+          w.renderActivities();
+          w.Date = class extends NativeDate {
+            constructor(...args) {
+              if (args.length) super(...args);
+              else super(2026, 0, 1, test.hour, test.minute);
+            }
+          };
+          try { d.querySelector('.log-btn[data-ms-type="dep"][data-ms-idx="25"]').click(); }
+          finally { w.Date = NativeDate; }
+          check((modal.style.display === 'flex') === test.opens, 'ATD log popup: ' + test.name);
+          check(!!w.state.dep_delay_codes === test.opens, 'ATD log automatic coding: ' + test.name);
+          if (test.opens) d.getElementById('delay-codes-cancel').click();
+        });
+
+        [
+          { name:'early', std:'01:05', atd:'01:04:59', opens:false },
+          { name:'on time', std:'01:05', atd:'01:05:00', opens:false },
+          { name:'59 seconds late', std:'01:05', atd:'01:05:59', opens:false },
+          { name:'one minute late', std:'01:05', atd:'01:06:00', opens:true },
+          { name:'seconds in STD and ATD under a minute apart', std:'01:05:30', atd:'01:06:29', opens:false },
+          { name:'seconds in STD and ATD one minute apart', std:'01:05:30', atd:'01:06:30', opens:true },
+          { name:'missing STD', std:'', atd:'01:06:00', opens:false },
+          { name:'invalid STD', std:'25:00', atd:'01:06:00', opens:false },
+          { name:'midnight under a minute', std:'23:59:30', atd:'00:00:29', opens:false },
+          { name:'midnight one minute late', std:'23:59:30', atd:'00:00:30', opens:true }
+        ].forEach(function(test) {
+          configure('ROR 0347', test.std, '00:00', '');
+          w.renderActivities();
+          enterTime('dep', 25, test.atd);
+          check((modal.style.display === 'flex') === test.opens, 'manual ATD popup: ' + test.name);
+          check(!!w.state.dep_delay_codes === test.opens, 'manual ATD automatic coding: ' + test.name);
+          if (test.opens) d.getElementById('delay-codes-cancel').click();
+        });
+
+        configure('ROR 0347', '01:05:30', '00:00', '');
+        w.renderActivities();
+        enterTime('dep', 25, '01:07:29');
+        check(w.state.dep_delay_codes === 'RAR 0001' && /All delay minutes/.test(d.getElementById('delay-codes-status').textContent),
+          'partial minutes are excluded from both the suggestion and allocation limit');
+        d.getElementById('delay-codes-cancel').click();
+
+        configure('ROR 0347', '01:05', '00:00', '01:07');
+        w.renderActivities();
+        enterTime('dep', 25, '01:05:59');
+        check(modal.style.display === 'none' && !w.state.dep_delay_codes, 'changing ATD below one minute clears automatic codes without opening');
+        configure('ROR 0347', '01:05', '00:00', '01:07');
+        w.state.dep_delay_codes = 'TDA 0002';
+        w.state._depDelayCodeAuto = '';
+        w.state._depDelayCodeManual = true;
+        w.renderActivities();
+        enterTime('dep', 25, '01:04');
+        check(modal.style.display === 'none' && w.state.dep_delay_codes === 'TDA 0002', 'changing ATD to early preserves manual codes without opening');
+
+        [
+          { name:'early', std:'01:05', atd:'01:04', opens:false },
+          { name:'on time', std:'01:05', atd:'01:05', opens:false },
+          { name:'under one minute', std:'01:05', atd:'01:05:59', opens:false },
+          { name:'one minute late', std:'01:05', atd:'01:06', opens:true },
+          { name:'missing STD', std:'', atd:'01:06', opens:false },
+          { name:'invalid STD', std:'25:00', atd:'01:06', opens:false },
+          { name:'missing ATD', std:'01:05', atd:'', opens:false },
+          { name:'invalid ATD', std:'01:05', atd:'01:99', opens:false },
+          { name:'after midnight', std:'23:59', atd:'00:00', opens:true }
+        ].forEach(function(test) {
+          configure('ROR 0347', test.std, '00:00', test.atd);
+          var inboundField = d.getElementById('f-delayCode');
+          inboundField.value = 'TDA 0347';
+          inboundField.dispatchEvent(new w.Event('input', { bubbles:true }));
+          inboundField.dispatchEvent(new w.Event('change', { bubbles:true }));
+          check((modal.style.display === 'flex') === test.opens, 'inbound edit popup: ' + test.name);
+          check(!!w.state.dep_delay_codes === test.opens, 'inbound edit automatic coding: ' + test.name);
+          if (test.opens) d.getElementById('delay-codes-cancel').click();
+        });
 
         configure('ROR 0360', '01:05', '01:38', '03:45');
         w.openDelayCodesModal();
@@ -209,7 +395,32 @@
         inbound.dispatchEvent(new w.Event('change', { bubbles:true }));
         check(modal.style.display === 'none', 'inbound edit does not open dialog before ATD');
 
+        w.unlockFields();
+        configure('', '01:05', '01:38', '');
+        check(!input.readOnly, 'empty departure code field is editable');
+        input.dispatchEvent(new w.Event('focus'));
+        input.value = 'R';
+        input.dispatchEvent(new w.Event('input', { bubbles:true }));
+        check(!input.readOnly, 'typing the first code is not interrupted');
+        input.value = 'RAR 0034';
+        input.dispatchEvent(new w.Event('input', { bubbles:true }));
+        input.dispatchEvent(new w.Event('change', { bubbles:true }));
+        check(input.readOnly && input.classList.contains('delay-codes-readonly'), 'committed departure code is read-only and greyed out');
+        check(!d.getElementById('edit-delay-codes').hidden, 'edit button is available before ATD when a code exists');
+        d.getElementById('edit-delay-codes').click();
+        editCode(0, 'RAN 0015');
+        d.getElementById('delay-codes-save').click();
+        check(input.value === 'RAN 0015' && input.readOnly, 'modal saves edits and keeps the field read-only');
+        w.lockFields();
+        w.unlockFields();
+        check(input.readOnly && input.classList.contains('delay-codes-readonly'), 'global edit mode does not unlock an entered code');
+        d.getElementById('edit-delay-codes').click();
+        entries.querySelector('button').click();
+        d.getElementById('delay-codes-save').click();
+        check(!input.value && !input.readOnly, 'clearing all codes permits a new direct entry');
+
         configure('ROR 0347', '01:05', '01:38', '03:45');
+        check(input.readOnly && !d.getElementById('edit-delay-codes').hidden, 'automatically populated code is read-only');
         var saved = JSON.stringify(w.buildLocalSavePayload());
         var originalGetItem = w.Storage.prototype.getItem;
         w.Storage.prototype.getItem = function(key) {
