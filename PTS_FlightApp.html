@@ -307,23 +307,19 @@ document.addEventListener('DOMContentLoaded', function() {
       .header-reminders { display:flex; flex-direction:column; align-items:flex-start; max-width:100%; position:relative; z-index:21; }
       .header-reminders:not(:has(.header-reminder:not([hidden]))) { display:none; }
       .header-reminder {
-        display:flex; align-items:center; justify-content:flex-start; gap:5px; width:max-content; max-width:calc(100vw - 130px);
+        display:flex; align-items:center; justify-content:flex-start; gap:5px; width:600px; max-width:calc(100vw - 130px);
         min-height:30px; padding:4px 8px; border:0; border-radius:0;
         background:#b91c1c; color:#fff; font:700 13px Arial,sans-serif;
         text-align:left; white-space:normal; cursor:pointer;
       }
       .header-reminder .reminder-message { min-width:0; overflow-wrap:anywhere; }
-      #triangle-handshake-ack { min-width:min(500px, calc(100vw - 130px)); }
-      #notices-ack-ok { width:min(600px, calc(100vw - 130px)); }
-      #triangle-handshake-ack .reminder-close, #notices-ack-ok .reminder-close { margin-left:auto; }
+      .header-reminder .reminder-close { margin-left:auto; }
       .header-reminder-count { flex:0 0 auto; margin-left:auto; padding:0; color:inherit; font:inherit; }
       .header-reminder-count[hidden] { display:none; }
       #gate-closing-reminder-ack.gate-closing-approaching { background:#ffd700; color:#000; }
       .header-reminder svg { flex:0 0 16px; }
       .header-reminder .reminder-close { box-sizing:content-box; flex:0 0 14px; padding-left:5px; }
-      .header-reminder-count:not([hidden]) + .reminder-close { padding-left:0; }
-      #triangle-handshake-ack .header-reminder-count:not([hidden]) + .reminder-close,
-      #notices-ack-ok .header-reminder-count:not([hidden]) + .reminder-close { margin-left:0; }
+      .header-reminder-count:not([hidden]) + .reminder-close { padding-left:0; margin-left:0; }
       .header-reminder[hidden] { display:none; }
       .header-reminder:focus-visible { outline:2px solid #fff; outline-offset:2px; }
       @media (min-width:768px) {
@@ -339,8 +335,6 @@ document.addEventListener('DOMContentLoaded', function() {
         #hdr-mobile > div:first-child > div:first-child > div:last-child > div:first-child:has(.header-reminder:not([hidden])) { overflow:visible !important; }
         #header-update-group-m .header-reminders { margin-top:28px; }
         #hdr-mobile .header-reminder { max-width:calc(100vw - 80px); font-size:13px !important; }
-        #hdr-mobile #triangle-handshake-ack { min-width:min(500px, calc(100vw - 80px)); }
-        #hdr-mobile #notices-ack-ok { width:min(600px, calc(100vw - 80px)); }
       }
       @media (max-width:380px) {
         #hdr-mobile > div:first-child:has(.header-reminder:not([hidden])) { flex-wrap:wrap !important; }

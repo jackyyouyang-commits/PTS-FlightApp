@@ -47,7 +47,7 @@ When boarding is late, a red **Late Boarding** reminder shows the elapsed time. 
 
 The **Gate Closing** reminder is yellow with black text before the target, then red with white text at and after the target. Gate-closing and late-boarding elapsed times appear in their reminders rather than beneath the boarding status.
 
-The number inside a reminder counts the visible reminder and other reminders waiting in the queue. Snoozed reminders return to the count when their snooze expires.
+Reminder banners are 600 pixels wide where space allows and fit narrower screens. The number inside a reminder counts the visible reminder and other reminders waiting in the queue. Snoozed reminders return to the count when their snooze expires.
 
 **ETA HKG recalculates automatically** from the effective departure time (logged ATD when available, otherwise effective ETD) plus BLK, converted from Vancouver to Hong Kong time. The ETA HKG field updates as BLK or departure timing changes; the header also shows the HKG day offset relative to the original STD date.
 

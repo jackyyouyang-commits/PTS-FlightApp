@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Reminder width tests</title>
+</head>
+<body>
+  <h1>Reminder width tests</h1>
+  <pre id="result">Running...</pre>
+  <iframe id="app" src="../PTS_FlightApp.html" style="position:fixed;left:-5000px;top:0;width:1200px;height:800px;border:0;"></iframe>
+  <script>
+    document.getElementById('app').addEventListener('load', async function() {
+      var frame = this;
+      var w = frame.contentWindow;
+      var d = frame.contentDocument;
+      var result = document.getElementById('result');
+      var passed = 0;
+      function check(condition, message) {
+        if (!condition) throw new Error(message);
+        passed++;
+      }
+      function nextFrame() {
+        return new Promise(function(resolve) { requestAnimationFrame(function() { requestAnimationFrame(resolve); }); });
+      }
+      try {
+        d.getElementById('supabase-auth-gate').style.display = 'none';
+        d.getElementById('app-shell').style.display = '';
+        Object.assign(w.state, { flight:'CX865', config:'77J', regn:'KPF', gate:'64' });
+        w.refreshSummarySpans();
+        var ids = Array.from(d.querySelectorAll('.header-reminder')).map(function(el) { return el.id; });
+        check(ids.length === 7, 'all seven header reminders are present');
+        for (var width of [1200, 900, 819, 768, 700, 600, 375, 320]) {
+          frame.style.width = width + 'px';
+          await nextFrame();
+          w.positionHeaderReminders();
+          for (var id of ids) {
+            w.setHeaderReminderVisible(id, true);
+            var box = d.getElementById(id);
+            var rect = box.getBoundingClientRect();
+            var expected = Math.min(600, width - (width < 768 ? 80 : 130));
+            check(Math.abs(rect.width - expected) < 1,
+              id + ' at ' + width + 'px: expected ' + expected + 'px, got ' + rect.width);
+            check(rect.left >= 0 && rect.right <= width,
+              id + ' at ' + width + 'px overflows the viewport: ' + rect.left + ' to ' + rect.right);
+            var close = box.querySelector('.reminder-close').getBoundingClientRect();
+            check(close.left >= rect.left && close.right <= rect.right,
+              id + ' at ' + width + 'px has a clipped close icon');
+            var nextId = ids[(ids.indexOf(id) + 1) % ids.length];
+            w.setHeaderReminderVisible(nextId, true);
+            var count = d.getElementById('header-reminder-count');
+            var countRect = count.getBoundingClientRect();
+            close = box.querySelector('.reminder-close').getBoundingClientRect();
+            check(!count.hidden && count.textContent === '2' && countRect.left >= rect.left && countRect.right <= close.left,
+              id + ' at ' + width + 'px has a misplaced queue count');
+            w.setHeaderReminderVisible(nextId, false);
+            w.setHeaderReminderVisible(id, false);
+          }
+        }
+        result.textContent = 'PASS: ' + passed + ' checks';
+        result.dataset.status = 'pass';
+      } catch (error) {
+        result.textContent = 'FAIL after ' + passed + ' checks: ' + error.message;
+        result.dataset.status = 'fail';
+      }
+    });
+  </script>
+</body>
+</html>
