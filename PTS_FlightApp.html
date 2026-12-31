@@ -102,6 +102,7 @@
       .boarding-status-label {
         display: block; color: #fff; font-size: 1em; line-height: 1.2;
       }
+      .boarding-status-label.is-delayed { color: #FCA5A5; }
       .oir-unit-cargo { background-color: #bbf7d0; }
       .oir-unit-baggage { background-color: #fef08a; }
       .oir-baggage-code { background-color: #bfdbfe; }
@@ -2231,7 +2232,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     .flight-selector-dialog{width:min(820px,100%);max-height:min(88vh,760px);display:flex;flex-direction:column;overflow:hidden;border-radius:18px;background:#f3f6f7;box-shadow:0 18px 50px rgba(0,0,0,.3)}
     .flight-selector-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;background:#116F9A;color:#fff}
     .flight-selector-header h2{margin:0;font-size:18px;font-weight:700}
-    .flight-selector-count{font-size:13px;font-weight:600;white-space:nowrap}
     .flight-selector-close{flex:0 0 auto;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer}
     .flight-selector-close:hover{background:rgba(255,255,255,.18)}
     .flight-selector-close:focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -2241,15 +2241,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     .mfd-flight[aria-pressed="true"]{border:3px solid #b9dce8;padding:18px;background:#116F9A;color:#fff}
     .mfd-flight:focus-visible,.mfd-new-flight:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
     .mfd-rowtop{display:grid;grid-template-columns:minmax(145px,1.15fr) minmax(70px,.6fr) minmax(90px,.75fr) minmax(55px,.45fr);align-items:center;column-gap:18px;font-size:22px;font-weight:400;line-height:1.25}
+    .mfd-rowtop-compact{grid-template-columns:minmax(145px,190px) minmax(70px,100px) minmax(55px,100px) minmax(0,1fr)}
+    .mfd-rowtop-compact .mfd-routebar{display:none}
+    .mfd-rowtop-compact .mfd-config{grid-column:3}
     .mfd-rowtop>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:22px;font-weight:400}
-    .mfd-times{display:grid;grid-template-columns:119px 158px 160px minmax(120px,1fr);align-items:start;margin-top:14px}
+    .mfd-times{display:grid;grid-template-columns:119px 158px minmax(110px,1fr) minmax(120px,1fr);align-items:start;margin-top:14px}
     .mfd-time{display:flex;min-width:0;flex-direction:column;align-items:flex-start;padding:0 20px;border-left:1px solid #cbd5e1}
     .mfd-time:first-child{padding-left:0;border-left:0}
     .mfd-flight[aria-pressed="true"] .mfd-time{border-color:rgba(255,255,255,.42)}
     .mfd-time-value{font-size:24px;font-weight:400;line-height:1.15;white-space:nowrap}
     .mfd-time-std .mfd-time-value{font-weight:700}
     .mfd-time-label{display:block;margin-top:4px;font-size:12px;line-height:1.25}
-    .mfd-departed{align-self:center;text-align:right}
+    .mfd-time-zone{font-size:10px;font-weight:500;white-space:nowrap}
+    .mfd-status{grid-column:4;align-self:start;text-align:right}
     .mfd-new-flight{width:100%;margin-top:10px;padding:15px 20px;border:1px dashed #9abec8;border-radius:10px;background:transparent;color:#116F9A;text-align:left;font-size:14px;font-weight:700;cursor:pointer}
     @media(max-width:600px){
       .flight-selector-overlay{padding:8px}
@@ -2259,12 +2263,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       .mfd-flight{padding:16px}
       .mfd-flight[aria-pressed="true"]{padding:14px}
       .mfd-rowtop{grid-template-columns:minmax(110px,1.2fr) minmax(52px,.6fr) minmax(75px,.8fr) minmax(42px,.45fr);column-gap:8px;font-size:clamp(16px,4.1vw,22px)}
+      .mfd-rowtop.mfd-rowtop-compact{grid-template-columns:minmax(110px,140px) minmax(52px,75px) minmax(42px,70px) minmax(0,1fr)}
       .mfd-rowtop>*{font-size:inherit}
       .mfd-times{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}
       .mfd-time{padding:0 10px}
       .mfd-time:first-child{padding-left:0}
       .mfd-time-value{font-size:20px}
-      .mfd-departed{grid-column:1/-1;padding:0;text-align:left}
+      .mfd-status{grid-column:1/-1;padding:0;text-align:right}
     }
   </style>
 </head>
@@ -3474,7 +3479,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       <section class="flight-selector-dialog" role="dialog" aria-modal="true" aria-labelledby="flight-selector-title">
         <header class="flight-selector-header">
           <h2 id="flight-selector-title">Select Flight</h2>
-          <span id="flight-selector-count" class="flight-selector-count"></span>
           <button id="flight-selector-close" class="flight-selector-close" type="button" aria-label="Close flight selector" title="Close">
             <svg xmlns="http://www.w3.org/2000/svg" width="20px" height="20px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"></path></svg>
           </button>
@@ -4326,6 +4330,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (!m) return null;
       return parseInt(m[1],10)*60 + parseInt(m[2],10);
     }
+    function parseHKGDateTime(value) {
+      var minutes = parseHKGTime(value);
+      if (minutes === null) return null;
+      var dayMatch = /\s*\+(\d+)$/.exec(String(value).trim());
+      var dayOffset = dayMatch ? Number(dayMatch[1]) : 0;
+      return Number.isSafeInteger(dayOffset) ? minutes + dayOffset * 1440 : null;
+    }
 
     var vancouverOffsetFormatter = null;
     var vancouverOffsetUnavailable = false;
@@ -4461,10 +4472,16 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     // ===========================
     // HEADER FLIGHT NUMBER
     // ===========================
-    function getHeaderFlightNumber() {
-      var flight = state && state.flight ? String(state.flight).trim() : '';
-      var match = flight.match(/^([A-Za-z]+)\d+\/(\d+)$/);
-      return match ? match[1] + match[2] : flight;
+    function getHeaderFlightNumber(flightState) {
+      var source = flightState || state;
+      var flight = source && source.flight ? String(source.flight).trim() : '';
+      var match = flight.match(/^([A-Za-z]+)\d+\/(\d+)([A-Za-z]*)$/);
+      return match ? match[1] + match[2] + match[3] : flight;
+    }
+
+    function formatAircraftRegistration(registration) {
+      var regn = registration ? String(registration).trim() : '';
+      return regn && !/^B/i.test(regn) ? 'B' + regn : regn;
     }
 
     function updateHeaderFlightNum() {
@@ -4494,7 +4511,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
        var config = state && state.config ? String(state.config).trim() : '';
        var flightTime = state && state.dep_ft ? String(state.dep_ft).trim() : '';
        var flightTimeMatch = flightTime.match(/^(\d+):(\d{2})$/);
-       var displayRegn = regn && !/^B/i.test(regn) ? 'B' + regn : regn;
+       var displayRegn = formatAircraftRegistration(regn);
        var aircraftDetails = [config, displayRegn].filter(Boolean).join(' | ');
        var flightTimeText = flightTimeMatch
          ? flightTimeMatch[1] + 'h ' + String(Number(flightTimeMatch[2])) + 'm'
@@ -4738,9 +4755,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       }
       setHeaderReminderVisible('triangle-handshake-ack', false);
     }
-    function showNotocReminder() {
-      setHeaderReminderVisible('notoc-reminder-ok', true);
-    }
     function dismissNotocReminder() {
       if (typeof state !== 'undefined') {
         var previousAck = state._notocReminderAcked;
@@ -4768,7 +4782,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (type !== 'dep' || hadTime) return;
       if (idx === COCKPIT_CREW_ONBOARD_IDX) {
         if (typeof state !== 'undefined' && state._notocReminderAcked) return;
-        showNotocReminder();
+        checkNotocReminder();
       }
     }
 
@@ -5212,7 +5226,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var dateLabel = dayOffset ? ' (+' + dayOffset + (dayOffset === 1 ? ' day)' : ' days)') : ' (same day)';
       preview.innerHTML = '<div style="font-weight:700;">Preview</div><div style="margin-top:5px;">STD ' +
         fmtMin(stdMin) + ' &rarr; ETD ' + fmtMin(etdMin) + '<strong>' + dateLabel +
-        '</strong></div><div style="margin-top:3px;color:#1D4ED8;font-weight:700;">Calculated delay: ' +
+        '</strong></div><div style="margin-top:3px;color:#1D4ED8;font-weight:700;">Delay: ' +
         formatTimeVariance(delay) + '</div>';
     }
 
@@ -5259,6 +5273,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         autoTimes: Object.assign({}, _autoDepTimes),
         resetTarget: etdValue,
         resetDayOffset: resetDayOffset,
+        reminderRebaseAt: Date.now(),
         frozenTargets: depTargets.slice(0, lastLoggedIndex + 1),
         fields: {}
       };
@@ -8408,10 +8423,10 @@ function renderPaxLoadTable() {
 
     // Arrival targets follow ATA, not later actuals; departure uses the turnaround shift.
     // Shared by the table, reports and countdowns; retains schedule minutes across midnight.
-    function computeActivityTargets(defs, baseTimeKey, shift, actualObj) {
+    function computeActivityTargets(defs, baseTimeKey, shift, actualObj, ignoreFrozenTargets) {
       var baseMin = parseTime(state[baseTimeKey]);
       var targetShift = (shift || 0) + (baseTimeKey === 'dep_std' ? (Number(state._etdResetShift) || 0) : 0);
-      var frozenTargets = baseTimeKey === 'dep_std' && state._etdResetOriginal && state._etdResetOriginal.frozenTargets;
+      var frozenTargets = !ignoreFrozenTargets && baseTimeKey === 'dep_std' && state._etdResetOriginal && state._etdResetOriginal.frozenTargets;
       var reset = baseTimeKey === 'dep_std' && state._etdResetOriginal ? state._etdResetOriginal : null;
       var resetTarget = reset ? parseTime(reset.resetTarget) : null;
       if (baseMin !== null && resetTarget !== null && !Number.isInteger(Number(reset.resetDayOffset))) {
@@ -8492,7 +8507,7 @@ function renderPaxLoadTable() {
         ? Number(state._etdResetOriginal.resetDayOffset) : 0;
       // STD/turnaround-adjusted Departure PTS targets drive the ETD countdown (ATD idx 25).
       var depShiftForEtd = computeDepTurnaroundShift();
-      var depTargetsForEtd = computeActivityTargets(depActivities, 'dep_std', depShiftForEtd, depActual);
+      var depTargetsForEtd = computeActivityTargets(depActivities, 'dep_std', depShiftForEtd, depActual, isDelayedEtdResetActive());
       var atdTableMin = (depTargetsForEtd && depTargetsForEtd[25] !== null && depTargetsForEtd[25] !== undefined) ? ((depTargetsForEtd[25] % 1440) + 1440) % 1440 : null;
       // Only override the ETD field with the ATD table target when compression pushed ATD
       // beyond the scheduled STD (depShiftForEtd > 0). Otherwise a manual ETD stands.
@@ -8565,8 +8580,8 @@ function renderPaxLoadTable() {
         if (etaHKGField && etaHKGField.value !== adjustedEtaHKGStr) etaHKGField.value = adjustedEtaHKGStr;
       }
 
-      var staHKG = parseHKGTime(state.dep_sta_hkg);
-      var etaHKG = parseHKGTime(calculatedEtaHKGTimeStr || adjustedEtaHKGStr);
+      var staHKG = parseHKGDateTime(state.dep_sta_hkg);
+      var etaHKG = parseHKGDateTime(adjustedEtaHKGStr);
       var etaTimeColor = (etaHKG !== null && staHKG !== null && etaHKG > staHKG) ? '#FCA5A5' : '#ffffff';
       var hasHkgTime = /^(?:[01]?\d|2[0-3]):[0-5]\d(?:\s*\+\d+)?$/.test(adjustedEtaHKGStr);
       var etaLine = adjustedEtaHKGStr ? '<br><span style="font-size:0.72em;font-weight:500;color:#ffffff;">ETA HKG </span><span style="font-size:0.72em;font-weight:600;color:' + etaTimeColor + ';">' + adjustedEtaHKGStr + '</span>' + (hasHkgTime ? ' <small style="font-size:0.45em;color:#fff;">GMT+8</small>' : '') : '';
@@ -8642,8 +8657,9 @@ function renderPaxLoadTable() {
         var departureTimeColor = atdLateBy !== null ? '#FCA5A5' : '#fff';
         var departureDate = new Date(etdTargetMs);
         var departureZone = vancouverOffsetLabel(departureDate, departureDate.getHours() * 60 + departureDate.getMinutes());
-        var departureDayLabel = etdResetDayOffset > 0 ? ' (+' + etdResetDayOffset + (etdResetDayOffset === 1 ? ' day)' : ' days)') : '';
-        var departureTimeHtml = '<span style="color:' + departureTimeColor + ';">Departs at: ' + departsAtStr() + departureDayLabel + (departureZone ? ' <small style="font-size:0.45em;color:#fff;">' + departureZone + '</small>' : '') + '</span>';
+        var departureClock = departsAtStr();
+        if (etdResetDayOffset > 0) departureClock += '+' + etdResetDayOffset;
+        var departureTimeHtml = '<span style="color:' + departureTimeColor + ';">Departs at: ' + departureClock + (departureZone ? ' <small style="font-size:0.45em;color:#fff;">' + departureZone + '</small>' : '') + '</span>';
 
         if (diffSec < 0) {
           var overdueCountdownHtml = '<br><span style="font-size:0.75em;opacity:0.9;color:#fff;">ETD +' + fmtFromSec(Math.abs(diffSec)) + '</span>';
@@ -8679,7 +8695,7 @@ function renderPaxLoadTable() {
       // Boarding & ETD are driven by the Departure PTS table's STD/turnaround-adjusted
       // targets: Boarding Signal Released (idx 13) and ATD (idx 25).
       var depShiftNow = computeDepTurnaroundShift();
-      var depTargetsNow = computeActivityTargets(depActivities, 'dep_std', depShiftNow, depActual);
+      var depTargetsNow = computeActivityTargets(depActivities, 'dep_std', depShiftNow, depActual, isDelayedEtdResetActive());
       var anchorMin = depTargetsNow ? depTargetsNow[BOARDING_SIGNAL_RELEASED_IDX] : null;
       var gctMin2 = depTargetsNow && depTargetsNow[25] !== null && depTargetsNow[25] !== undefined ? (depTargetsNow[25] - 15) : null;
       var anchorTargetMs = null;
@@ -8733,10 +8749,10 @@ function renderPaxLoadTable() {
           return;
         }
 
-        // Past the target with no actual: keep Boarding Soon until logged.
+        // A missed target with no actual means boarding is delayed.
         if (dBoardSec <= 0) {
-          bl.innerHTML = '<div class="boarding-status-label">Boarding Soon<br><div class="boarding-time-label">Boarding: ' + (anchorMin == null ? '--:--' : fmtMin(anchorMin)) + '</div></div>';
-          bl.style.color = '#fff';
+          bl.innerHTML = '<div class="boarding-status-label is-delayed">Boarding Delayed<br><div class="boarding-time-label">Boarding: ' + (anchorMin == null ? '--:--' : fmtMin(anchorMin)) + '</div></div>';
+          bl.style.color = '#FCA5A5';
           return;
         }
 
@@ -8783,7 +8799,8 @@ function renderPaxLoadTable() {
       var remaining = targetMs - nowMs;
       var countdown = document.getElementById('late-boarding-reminder-countdown');
       if (countdown) countdown.textContent = formatReminderCountdown(remaining);
-      setHeaderReminderVisible('late-boarding-reminder-ack', Math.round(remaining / 1000) <= 0 && nowMs >= (Number(state._lateBoardingReminderNextAt) || 0));
+      setHeaderReminderVisible('late-boarding-reminder-ack', isReminderTargetAfterReset(targetMs) &&
+        Math.round(remaining / 1000) <= 0 && nowMs >= (Number(state._lateBoardingReminderNextAt) || 0));
     }
 
     function checkGateClosingReminder(targetMs) {
@@ -8797,7 +8814,8 @@ function renderPaxLoadTable() {
       var reminder = document.getElementById('gate-closing-reminder-ack');
       if (countdown) countdown.textContent = formatReminderCountdown(remaining);
       if (reminder) reminder.classList.toggle('gate-closing-approaching', remaining > 0);
-      setHeaderReminderVisible('gate-closing-reminder-ack', remaining <= 300000 && now >= (Number(state._gateClosingReminderNextAt) || 0));
+      setHeaderReminderVisible('gate-closing-reminder-ack', isReminderTargetAfterReset(targetMs) &&
+        remaining <= 300000 && now >= (Number(state._gateClosingReminderNextAt) || 0));
     }
 
     function checkDoorClosingReminder(target) {
@@ -8808,10 +8826,12 @@ function renderPaxLoadTable() {
       var now = new Date();
       var date = parseFlightDateStr(state.date) || now;
       var midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
-      var remaining = midnight.getTime() + target * 60000 - now.getTime();
+      var targetMs = midnight.getTime() + target * 60000;
+      var remaining = targetMs - now.getTime();
       var countdown = document.getElementById('door-closing-reminder-countdown');
       if (countdown) countdown.textContent = formatReminderCountdown(remaining);
-      setHeaderReminderVisible('door-closing-reminder-ack', remaining <= 300000 && now.getTime() >= (Number(state._doorClosingReminderNextAt) || 0));
+      setHeaderReminderVisible('door-closing-reminder-ack', isReminderTargetAfterReset(targetMs) &&
+        remaining <= 300000 && now.getTime() >= (Number(state._doorClosingReminderNextAt) || 0));
     }
 
     function checkGroomingReminder() {
@@ -8819,7 +8839,7 @@ function renderPaxLoadTable() {
         setHeaderReminderVisible('grooming-reminder-ack', false);
         return;
       }
-      var targets = computeActivityTargets(depActivities, 'dep_std', computeDepTurnaroundShift(), depActual);
+      var targets = computeActivityTargets(depActivities, 'dep_std', computeDepTurnaroundShift(), depActual, isDelayedEtdResetActive());
       var target = targets[CLEANING_COMPLETED_IDX];
       var countdown = document.getElementById('grooming-reminder-countdown');
       if (target === null || target === undefined) {
@@ -8830,17 +8850,53 @@ function renderPaxLoadTable() {
       var now = new Date();
       var date = parseFlightDateStr(state.date) || now;
       var midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
-      var remaining = midnight.getTime() + target * 60000 - now.getTime();
+      var targetMs = midnight.getTime() + target * 60000;
+      var remaining = targetMs - now.getTime();
       if (countdown) countdown.textContent = formatReminderCountdown(remaining);
-      setHeaderReminderVisible('grooming-reminder-ack', remaining <= 600000 && now.getTime() >= (Number(state._groomingReminderNextAt) || 0));
+      setHeaderReminderVisible('grooming-reminder-ack', isReminderTargetAfterReset(targetMs) &&
+        remaining <= 600000 && now.getTime() >= (Number(state._groomingReminderNextAt) || 0));
     }
 
     function checkNotocReminder() {
-      setHeaderReminderVisible('notoc-reminder-ok', !state._flightCancelled && !!depActual[COCKPIT_CREW_ONBOARD_IDX] && !state._notocReminderAcked);
+      var visible = !state._flightCancelled && !!depActual[COCKPIT_CREW_ONBOARD_IDX] && !state._notocReminderAcked;
+      if (visible && isDelayedEtdResetActive()) {
+        visible = isDepartureActivityTargetReached(COCKPIT_CREW_ONBOARD_IDX);
+      }
+      setHeaderReminderVisible('notoc-reminder-ok', visible);
     }
 
     function checkNoticesReminder() {
-      setHeaderReminderVisible('notices-ack-ok', !state._flightCancelled && !!depActual[LAST_PAX_ONBOARD_IDX] && !state._noticesAcked);
+      var visible = !state._flightCancelled && !!depActual[LAST_PAX_ONBOARD_IDX] && !state._noticesAcked;
+      if (visible && isDelayedEtdResetActive()) {
+        visible = isDepartureActivityTargetReached(LAST_PAX_ONBOARD_IDX);
+      }
+      setHeaderReminderVisible('notices-ack-ok', visible);
+    }
+
+    function isDelayedEtdResetActive() {
+      var reset = state._etdResetOriginal;
+      return !!reset && (Number(state._etdResetShift) > 0 || Number(reset.resetDayOffset) > 0);
+    }
+
+    function isReminderTargetAfterReset(targetMs) {
+      if (!isDelayedEtdResetActive()) return true;
+      var reset = state._etdResetOriginal;
+      var rebaseAt = Number(reset.reminderRebaseAt);
+      if (!Number.isFinite(rebaseAt) || rebaseAt <= 0) {
+        rebaseAt = Date.now();
+        reset.reminderRebaseAt = rebaseAt;
+      }
+      return targetMs != null && targetMs >= rebaseAt;
+    }
+
+    function isDepartureActivityTargetReached(index) {
+      var targets = computeActivityTargets(depActivities, 'dep_std', computeDepTurnaroundShift(), depActual, true);
+      var target = targets[index];
+      if (target === null || target === undefined) return false;
+      var date = parseFlightDateStr(state.date) || new Date();
+      var midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
+      var targetMs = midnight.getTime() + target * 60000;
+      return isReminderTargetAfterReset(targetMs) && Date.now() >= targetMs;
     }
 
     function checkTriangleHandshakeReminder() {
@@ -8848,7 +8904,7 @@ function renderPaxLoadTable() {
         setHeaderReminderVisible('triangle-handshake-ack', false);
         return;
       }
-      var targets = computeActivityTargets(depActivities, 'dep_std', computeDepTurnaroundShift(), depActual);
+      var targets = computeActivityTargets(depActivities, 'dep_std', computeDepTurnaroundShift(), depActual, isDelayedEtdResetActive());
       var target = targets[TRIANGLE_HANDSHAKE_IDX];
       if (target === null || target === undefined) {
         setHeaderReminderVisible('triangle-handshake-ack', false);
@@ -8857,8 +8913,10 @@ function renderPaxLoadTable() {
       var now = new Date();
       var date = parseFlightDateStr(state.date) || now;
       var midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
-      var remaining = midnight.getTime() + target * 60000 - now.getTime();
-      setHeaderReminderVisible('triangle-handshake-ack', remaining <= 300000 && now.getTime() >= (Number(state._triangleHandshakeReminderNextAt) || 0));
+      var targetMs = midnight.getTime() + target * 60000;
+      var remaining = targetMs - now.getTime();
+      setHeaderReminderVisible('triangle-handshake-ack', isReminderTargetAfterReset(targetMs) &&
+        remaining <= 300000 && now.getTime() >= (Number(state._triangleHandshakeReminderNextAt) || 0));
     }
 
     function updateClock() {
@@ -13812,17 +13870,44 @@ function renderPaxLoadTable() {
     function flightDisplayData(record) {
       var payload = record && record.payload || {};
       var data = payload.state || {};
-      var flightDate = [data.flight, data.date].filter(Boolean).join('/');
+      var flightNumber = getHeaderFlightNumber(data);
+      var flightDate = [flightNumber, data.date ? String(data.date).trim().replace(/-/g, '') : '']
+        .filter(Boolean).join('/');
       var departed = !!(payload.depActual && payload.depActual[25]);
+      var cancelled = !!data._flightCancelled;
+      var flightDateObj = parseFlightDateStr(data.date) || new Date();
+      var reset = data._etdResetOriginal || {};
+      var etdDayOffset = Number.isInteger(Number(reset.resetDayOffset)) ? Number(reset.resetDayOffset) : 0;
+      var etd = data.dep_etd ? String(data.dep_etd).trim() : '';
+      if (etdDayOffset > 0 && parseTime(etd) !== null && !/\+\d+(?:\s+days?)?\)?$/.test(etd)) {
+        etd += '+' + etdDayOffset;
+      }
+      function yvrZone(time, dayOffset) {
+        var minutes = parseTime(time);
+        if (minutes === null) return '';
+        var date = new Date(flightDateObj.getTime());
+        date.setDate(date.getDate() + dayOffset);
+        return vancouverOffsetLabel(date, minutes);
+      }
+      var eta = data.dep_eta_hkg ? String(data.dep_eta_hkg).trim() : '';
+      var hasEtaTime = /^(?:[01]?\d|2[0-3]):[0-5]\d(?:\s*\+\d+)?$/.test(eta);
+      var delayMatch = /^([+-]?)(\d+):(\d{2})$/.exec(String(data.dep_delay || '').trim());
+      var delayed = !!(delayMatch && delayMatch[1] !== '-' &&
+        (Number(delayMatch[2]) > 0 || Number(delayMatch[3]) > 0));
       return {
         flightDate: flightDate || 'New flight',
-        registration: data.regn || '',
+        registration: formatAircraftRegistration(data.regn),
         route: '',
         config: data.config || '',
         std: data.dep_std || '',
-        etd: data.dep_etd || '',
-        delay: data.dep_delay || '',
-        departed: departed
+        stdZone: yvrZone(data.dep_std, 0),
+        etd: etd,
+        etdZone: yvrZone(data.dep_etd, etdDayOffset),
+        eta: eta,
+        etaZone: hasEtaTime ? 'GMT+8' : '',
+        departed: departed,
+        delayed: delayed,
+        cancelled: cancelled
       };
     }
 
@@ -13857,11 +13942,11 @@ function renderPaxLoadTable() {
 
     function renderFlightSelector() {
       var list = document.getElementById('flight-selector-list');
-      var count = document.getElementById('flight-selector-count');
-      if (!list || !count) return;
+      var title = document.getElementById('flight-selector-title');
+      if (!list || !title) return;
       list.textContent = '';
       var visibleFlights = flightWorkspace.flights.filter(hasSavedFlightData);
-      count.textContent = visibleFlights.length ? 'Flights (' + visibleFlights.length + ')' : '';
+      title.textContent = 'Select Flight' + (visibleFlights.length ? ' (' + visibleFlights.length + ')' : '');
       visibleFlights.forEach(function(record) {
         var details = flightDisplayData(record);
         var card = document.createElement('button');
@@ -13870,7 +13955,7 @@ function renderPaxLoadTable() {
         card.dataset.flightId = record.id;
         card.setAttribute('aria-pressed', String(record.id === activeFlightId));
         var top = document.createElement('span');
-        top.className = 'mfd-rowtop';
+        top.className = 'mfd-rowtop' + (details.route ? '' : ' mfd-rowtop-compact');
         [details.flightDate, details.registration, details.route, details.config].forEach(function(text, index) {
           var item = document.createElement('span');
           if (index === 0) item.className = 'mfd-flight-date';
@@ -13882,23 +13967,39 @@ function renderPaxLoadTable() {
         });
         var times = document.createElement('span');
         times.className = 'mfd-times';
-        [['STD', details.std, true], ['ETD', details.etd, false], ['Delay', details.delay, false]].forEach(function(value) {
-          var item = document.createElement('span');
-          item.className = 'mfd-time' + (value[2] ? ' mfd-time-std' : '');
-          var number = document.createElement('span');
-          number.className = 'mfd-time-value';
-          number.textContent = value[1];
-          var label = document.createElement('span');
-          label.className = 'mfd-time-label';
-          label.textContent = value[0];
-          item.append(number, label);
-          times.appendChild(item);
-        });
-        if (details.departed) {
-          var departed = document.createElement('span');
-          departed.className = 'mfd-time-value mfd-departed';
-          departed.textContent = 'Departed';
-          times.appendChild(departed);
+        var timeValues = [
+          ['STD', details.std, true, details.stdZone],
+          ['ETD', details.etd, false, details.etdZone]
+        ];
+        if (details.eta) timeValues.push(['ETA HKG', details.eta, false, details.etaZone]);
+        timeValues
+          .forEach(function(value) {
+            var item = document.createElement('span');
+            item.className = 'mfd-time' + (value[2] ? ' mfd-time-std' : '');
+            var number = document.createElement('span');
+            number.className = 'mfd-time-value';
+            number.textContent = value[1];
+            var label = document.createElement('span');
+            label.className = 'mfd-time-label';
+            label.textContent = value[0];
+            label.dataset.timeLabel = value[0];
+            if (value[3]) {
+              label.appendChild(document.createTextNode(' '));
+              var zone = document.createElement('small');
+              zone.className = 'mfd-time-zone';
+              zone.textContent = value[3];
+              label.appendChild(zone);
+            }
+            item.append(number, label);
+            times.appendChild(item);
+          });
+        var statusText = details.cancelled ? 'Cancelled' :
+          (details.departed ? 'Departed' : (details.delayed ? 'Delayed' : ''));
+        if (statusText) {
+          var status = document.createElement('span');
+          status.className = 'mfd-time-value mfd-status';
+          status.textContent = statusText;
+          times.appendChild(status);
         }
         card.append(top, times);
         card.addEventListener('click', function() { selectFlight(record.id); });

@@ -66,11 +66,139 @@
           'cloud flight registries round-trip without losing their active record');
         check(w.localFlightSaveKey('user-a', 'flight-a') !== w.localFlightSaveKey('user-a', 'flight-b'),
           'different flights use isolated local save keys');
-        var card = w.flightDisplayData({ payload: payload('CX101', '19Dec', 'BHNR', first.savedAt, '17:35') });
-        check(card.flightDate === 'CX101/19Dec' && card.registration === 'BHNR' && card.etd === '17:35',
-          'selector card details come from the saved flight');
+        var card = w.flightDisplayData({ payload: payload('CX888/865', '29-Dec', 'HNR', first.savedAt, '17:35') });
+        check(card.flightDate === 'CX865/29Dec' && card.registration === 'BHNR' && card.etd === '17:35',
+          'selector cards show the header flight number with a compact date and registration');
+        var originalFlightNumber = w.state.flight;
+        w.state.flight = 'CX888/865D';
+        w.updateHeaderFlightNum();
+        check(w.document.getElementById('hdr-flight-num').textContent === 'CX865D' &&
+          w.document.getElementById('hdr-flight-num-m').textContent === 'CX865D',
+          'header collapses a slash-form flight number while preserving its suffix');
+        w.state.flight = originalFlightNumber;
+        w.updateHeaderFlightNum();
+        var overnightZonePayload = payload('CX865', '07-Mar-2026', 'HNR', first.savedAt, '17:45');
+        overnightZonePayload.state._etdResetOriginal = { resetDayOffset: 1 };
+        overnightZonePayload.state.dep_eta_hkg = '09:30+1';
+        var overnightZones = w.flightDisplayData({ payload: overnightZonePayload });
+        check(overnightZones.etd === '17:45+1' && overnightZones.stdZone === 'GMT-8' &&
+          overnightZones.etdZone === 'GMT-7' &&
+          overnightZones.etaZone === 'GMT+8',
+          'selector adds the overnight ETD offset and displays date-aware Vancouver and HKG timezone labels');
         check(w.flightDisplayData({ payload: Object.assign(payload('', '', '', first.savedAt), { depActual: { 25: '17:45' } }) }).departed,
           'selector shows Departed when ATD is logged');
+        var delayedPayload = payload('CX865', '31-Dec', 'HNR', first.savedAt, '17:45');
+        delayedPayload.state.dep_delay = '+16:40';
+        delayedPayload.state.dep_eta_hkg = '09:30+1';
+        delayedPayload.state._etdResetOriginal = { resetDayOffset: 1 };
+        check(w.flightDisplayData({ payload: delayedPayload }).delayed,
+          'selector detects a positive departure delay');
+        delayedPayload.state.dep_delay = '-00:30';
+        check(!w.flightDisplayData({ payload: delayedPayload }).delayed,
+          'selector does not mark an early departure as delayed');
+        delayedPayload.state.dep_delay = '+00:00';
+        check(!w.flightDisplayData({ payload: delayedPayload }).delayed,
+          'selector does not mark a zero delay as delayed');
+        delayedPayload.state.dep_delay = '+16:40';
+        delayedPayload.depActual = { 25: '17:45' };
+        w.flightWorkspace = {
+          version: 1,
+          activeFlightId: 'delayed-flight',
+          flights: [{ id: 'delayed-flight', payload: delayedPayload }]
+        };
+        w.activeFlightId = 'delayed-flight';
+        w.renderFlightSelector();
+        check(w.document.querySelector('#flight-selector-list .mfd-rowtop').classList.contains('mfd-rowtop-compact'),
+          'selector cards with no route use compact flight-detail columns');
+        check(w.document.querySelector('#flight-selector-list .mfd-status').textContent === 'Departed',
+          'selector keeps Departed as the status after ATD is logged');
+        delayedPayload.depActual = {};
+        w.renderFlightSelector();
+        check(w.document.querySelector('#flight-selector-list .mfd-status').textContent === 'Delayed',
+          'selector displays Delayed at the end of the times row before departure');
+        check(!Array.from(w.document.querySelectorAll('#flight-selector-list .mfd-time-label'))
+          .some(function(label) { return label.dataset.timeLabel === 'Delay'; }),
+          'selector hides the delay value while retaining the Delayed status');
+        check(Array.from(w.document.querySelectorAll('#flight-selector-list .mfd-time')).some(function(item) {
+          return item.querySelector('.mfd-time-label').dataset.timeLabel === 'ETD' &&
+            item.querySelector('.mfd-time-value').textContent === '17:45+1';
+        }), 'selector appends +1 directly to the next-day ETD');
+        check(Array.from(w.document.querySelectorAll('#flight-selector-list .mfd-time')).some(function(item) {
+          return item.querySelector('.mfd-time-label').dataset.timeLabel === 'ETA HKG' &&
+            item.querySelector('.mfd-time-value').textContent === '09:30+1';
+        }), 'selector shows ETA HKG when available');
+        check(Array.from(w.document.querySelectorAll('#flight-selector-list .mfd-time-label')).every(function(label) {
+          return !!label.querySelector('.mfd-time-zone');
+        }), 'selector time labels include timezone offsets for STD, ETD, and ETA HKG');
+        delayedPayload.state._flightCancelled = true;
+        delayedPayload.depActual = { 25: '17:45' };
+        w.renderFlightSelector();
+        check(w.document.querySelector('#flight-selector-list .mfd-status').textContent === 'Cancelled',
+          'selector gives Cancelled status precedence over delay and departure');
+        var cancelledStatus = w.document.querySelector('#flight-selector-list .mfd-status');
+        var timesRow = w.document.querySelector('#flight-selector-list .mfd-times');
+        check(Math.abs(cancelledStatus.getBoundingClientRect().right - timesRow.getBoundingClientRect().right) < 1,
+          'cancelled status stays aligned to the right edge without a Delay column');
+        check(Array.from(w.document.querySelectorAll('#flight-selector-list .mfd-time-label'))
+          .map(function(label) { return label.dataset.timeLabel; }).join(',') === 'STD,ETD,ETA HKG',
+          'cancelled flights keep STD and ETD, show ETA HKG when available, and never show Delay');
+        delayedPayload.state._flightCancelled = false;
+        delayedPayload.depActual = {};
+        w.renderFlightSelector();
+
+        var savedState = w.state;
+        var savedDepActual = w.depActual;
+        function reminderDateText(date) {
+          return String(date.getDate()).padStart(2, '0') + '-' +
+            ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][date.getMonth()] +
+            '-' + date.getFullYear();
+        }
+        var now = new Date();
+        var stdMinutes = (now.getHours() * 60 + now.getMinutes() - 120 + 1440) % 1440;
+        var stdTime = String(Math.floor(stdMinutes / 60)).padStart(2, '0') + ':' +
+          String(stdMinutes % 60).padStart(2, '0');
+        var frozenTargets = [];
+        frozenTargets[3] = stdMinutes - 60;
+        frozenTargets[20] = stdMinutes - 8;
+        w.state = Object.assign({}, savedState, {
+          date: reminderDateText(now),
+          dep_std: stdTime,
+          _etdResetShift: 1440,
+          _etdResetOriginal: {
+            resetTarget: stdTime,
+            resetDayOffset: 1,
+            reminderRebaseAt: now.getTime(),
+            frozenTargets: frozenTargets
+          },
+          _flightCancelled: false,
+          _notocReminderAcked: false,
+          _noticesAcked: false
+        });
+        w.depActual = { 3: '10:00', 20: '12:00' };
+        w.setHeaderReminderVisible('notoc-reminder-ok', false);
+        w.setHeaderReminderVisible('notices-ack-ok', false);
+        w.setHeaderReminderVisible('triangle-handshake-ack', false);
+        w.checkNotocReminder();
+        w.checkNoticesReminder();
+        w.checkTriangleHandshakeReminder();
+        check(w.headerReminderQueue.indexOf('notoc-reminder-ok') === -1 &&
+          w.headerReminderQueue.indexOf('notices-ack-ok') === -1 &&
+          w.headerReminderQueue.indexOf('triangle-handshake-ack') === -1,
+          'reminders wait for shifted PTS targets even when original targets are frozen');
+        var pastDate = new Date();
+        pastDate.setDate(pastDate.getDate() - 2);
+        w.state.date = reminderDateText(pastDate);
+        w.state._etdResetOriginal.reminderRebaseAt = Date.now() - 3 * 24 * 60 * 60 * 1000;
+        w.checkNotocReminder();
+        w.checkNoticesReminder();
+        w.checkTriangleHandshakeReminder();
+        check(w.headerReminderQueue.indexOf('notoc-reminder-ok') !== -1 &&
+          w.headerReminderQueue.indexOf('notices-ack-ok') !== -1 &&
+          w.headerReminderQueue.indexOf('triangle-handshake-ack') !== -1,
+          'reminders reappear when their adjusted PTS targets are reached');
+        w.state = savedState;
+        w.depActual = savedDepActual;
+        w.updateETDCountdown();
 
         var blank = w.createBlankFlightPayload();
         check(blank.state.flight === '' && blank.state.dep_etd === '' && Object.keys(blank.depActual).length === 0,

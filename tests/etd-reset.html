@@ -25,7 +25,9 @@
         w.state.dep_etd = '13:35';
         w.state.dep_delay = '';
         w.state.dep_eta_hkg = '';
+        w.state.dep_sta_hkg = '';
         w.state.dep_blk = '';
+        w.state.dep_ft = '';
         w.state._etdResetShift = 0;
         w.state._etdResetOriginal = null;
         w.arrActual = {};
@@ -49,11 +51,11 @@
           'empty preview requests valid STD and ETD before publishing');
         input.value = '17:35';
         w.updateEtdResetPreview();
-        check(/Calculated delay:\s*\+04:00/.test(d.getElementById('etd-reset-preview').textContent),
+        check(/Delay:\s*\+04:00/.test(d.getElementById('etd-reset-preview').textContent),
           'same-day preview calculates a four-hour delay');
         dayOffset.value = '1';
         dayOffset.dispatchEvent(new w.Event('change', { bubbles:true }));
-        check(/Calculated delay:\s*\+28:00/.test(d.getElementById('etd-reset-preview').textContent),
+        check(/Delay:\s*\+28:00/.test(d.getElementById('etd-reset-preview').textContent),
           'next-day preview calculates a 28-hour delay');
         w.applyEtdReset();
         check(w.state.dep_etd === '17:35' && w.state.dep_delay === '+28:00',
@@ -69,6 +71,34 @@
         delete w.depActual[25];
         check(w.formatActivityTarget(targets[25], 'dep_std') === '17:35 (+1 day)',
           'departure target displays its day offset');
+        w.updateETDCountdown();
+        check(d.getElementById('etd-countdown').textContent.indexOf('Departs at: 17:35+1') !== -1,
+          'the departure banner appends a compact day offset to a next-day ETD');
+        w.state.dep_sta_hkg = '19:10+1';
+        w.state.dep_eta_hkg = '02:25+2';
+        w.updateETDCountdown();
+        var etaValue = Array.from(d.querySelectorAll('#etd-countdown span'))
+          .find(function(span) { return span.textContent === '02:25+2'; });
+        check(etaValue && w.getComputedStyle(etaValue).color === 'rgb(252, 165, 165)',
+          'ETA is red when its day offset makes it later than STA despite an earlier clock time');
+        w.state.dep_eta_hkg = '18:50+1';
+        w.updateETDCountdown();
+        etaValue = Array.from(d.querySelectorAll('#etd-countdown span'))
+          .find(function(span) { return span.textContent === '18:50+1'; });
+        check(etaValue && w.getComputedStyle(etaValue).color === 'rgb(255, 255, 255)',
+          'ETA stays white when it is earlier than STA on the same day');
+        w.state.dep_eta_hkg = '';
+        w.state.dep_sta_hkg = '';
+        var lastPaxActual = w.depActual[20];
+        delete w.depActual[20];
+        w.state.date = '29 Dec 2026';
+        w.updateETDCountdown();
+        var boardingStatus = d.querySelector('#boarding-countdown .boarding-status-label');
+        check(boardingStatus && boardingStatus.textContent.indexOf('Boarding Delayed') === 0,
+          'an overdue shifted boarding target without a signal is shown as delayed');
+        check(w.getComputedStyle(boardingStatus).color === 'rgb(252, 165, 165)',
+          'the overdue boarding status is highlighted red');
+        w.depActual[20] = lastPaxActual;
         check(w.buildReport().indexOf('ETD: 17:35 (+1 day)') !== -1 &&
           w.buildReport().indexOf('ATD | Target: 17:35 (+1 day)') !== -1,
           'text report includes the next-day ETD and PTS target');
