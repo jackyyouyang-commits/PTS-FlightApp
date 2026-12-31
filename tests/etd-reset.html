@@ -45,6 +45,8 @@
         var dayOffset = d.getElementById('etd-reset-day-offset');
         var input = d.getElementById('etd-reset-time');
         check(dayOffset.value === '0', 'ETD reset defaults to the same day');
+        check(d.getElementById('etd-reset-preview').textContent === 'Enter a valid STD and ETD to publish the delay',
+          'empty preview requests valid STD and ETD before publishing');
         input.value = '17:35';
         w.updateEtdResetPreview();
         check(/Calculated delay:\s*\+04:00/.test(d.getElementById('etd-reset-preview').textContent),
