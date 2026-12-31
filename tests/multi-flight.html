@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Multi-flight tests</title>
+</head>
+<body>
+  <h1>Multi-flight tests</h1>
+  <pre id="result">Running...</pre>
+  <iframe id="app" src="../PTS_FlightApp.html" hidden></iframe>
+  <script>
+    document.getElementById('app').addEventListener('load', function() {
+      var w = this.contentWindow;
+      var result = document.getElementById('result');
+      var passed = 0;
+      function check(condition, message) {
+        if (!condition) throw new Error(message);
+        passed++;
+      }
+      function payload(flight, date, regn, savedAt, etd) {
+        return {
+          state: { flight: flight, date: date, regn: regn, config: '77J', dep_std: '13:35', dep_etd: etd || '13:35' },
+          arrActual: {},
+          depActual: {},
+          savedAt: savedAt,
+          _flightAuxStorage: {}
+        };
+      }
+      try {
+        check(w.state._locked === true, 'edit mode starts off and stays off after restoring saved state');
+        var first = payload('CX101', '19Dec', 'BHNR', '2026-12-19T01:00:00.000Z');
+        var sameFlight = payload('CX101', '19Dec', 'BHNR', '2026-12-19T02:00:00.000Z', '17:35');
+        var otherFlight = payload('CX203', '19Dec', 'BKQB', '2026-12-19T01:30:00.000Z');
+        var legacyA = w.normalizeFlightWorkspace(first);
+        var legacyB = w.normalizeFlightWorkspace(payload('CX101', '19Dec', 'BHNR', '2026-12-19T03:00:00.000Z'));
+        check(legacyA.flights.length === 1, 'a legacy single-flight save migrates as one record');
+        check(legacyA.flights[0].id === legacyB.flights[0].id, 'legacy flight identity remains stable across devices');
+
+        var workspaceA = {
+          version: 1,
+          activeFlightId: 'flight-a',
+          flights: [{ id: 'flight-a', createdAt: first.savedAt, updatedAt: first.savedAt, payload: first }]
+        };
+        var workspaceB = {
+          version: 1,
+          activeFlightId: 'flight-b',
+          flights: [{ id: 'flight-b', createdAt: otherFlight.savedAt, updatedAt: otherFlight.savedAt, payload: otherFlight }]
+        };
+        var merged = w.mergeFlightWorkspaces(workspaceA, workspaceB);
+        check(merged.flights.length === 2, 'merging separate devices preserves both flight records');
+        check(merged.activeFlightId === 'flight-a', 'merging preserves this device’s active flight');
+
+        var updated = {
+          version: 1,
+          activeFlightId: 'flight-a',
+          flights: [{ id: 'flight-a', createdAt: first.savedAt, updatedAt: sameFlight.savedAt, payload: sameFlight }]
+        };
+        merged = w.mergeFlightWorkspaces(workspaceA, updated);
+        check(merged.flights.find(function(record) { return record.id === 'flight-a'; }).payload.state.dep_etd === '17:35',
+          'the newer revision of a flight replaces its older revision');
+
+        var cloudState = w.workspaceCloudPayload(workspaceA);
+        check(cloudState.state.flight === 'CX101' && cloudState._ptsFlightWorkspace.flights.length === 1,
+          'cloud snapshots retain the active legacy payload and the flight registry');
+        check(w.normalizeFlightWorkspace(cloudState).flights[0].id === 'flight-a',
+          'cloud flight registries round-trip without losing their active record');
+        check(w.localFlightSaveKey('user-a', 'flight-a') !== w.localFlightSaveKey('user-a', 'flight-b'),
+          'different flights use isolated local save keys');
+        var card = w.flightDisplayData({ payload: payload('CX101', '19Dec', 'BHNR', first.savedAt, '17:35') });
+        check(card.flightDate === 'CX101/19Dec' && card.registration === 'BHNR' && card.etd === '17:35',
+          'selector card details come from the saved flight');
+        check(w.flightDisplayData({ payload: Object.assign(payload('', '', '', first.savedAt), { depActual: { 25: '17:45' } }) }).departed,
+          'selector shows Departed when ATD is logged');
+
+        var blank = w.createBlankFlightPayload();
+        check(blank.state.flight === '' && blank.state.dep_etd === '' && Object.keys(blank.depActual).length === 0,
+          'new flights start with blank flight data and no logged actuals');
+        check(Object.keys(blank._flightAuxStorage).length > 0 &&
+          Object.keys(blank._flightAuxStorage).every(function(key) { return blank._flightAuxStorage[key] === null; }),
+          'new flights do not inherit another flight’s auxiliary local data');
+        check(!w.hasSavedFlightData({ payload: blank }),
+          'an empty legacy snapshot is not treated as an existing flight');
+        blank._oir_offload_checks = { sourceKey: 'empty', positions: [], timestamps: {} };
+        check(!w.hasSavedFlightData({ payload: blank }),
+          'empty offload-check metadata is not treated as flight data');
+        blank._oir_offload_checks.positions.push('25');
+        check(w.hasSavedFlightData({ payload: blank }),
+          'a saved offload check is treated as flight data');
+        blank._oir_offload_checks.positions = [];
+        check(w.hasSavedFlightData({ payload: first }),
+          'a populated legacy snapshot is treated as an existing flight');
+        w.flightWorkspace = {
+          version: 1,
+          activeFlightId: 'blank-flight',
+          flights: [{ id: 'blank-flight', createdAt: first.savedAt, updatedAt: first.savedAt, payload: blank }]
+        };
+        w.renderFlightSelector();
+        check(w.document.querySelectorAll('#flight-selector-list button.mfd-flight').length === 0,
+          'empty flight snapshots do not render selectable cards');
+        check(w.document.getElementById('flight-selector-new').textContent === '+ New Flight File',
+          'the new-flight action uses the requested label');
+        var selectorOverlay = w.document.getElementById('flight-selector-overlay');
+        w.openFlightSelector();
+        check(!selectorOverlay.hidden, 'the flight selector opens before it can be dismissed');
+        w.document.getElementById('flight-selector-close').click();
+        check(selectorOverlay.hidden, 'the header exit icon closes the flight selector');
+
+        result.textContent = 'PASS: ' + passed + ' checks';
+        result.dataset.status = 'pass';
+      } catch (error) {
+        result.textContent = 'FAIL after ' + passed + ' checks: ' + error.message;
+        result.dataset.status = 'fail';
+      }
+    });
+  </script>
+</body>
+</html>
