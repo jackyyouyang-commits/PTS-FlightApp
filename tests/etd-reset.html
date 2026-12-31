@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ETD reset tests</title>
+</head>
+<body>
+  <h1>ETD reset tests</h1>
+  <pre id="result">Running...</pre>
+  <iframe id="app" src="../PTS_FlightApp.html" hidden></iframe>
+  <script>
+    document.getElementById('app').addEventListener('load', function() {
+      var frame = this;
+      var w = frame.contentWindow;
+      var d = frame.contentDocument;
+      var result = document.getElementById('result');
+      var passed = 0;
+      function check(condition, message) {
+        if (!condition) throw new Error(message);
+        passed++;
+      }
+      function prepare() {
+        w.state.date = '31 Dec 2026';
+        w.state.dep_std = '13:35';
+        w.state.dep_etd = '13:35';
+        w.state.dep_delay = '';
+        w.state.dep_eta_hkg = '';
+        w.state.dep_blk = '';
+        w.state._etdResetShift = 0;
+        w.state._etdResetOriginal = null;
+        w.arrActual = {};
+        w.depActual = { 20: '13:27' };
+        w._autoDepTimes = { etd:null, etdBeforeCompression:null, etaBeforeCompression:null, board:null, dct:null, gateclose:null };
+        w.persistCompleteFlight = function() { return true; };
+        w.showToast = function() {};
+        w.renderActivities();
+      }
+      try {
+        d.getElementById('supabase-auth-gate').style.display = 'none';
+        d.getElementById('app-shell').style.display = '';
+        w.initEventHandlers();
+        prepare();
+
+        w.openEtdResetModal();
+        var dayOffset = d.getElementById('etd-reset-day-offset');
+        var input = d.getElementById('etd-reset-time');
+        check(dayOffset.value === '0', 'ETD reset defaults to the same day');
+        input.value = '17:35';
+        w.updateEtdResetPreview();
+        check(/Calculated delay:\s*\+04:00/.test(d.getElementById('etd-reset-preview').textContent),
+          'same-day preview calculates a four-hour delay');
+        dayOffset.value = '1';
+        dayOffset.dispatchEvent(new w.Event('change', { bubbles:true }));
+        check(/Calculated delay:\s*\+28:00/.test(d.getElementById('etd-reset-preview').textContent),
+          'next-day preview calculates a 28-hour delay');
+        w.applyEtdReset();
+        check(w.state.dep_etd === '17:35' && w.state.dep_delay === '+28:00',
+          'next-day reset stores the ETD clock and full delay');
+        check(w.state._etdResetOriginal.resetDayOffset === 1 && w.state._etdResetShift === 1680,
+          'next-day offset persists as a 1,680-minute target shift');
+        var targets = w.computeActivityTargets(w.depActivities, 'dep_std', 0, w.depActual);
+        check(targets[20] === 807, 'the last logged departure target remains frozen');
+        check(targets[25] === 2495, 'ATD target moves to the next day at 17:35');
+        w.depActual[25] = '17:45';
+        check(w.departureDelayMinutes() === 1690,
+          'logged next-day ATD delay is measured against the original STD date');
+        delete w.depActual[25];
+        check(w.formatActivityTarget(targets[25], 'dep_std') === '17:35 (+1 day)',
+          'departure target displays its day offset');
+        check(w.buildReport().indexOf('ETD: 17:35 (+1 day)') !== -1 &&
+          w.buildReport().indexOf('ATD | Target: 17:35 (+1 day)') !== -1,
+          'text report includes the next-day ETD and PTS target');
+        check(w.buildPrintReport().indexOf('17:35 (+1 day)') !== -1,
+          'print report includes the next-day target');
+        check(JSON.stringify(w.state).indexOf('"resetDayOffset":1') !== -1,
+          'reset day offset is included in the saved flight state');
+
+        w.undoEtdReset();
+        check(!w.state._etdResetOriginal && w.state.dep_etd === '13:35',
+          'revert restores the original ETD');
+        prepare();
+        w.openEtdResetModal();
+        check(d.getElementById('etd-reset-day-offset').value === '0',
+          'a new reset again defaults to the same day');
+
+        result.textContent = 'PASS: ' + passed + ' checks';
+        result.dataset.status = 'pass';
+      } catch (error) {
+        result.textContent = 'FAIL after ' + passed + ' checks: ' + error.message;
+        result.dataset.status = 'fail';
+      }
+    });
+  </script>
+</body>
+</html>

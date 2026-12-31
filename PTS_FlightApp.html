@@ -2267,10 +2267,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     </div>
 
     <div id="etd-reset-modal" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="etd-reset-title">
-      <div class="modal-card" style="max-width:220px;padding:12px;text-align:center;">
+      <div class="modal-card" style="max-width:360px;padding:18px;text-align:center;">
         <div id="etd-reset-title" style="font-size:15px;font-weight:700;color:#1375a2;">Reset ETD</div>
-        <label for="etd-reset-time" style="display:block;margin-top:8px;color:#374151;font-size:12px;">Enter the new ETD</label>
-        <input id="etd-reset-time" type="text" inputmode="text" maxlength="5" aria-label="New ETD time" required style="display:block;width:140px;max-width:100%;margin:4px auto 0;padding:5px 6px;border:1px solid #D1D5DB;border-radius:8px;box-sizing:border-box;font-size:14px;text-align:center;font-family:monospace;">
+        <div style="margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px;text-align:left;">
+          <label for="etd-reset-day-offset" style="color:#374151;font-size:12px;font-weight:600;">ETD date
+            <select id="etd-reset-day-offset" style="display:block;width:100%;margin-top:5px;padding:8px;border:1px solid #D1D5DB;border-radius:8px;box-sizing:border-box;font-size:14px;background:#fff;">
+              <option value="0" selected>Same day</option>
+              <option value="1">Next day (+1)</option>
+            </select>
+          </label>
+          <label for="etd-reset-time" style="color:#374151;font-size:12px;font-weight:600;">New ETD
+            <input id="etd-reset-time" type="text" inputmode="text" maxlength="5" placeholder="HH:MM" aria-label="New ETD time" required style="display:block;width:100%;margin-top:5px;padding:8px;border:1px solid #D1D5DB;border-radius:8px;box-sizing:border-box;font-size:14px;text-align:center;font-family:monospace;">
+          </label>
+        </div>
+        <div id="etd-reset-preview" role="status" aria-live="polite" style="margin-top:12px;padding:10px;border:1px solid #BFDBFE;border-radius:8px;background:#EFF6FF;text-align:left;font-size:12px;color:#1E3A8A;">Enter a valid STD and ETD to preview the delay.</div>
+        <div style="margin-top:10px;color:#4B5563;font-size:12px;line-height:1.4;text-align:left;">Logged departure milestones stay unchanged; later PTS targets move with the new ETD.</div>
         <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;">
           <button id="etd-reset-apply" type="button" style="background:#1375a2;color:white;border:none;padding:8px 10px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;min-height:34px;">Publish</button>
           <button id="etd-reset-cancel" type="button" style="background:#F3F4F6;color:#111827;border:1px solid #E5E7EB;padding:8px 10px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;min-height:34px;">Cancel</button>
@@ -3755,6 +3766,19 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       m = ((m % 1440) + 1440) % 1440;
       return pad(Math.floor(m/60)) + ':' + pad(m%60);
     }
+    function formatActivityTarget(target, baseTimeKey) {
+      if (target == null) return '\u2014';
+      var value = fmtMin(target);
+      if (baseTimeKey === 'dep_std' && state._etdResetOriginal && Number(state._etdResetOriginal.resetDayOffset) > 0) {
+        var dayOffset = Math.floor(target / 1440);
+        if (dayOffset) value += ' (' + (dayOffset > 0 ? '+' : '') + dayOffset + (Math.abs(dayOffset) === 1 ? ' day)' : ' days)');
+      }
+      return value;
+    }
+    function formatResetEtd(value) {
+      var dayOffset = state._etdResetOriginal ? Number(state._etdResetOriginal.resetDayOffset) || 0 : 0;
+      return value + (dayOffset > 0 ? ' (+' + dayOffset + (dayOffset === 1 ? ' day)' : ' days)') : '');
+    }
     function getTimeVariance(targetMin, actualMin) {
       if (targetMin == null || actualMin == null) return null;
       // Time-only entries share the live clock's local day; choose the nearest
@@ -3834,6 +3858,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     }
 
     function departureDelayMinutes() {
+      var reset = state._etdResetOriginal;
+      var resetDayOffset = reset && Number.isInteger(Number(reset.resetDayOffset))
+        ? Number(reset.resetDayOffset) : null;
+      if (resetDayOffset !== null && depActual[25]) {
+        var std = delayClockMinutes(state.dep_std);
+        var actual = delayClockMinutes(depActual[25]);
+        if (std === null || actual === null) return null;
+        return actual + resetDayOffset * 1440 - std;
+      }
       var seconds = delayClockVarianceSeconds(state.dep_std, depActual[25]);
       return seconds === null ? null : Math.floor(seconds / 60);
     }
@@ -4925,7 +4958,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       
       var etdTotalMins = etdHours * 60 + etdMins;
       var stdTotalMins = stdHours * 60 + stdMins;
-      var delayMins = getTimeVariance(stdTotalMins, etdTotalMins);
+      var reset = state._etdResetOriginal;
+      var resetDayOffset = reset && Number.isInteger(Number(reset.resetDayOffset))
+        ? Number(reset.resetDayOffset) : null;
+      var delayMins = resetDayOffset === null
+        ? getTimeVariance(stdTotalMins, etdTotalMins)
+        : etdTotalMins + resetDayOffset * 1440 - stdTotalMins;
       
       var sign = delayMins < 0 ? '-' : '+';
       delayMins = Math.abs(delayMins);
@@ -4959,7 +4997,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       for (var i = 0; i < defs.length; i++) {
         var act = defs[i];
         var target = targetsOut[i];
-        var targetStr = target !== null ? fmtMin(target) : '\u2014';
+        var targetStr = formatActivityTarget(target, baseTimeKey);
         var logged = actualObj[i];
         var diffMin = getTimeVariance(target, parseTime(logged));
         var seconds = logged && /^(\d{1,2}):(\d{2}):(\d{2})$/.exec(logged);
@@ -5095,18 +5133,53 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var input = document.getElementById('etd-reset-time');
       if (!modal || !input) return;
       input.value = '';
+      var dayOffset = document.getElementById('etd-reset-day-offset');
+      if (dayOffset) dayOffset.value = '0';
       modal.style.display = 'flex';
+      updateEtdResetPreview();
       input.focus();
+    }
+
+    function updateEtdResetPreview() {
+      var preview = document.getElementById('etd-reset-preview');
+      var input = document.getElementById('etd-reset-time');
+      var dayOffsetInput = document.getElementById('etd-reset-day-offset');
+      if (!preview || !input || !dayOffsetInput) return;
+      var etdText = input.value.trim();
+      var etdMin = parseTime(etdText);
+      var stdMin = parseTime(state.dep_std);
+      if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(etdText) || etdMin === null || stdMin === null) {
+        preview.textContent = 'Enter a valid STD and ETD to preview the delay.';
+        return;
+      }
+      var dayOffset = Number(dayOffsetInput.value);
+      if (!Number.isInteger(dayOffset) || dayOffset < 0 || dayOffset > 1) {
+        preview.textContent = 'Choose the same day or the next day.';
+        return;
+      }
+      var delay = etdMin + dayOffset * 1440 - stdMin;
+      var dateLabel = dayOffset ? ' (+' + dayOffset + (dayOffset === 1 ? ' day)' : ' days)') : ' (same day)';
+      preview.innerHTML = '<div style="font-weight:700;">Preview</div><div style="margin-top:5px;">STD ' +
+        fmtMin(stdMin) + ' &rarr; ETD ' + fmtMin(etdMin) + '<strong>' + dateLabel +
+        '</strong></div><div style="margin-top:3px;color:#1D4ED8;font-weight:700;">Calculated delay: ' +
+        formatTimeVariance(delay) + '</div>';
     }
 
     function applyEtdReset() {
       var input = document.getElementById('etd-reset-time');
       var modal = document.getElementById('etd-reset-modal');
+      var dayOffsetInput = document.getElementById('etd-reset-day-offset');
       var etdValue = input ? input.value.trim() : '';
       var newEtdMin = parseTime(etdValue);
       if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(etdValue) || newEtdMin === null || newEtdMin < 0 || newEtdMin >= 1440) {
         showToast('Enter a valid ETD time.', 'red', true);
         if (input) input.focus();
+        return;
+      }
+      var resetDayOffset = dayOffsetInput ? Number(dayOffsetInput.value) : 0;
+      if (!Number.isInteger(resetDayOffset) || resetDayOffset < 0 || resetDayOffset > 1) {
+        showToast('Choose the same day or the next day.', 'red', true);
+        if (dayOffsetInput) dayOffsetInput.focus();
         return;
       }
 
@@ -5120,9 +5193,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         showToast('Enter the scheduled STD before resetting ETD.', 'red');
         return;
       }
-      var shift = newEtdMin - (((currentTarget % 1440) + 1440) % 1440);
-      if (shift > 720) shift -= 1440;
-      else if (shift < -720) shift += 1440;
+      var newEtdTarget = newEtdMin + resetDayOffset * 1440;
+      var shift = newEtdTarget - currentTarget;
 
       var lastLoggedIndex = -1;
       for (var i = depActivities.length - 1; i >= 0; i--) {
@@ -5135,6 +5207,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         shift: Number(state._etdResetShift) || 0,
         autoTimes: Object.assign({}, _autoDepTimes),
         resetTarget: etdValue,
+        resetDayOffset: resetDayOffset,
         frozenTargets: depTargets.slice(0, lastLoggedIndex + 1),
         fields: {}
       };
@@ -5545,7 +5618,11 @@ function renderPaxLoadTable() {
       lines.push(hr);
       lines.push('');
       function sec(t){ lines.push('\u2500\u2500 '+t+' \u2500\u2500'); }
-      function fld(l,k){ var val=state[k]; if(val&&String(val).trim()) lines.push('  '+l+': '+val); }
+      function fld(l,k){
+        var val=state[k];
+        if (k === 'dep_etd' && val && state._etdResetOriginal) val = formatResetEtd(val);
+        if(val&&String(val).trim()) lines.push('  '+l+': '+val);
+      }
 
       sec('FLIGHT INFORMATION');
       fld('Flight','flight'); fld('Date','date'); fld('REGN','regn'); fld('Config','config');
@@ -5712,10 +5789,10 @@ function renderPaxLoadTable() {
       lines.push('');
 
       sec('DEPARTURE PTS');
+      var depReportTargets = computeActivityTargets(depActivities, 'dep_std', computeDepTurnaroundShift(), depActual);
       depActivities.forEach(function(act,i){
         var logged=depActual[i];
-        var base=parseTime(state.dep_std);
-        var tgt=(act.offset!==null&&base!==null)?fmtMin(base+act.offset):'\u2014';
+        var tgt=formatActivityTarget(depReportTargets[i], 'dep_std');
         lines.push('  '+act.name+' | Target: '+tgt+(logged?' | Actual: '+logged:''));
       });
       lines.push('');
@@ -8232,9 +8309,11 @@ function renderPaxLoadTable() {
       var baseMin = parseTime(state[baseTimeKey]);
       var targetShift = (shift || 0) + (baseTimeKey === 'dep_std' ? (Number(state._etdResetShift) || 0) : 0);
       var frozenTargets = baseTimeKey === 'dep_std' && state._etdResetOriginal && state._etdResetOriginal.frozenTargets;
-      var resetTarget = baseTimeKey === 'dep_std' && state._etdResetOriginal
-        ? parseTime(state._etdResetOriginal.resetTarget) : null;
-      if (baseMin !== null && resetTarget !== null) targetShift = getTimeVariance(baseMin, resetTarget);
+      var reset = baseTimeKey === 'dep_std' && state._etdResetOriginal ? state._etdResetOriginal : null;
+      var resetTarget = reset ? parseTime(reset.resetTarget) : null;
+      if (baseMin !== null && resetTarget !== null && !Number.isInteger(Number(reset.resetDayOffset))) {
+        targetShift = getTimeVariance(baseMin, resetTarget);
+      }
       var out = [];
       var prevOrigTarget = null;
       var ataMin = baseTimeKey === 'eta' ? parseTime(actualObj[0]) : null;
@@ -8304,6 +8383,10 @@ function renderPaxLoadTable() {
 
       var etdMin = parseTime(state.dep_etd); // minutes from midnight
       var stdMin = parseTime(state.dep_std);
+      var hasExplicitEtdResetDay = !!(state._etdResetOriginal &&
+        Number.isInteger(Number(state._etdResetOriginal.resetDayOffset)));
+      var etdResetDayOffset = hasExplicitEtdResetDay
+        ? Number(state._etdResetOriginal.resetDayOffset) : 0;
       // STD/turnaround-adjusted Departure PTS targets drive the ETD countdown (ATD idx 25).
       var depShiftForEtd = computeDepTurnaroundShift();
       var depTargetsForEtd = computeActivityTargets(depActivities, 'dep_std', depShiftForEtd, depActual);
@@ -8314,7 +8397,9 @@ function renderPaxLoadTable() {
       
       // Final disruption compares actual ATD with STD, using the table's time-only rule.
       var loggedAtdMin = depActual && depActual[25] ? parseTime(depActual[25]) : null;
-      var atdVariance = getTimeVariance(stdMin, loggedAtdMin);
+      var atdVariance = hasExplicitEtdResetDay && stdMin !== null && loggedAtdMin !== null
+        ? loggedAtdMin + etdResetDayOffset * 1440 - stdMin
+        : getTimeVariance(stdMin, loggedAtdMin);
       var delayMinutes = atdVariance === null ? 0 : Math.max(0, atdVariance);
 
       // ETA HKG: take the ATD (new ETD) as a real YVR moment, add BLK (flight time), convert
@@ -8348,11 +8433,12 @@ function renderPaxLoadTable() {
           // Original STD instant (departure day reference)
           var stdUtcMs = yvrWallToUtcMs(y0, mo0, d0, Math.floor(stdMin/60), stdMin % 60);
           // Keep the logged ATD day consistent with its variance, not the age of the save.
-          var atdUtcMs = yvrWallToUtcMs(y0, mo0, d0, Math.floor(atdMinForEta/60), atdMinForEta % 60);
+          var atdDayOffsetForEta = !depActual[25] && hasExplicitEtdResetDay ? etdResetDayOffset : 0;
+          var atdUtcMs = yvrWallToUtcMs(y0, mo0, d0 + atdDayOffsetForEta, Math.floor(atdMinForEta/60), atdMinForEta % 60);
           if (atdVariance !== null) {
             var atdDay = Math.floor((stdMin + atdVariance) / 1440);
             atdUtcMs = yvrWallToUtcMs(y0, mo0, d0 + atdDay, Math.floor(loggedAtdMin/60), loggedAtdMin % 60);
-          } else {
+          } else if (!hasExplicitEtdResetDay) {
             while (atdUtcMs < stdUtcMs - 6*3600*1000) atdUtcMs += 86400000;
           }
           // Arrival instant (UTC) = ATD + block time
@@ -8388,18 +8474,19 @@ function renderPaxLoadTable() {
       // Compute ETD target (ms). If flight date present, anchor to that date; otherwise assume today and behave as before.
       var etdTargetMs = null;
       if (etdMin != null) {
+        var etdTargetMinutes = etdMin + (hasExplicitEtdResetDay ? etdResetDayOffset * 1440 : 0);
         if (fd) {
           var fdMid = new Date(fd.getFullYear(), fd.getMonth(), fd.getDate(), 0,0,0,0);
-          etdTargetMs = fdMid.getTime() + etdMin*60*1000;
+          etdTargetMs = fdMid.getTime() + etdTargetMinutes*60*1000;
         } else {
           // assume today
           var todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0,0,0,0);
-          etdTargetMs = todayMid.getTime() + etdMin*60*1000;
+          etdTargetMs = todayMid.getTime() + etdTargetMinutes*60*1000;
         }
         // A compressed/late ATD can roll past midnight (e.g. ATD 03:36 for a flight whose
         // schedule started the prior evening). If the ATD table target is in use and anchoring
         // to the flight day puts it >12h in the past, roll it forward a day.
-        if (atdTableMin !== null && (nowMs - etdTargetMs) > 12*3600*1000) etdTargetMs += 86400000;
+        if (!hasExplicitEtdResetDay && atdTableMin !== null && (nowMs - etdTargetMs) > 12*3600*1000) etdTargetMs += 86400000;
       }
       // The numeric disruption is final only after ATD is logged.
       var headerDisruptionStr = '';
@@ -8439,7 +8526,10 @@ function renderPaxLoadTable() {
         var diffSec = Math.round((etdTargetMs - nowMs)/1000);
         // Highlight a shifted/manual ETD later than STD without blinking the departure time or countdown.
         var atdLateBy = null;
-        if (depShiftForEtd > 0) {
+        if (hasExplicitEtdResetDay && stdMin !== null && etdMin !== null) {
+          var resetDelay = etdMin + etdResetDayOffset * 1440 - stdMin;
+          if (resetDelay > 0) atdLateBy = resetDelay;
+        } else if (depShiftForEtd > 0) {
           atdLateBy = depShiftForEtd;
         } else if (stdMin != null && etdMin != null) {
           var etdDifference = etdMin - stdMin;
@@ -8449,7 +8539,8 @@ function renderPaxLoadTable() {
         var departureTimeColor = atdLateBy !== null ? '#FCA5A5' : '#fff';
         var departureDate = new Date(etdTargetMs);
         var departureZone = vancouverOffsetLabel(departureDate, departureDate.getHours() * 60 + departureDate.getMinutes());
-        var departureTimeHtml = '<span style="color:' + departureTimeColor + ';">Departs at: ' + departsAtStr() + (departureZone ? ' <small style="font-size:0.45em;color:#fff;">' + departureZone + '</small>' : '') + '</span>';
+        var departureDayLabel = etdResetDayOffset > 0 ? ' (+' + etdResetDayOffset + (etdResetDayOffset === 1 ? ' day)' : ' days)') : '';
+        var departureTimeHtml = '<span style="color:' + departureTimeColor + ';">Departs at: ' + departsAtStr() + departureDayLabel + (departureZone ? ' <small style="font-size:0.45em;color:#fff;">' + departureZone + '</small>' : '') + '</span>';
 
         if (diffSec < 0) {
           var overdueCountdownHtml = '<br><span style="font-size:0.75em;opacity:0.9;color:#fff;">ETD +' + fmtFromSec(Math.abs(diffSec)) + '</span>';
@@ -10184,7 +10275,7 @@ function renderPaxLoadTable() {
         var targets = computeActivityTargets(defs, baseKey, shift, actualObj);
         var html = '';
         defs.forEach(function(activity, index) {
-          var target = fmtMin(targets[index]);
+          var target = formatActivityTarget(targets[index], baseKey);
           var actual = actualObj[index] || '';
           var variance = formatTimeVariance(getTimeVariance(targets[index], parseTime(actual)));
           html += row(
@@ -10459,7 +10550,7 @@ function renderPaxLoadTable() {
         ),
         arrPtsHtml ? section('Arrival Precision Timing Schedule', arrPtsHtml) : section('Arrival Precision Timing Schedule', ''),
         section('Departure Flight Info',
-          row('STD',v('dep_std'))+row('ETD',v('dep_etd'))+row('Delay',v('dep_delay'))+row('Delay Code(s)',v('dep_delay_codes'))+
+          row('STD',v('dep_std'))+row('ETD',s.dep_etd ? escapeReportValue(formatResetEtd(s.dep_etd)) : '')+row('Delay',v('dep_delay'))+row('Delay Code(s)',v('dep_delay_codes'))+
           row('Board Time',v('dep_board_time'))+row('Gate Close',v('dep_gate_close'))+
           row('DCT',v('dep_dct'))+row('FT',v('dep_ft'))+row('BLK',v('dep_blk'))+
           row('ETA HKG',v('dep_eta_hkg'))+row('STA HKG',v('dep_sta_hkg'))
@@ -12928,6 +13019,7 @@ function renderPaxLoadTable() {
           this.value = digits.length > 2 ? digits.slice(0, 2) + ':' + digits.slice(2) : (digits.length === 2 ? digits + ':' : digits);
           var caret = digitsBeforeCaret + (digitsBeforeCaret >= 2 ? 1 : 0);
           this.setSelectionRange(caret, caret);
+          updateEtdResetPreview();
         });
         etdResetInput.addEventListener('keydown', function(event) {
           if (event.key === 'Enter') {
@@ -12938,6 +13030,8 @@ function renderPaxLoadTable() {
           }
         });
       }
+      var etdResetDayOffset = document.getElementById('etd-reset-day-offset');
+      if (etdResetDayOffset) etdResetDayOffset.addEventListener('change', updateEtdResetPreview);
       syncEtdResetButton();
 
       // Edit Mode buttons (both desktop and mobile)
