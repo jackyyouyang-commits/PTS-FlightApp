@@ -93,11 +93,19 @@
         delete w.depActual[20];
         w.state.date = '29 Dec 2026';
         w.updateETDCountdown();
-        var boardingStatus = d.querySelector('#boarding-countdown .boarding-status-label');
-        check(boardingStatus && boardingStatus.textContent.indexOf('Boarding Delayed') === 0,
-          'an overdue shifted boarding target without a signal is shown as delayed');
-        check(w.getComputedStyle(boardingStatus).color === 'rgb(252, 165, 165)',
-          'the overdue boarding status is highlighted red');
+        var boardingDisplays = ['boarding-countdown', 'boarding-countdown-m'].map(function(id) {
+          return d.getElementById(id);
+        });
+        check(boardingDisplays.every(function(display) {
+          var status = display.querySelector('.boarding-status-label');
+          return status && status.textContent.indexOf('Boarding Soon') === 0 &&
+            status.textContent.indexOf('Boarding Delayed') === -1;
+        }),
+          'an overdue shifted boarding target remains Boarding Soon until signal release');
+        check(boardingDisplays.every(function(display) {
+          return w.getComputedStyle(display).color === 'rgb(255, 255, 255)';
+        }),
+          'an overdue boarding target does not introduce a delayed status color');
         w.depActual[20] = lastPaxActual;
         check(w.buildReport().indexOf('ETD: 17:35 (+1 day)') !== -1 &&
           w.buildReport().indexOf('ATD | Target: 17:35 (+1 day)') !== -1,
