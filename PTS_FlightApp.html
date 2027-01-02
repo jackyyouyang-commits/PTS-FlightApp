@@ -67,7 +67,7 @@
         flex: 0 1 120px; width: auto; min-width: 0; min-height: 36px; margin-top: 0; border: 0;
         border-radius: 6px; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
       }
-      #supabase-auth-actions #supabase-auth-submit { background: #1a6e4e; color: #fff; }
+      #supabase-auth-actions #supabase-auth-submit { background: #fff; color: #35718d; }
       #supabase-auth-actions #supabase-auth-cancel { background: #475569; }
       #supabase-auth-cancel:disabled { cursor: default; opacity: .6; }
       .auth-dialog[hidden] { display: none; }
@@ -2414,7 +2414,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <label for="supabase-auth-password">Password</label>
             <input id="supabase-auth-password" type="password" autocomplete="current-password" required>
             <div id="supabase-auth-actions" class="auth-dialog-actions">
-              <button id="supabase-auth-submit" type="submit">Sign in</button>
+              <button id="supabase-auth-submit" type="submit">Login</button>
               <button id="supabase-auth-cancel" type="button">Cancel</button>
             </div>
             <button id="supabase-auth-retry" type="button" style="display:none;">Retry connection</button>
@@ -13723,7 +13723,7 @@ function renderPaxLoadTable() {
       var cancel = document.getElementById('supabase-auth-cancel');
       if (submit) {
         submit.disabled = busy;
-        submit.textContent = busy ? 'Signing in…' : 'Sign in';
+        submit.textContent = busy ? 'Signing in…' : 'Login';
       }
       if (cancel) cancel.disabled = busy;
     }
