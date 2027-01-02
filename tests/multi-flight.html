@@ -463,10 +463,18 @@
         check(w.document.getElementById('flight-selector-new').textContent === '+ New Flight File',
           'the new-flight action uses the requested label');
         var selectorOverlay = w.document.getElementById('flight-selector-overlay');
-        w.openFlightSelector();
-        check(!selectorOverlay.hidden, 'the flight selector opens before it can be dismissed');
-        w.document.getElementById('flight-selector-close').click();
-        check(selectorOverlay.hidden, 'the header exit icon closes the flight selector');
+        var accountMenuTrigger = w.document.getElementById('account-menu-trigger');
+        var accountMenu = w.document.getElementById('account-menu');
+        var selectFlightMenuButton = w.document.getElementById('btn-select-flight-menu');
+        check(!w.document.getElementById('btn-select-flight-nav') &&
+          selectFlightMenuButton.getAttribute('aria-controls') === 'flight-selector-overlay',
+          'the account menu is the only flight-selector entry point');
+        accountMenuTrigger.click();
+        selectFlightMenuButton.click();
+        check(accountMenu.hidden && !selectorOverlay.hidden,
+          'selecting a flight from the account menu opens the flight selector');
+        w.closeFlightSelector();
+        check(selectorOverlay.hidden, 'closing the flight selector hides its dialog');
 
         result.textContent = 'PASS: ' + passed + ' checks';
         result.dataset.status = 'pass';

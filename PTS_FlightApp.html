@@ -2755,10 +2755,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             <i data-lucide="upload" class="w-3.5 h-3.5"></i> Upload Data
           </button>
           <div class="nav-divider"></div>
-          <button id="btn-select-flight-nav" class="toolbar-action flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" type="button" style="min-height:32px;white-space:nowrap;border:none;cursor:pointer;" aria-haspopup="dialog" aria-controls="flight-selector-overlay">
-            <i data-lucide="plane" class="w-3.5 h-3.5"></i> <span id="select-flight-nav-label">Flights</span>
-          </button>
-          <div class="nav-divider"></div>
           <button id="btn-save-nav" class="toolbar-action flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-white/20 transition-colors flex-shrink-0" style="min-height:32px;white-space:nowrap;border:none;cursor:pointer;">
             <i data-lucide="save" class="w-3.5 h-3.5"></i> Save
           </button>
@@ -14523,8 +14519,6 @@ function renderPaxLoadTable() {
         card.addEventListener('click', function() { selectFlight(record.id); });
         list.appendChild(card);
       });
-      var triggerLabel = document.getElementById('select-flight-nav-label');
-      if (triggerLabel) triggerLabel.textContent = 'Flights';
     }
 
     function openFlightSelector() {
@@ -14540,7 +14534,7 @@ function renderPaxLoadTable() {
     function closeFlightSelector() {
       var overlay = document.getElementById('flight-selector-overlay');
       if (overlay) overlay.hidden = true;
-      var trigger = document.getElementById('btn-select-flight-nav');
+      var trigger = document.getElementById('account-menu-trigger');
       if (trigger) trigger.focus();
     }
 
@@ -14622,11 +14616,9 @@ function renderPaxLoadTable() {
     }
 
     function initFlightSelector() {
-      var trigger = document.getElementById('btn-select-flight-nav');
       var create = document.getElementById('flight-selector-new');
       var close = document.getElementById('flight-selector-close');
       var overlay = document.getElementById('flight-selector-overlay');
-      if (trigger) trigger.addEventListener('click', openFlightSelector);
       if (create) create.addEventListener('click', createFlight);
       if (close) close.addEventListener('click', closeFlightSelector);
       if (overlay) overlay.addEventListener('keydown', function(event) {
