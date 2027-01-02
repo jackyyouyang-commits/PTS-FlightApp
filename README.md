@@ -35,6 +35,12 @@ Before using the library, a Supabase project administrator must run [`supabase/r
 
 Storage is subject to the Supabase project's file-size and storage limits; uploads are single-request and can be unreliable for large files. Document names and original categories and folder names are encoded in object paths (not encrypted); unusually long names or categories may need shortening. Folder assignments, renamed folder names, deletion markers and edited document categories are separate private metadata objects, so moving a document, changing its category or deleting a folder does not move, rewrite, or remove its contents. Older open app versions may show original categories or original or deleted folder names; refresh them to see current organization. Documents are stored as private downloads, not included in flight saves or QR transfers. If an upload, category edit or folder change cannot be confirmed, refresh the library before retrying.
 
+## Flight data storage
+
+Supabase is the source of truth for saved flights. IndexedDB stores only flight changes and attachment blobs that have not yet been confirmed by Supabase; confirmed outbox entries are removed. Operational PDFs and pasted images are uploaded to the private `pts-flight-attachments` bucket, while the `flight_state` row stores their Storage paths and other flight data. The app automatically migrates legacy inline attachments during a successful cloud save. Keep the app open until the migration or pending-save status reports that Supabase confirmed it.
+
+Before deploying this version, a Supabase project administrator must run [`supabase/flight-attachments.sql`](supabase/flight-attachments.sql) in the same project used by the app. It creates the private attachment bucket and owner-scoped policies. Do not make the bucket public or expose a service-role key. If the bucket or policies are missing, attachment saves remain pending and the app reports the Storage error; apply the script, then retry sync.
+
 ## v1.22 stable: Navigation, variance and special-handling updates
 
 Open **v1.22 stable**: https://jackyyouyang-commits.github.io/PTS-FlightApp/PTS_FlightApp.html

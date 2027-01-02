@@ -5876,6 +5876,13 @@ function renderPaxLoadTable() {
     var PTS_SAVE_KEY = PTS_LEGACY_SAVE_KEY;
     var PTS_FLIGHTS_KEY = 'pts_flight_workspaces_v1';
     var PTS_LAST_USER_KEY = 'pts_last_authenticated_user';
+    var PTS_DEVICE_DB_NAME = 'pts-flight-app-device';
+    var PTS_DEVICE_DB_VERSION = 3;
+    var PTS_DEVICE_STORE = 'flight_outbox';
+    var PTS_LEGACY_DEVICE_STORE = 'flight_workspaces';
+    var PTS_DEVICE_AUTH_STORE = 'auth_storage';
+    var PTS_FLIGHT_ASSETS_BUCKET = 'pts-flight-attachments';
+    var PTS_SUPABASE_AUTH_STORAGE_KEY = 'sb-udptzwymfjuocjohhion-auth-token';
     var PTS_SUPABASE_URL = 'https://udptzwymfjuocjohhion.supabase.co';
     var PTS_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_xhKt9WPPE1agTYza9GTz_Q_0yab3Awk';
     var supabaseClient = null;
@@ -5897,6 +5904,10 @@ function renderPaxLoadTable() {
     var flightWorkspace = { version: 1, activeFlightId: null, flights: [] };
     var activeFlightId = null;
     var flightWorkspaceUserKey = null;
+    var deviceRestorePayload = null;
+    var deviceWorkspaceDbPromise = null;
+    var deviceWorkspaceSaveQueue = Promise.resolve();
+    var deviceWorkspaceSaveFailureShown = false;
     var EMPTY_FLIGHT_STATE = JSON.parse(JSON.stringify(state));
 
     // ===========================
@@ -5925,6 +5936,32 @@ function renderPaxLoadTable() {
       return richContentStorageKey(textareaId).replace(/_html$/, '');
     }
 
+    var flightAuxStorageMemory = Object.create(null);
+
+    function setFlightStorageItem(key, value) {
+      if (cloudUser) {
+        flightAuxStorageMemory[key] = String(value);
+        return;
+      }
+      localStorage.setItem(key, value);
+    }
+
+    function getFlightStorageItem(key) {
+      if (cloudUser) {
+        return Object.prototype.hasOwnProperty.call(flightAuxStorageMemory, key)
+          ? flightAuxStorageMemory[key] : null;
+      }
+      return localStorage.getItem(key);
+    }
+
+    function removeFlightStorageItem(key) {
+      if (cloudUser) {
+        delete flightAuxStorageMemory[key];
+        return;
+      }
+      localStorage.removeItem(key);
+    }
+
     function flightAuxStorageKeys() {
       var keys = [
         'pts_state', 'pts_oir', 'pts_oir_locked', 'pts_crew', 'pts_crew_locked',
@@ -5946,20 +5983,27 @@ function renderPaxLoadTable() {
     function captureFlightAuxStorage() {
       var snapshot = {};
       flightAuxStorageKeys().forEach(function(key) {
-        snapshot[key] = localStorage.getItem(key);
+        if (cloudUser && !/_locked$/.test(key)) return;
+        snapshot[key] = getFlightStorageItem(key);
       });
       return snapshot;
     }
 
     function restoreFlightAuxStorage(snapshot) {
       var values = snapshot && typeof snapshot === 'object' ? snapshot : {};
+      var restoreError = null;
       flightAuxStorageKeys().forEach(function(key) {
-        if (Object.prototype.hasOwnProperty.call(values, key) && values[key] != null) {
-          localStorage.setItem(key, String(values[key]));
-        } else {
-          localStorage.removeItem(key);
+        try {
+          if (Object.prototype.hasOwnProperty.call(values, key) && values[key] != null) {
+            setFlightStorageItem(key, String(values[key]));
+          } else {
+            removeFlightStorageItem(key);
+          }
+        } catch (error) {
+          if (!restoreError) restoreError = error;
         }
       });
+      if (restoreError) localSaveFailureShown = true;
     }
 
     function sanitizePastedHtml(html) {
@@ -6219,7 +6263,7 @@ function renderPaxLoadTable() {
 
     function persistOirOffloadChecks() {
       try {
-        localStorage.setItem(OIR_OFFLOAD_CHECKS_KEY, JSON.stringify(oirOffloadChecksState));
+        setFlightStorageItem(OIR_OFFLOAD_CHECKS_KEY, JSON.stringify(oirOffloadChecksState));
       } catch(e) {
         console.error('Unable to save arrival offload checks:', e);
         showToast('Unable to save offload checks: ' + e.message, 'red');
@@ -6243,7 +6287,7 @@ function renderPaxLoadTable() {
 
     function readLegacyOirOffloadChecks() {
       try {
-        return JSON.parse(localStorage.getItem(OIR_OFFLOAD_CHECKS_KEY) || 'null');
+        return JSON.parse(getFlightStorageItem(OIR_OFFLOAD_CHECKS_KEY) || 'null');
       } catch(e) {
         console.error('Unable to restore arrival offload checks:', e);
         showToast('Unable to restore offload checks: ' + e.message, 'red');
@@ -6839,13 +6883,13 @@ function renderPaxLoadTable() {
     }
 
     function saveRichContent(textareaId) {
-      try { localStorage.setItem(richContentStorageKey(textareaId), contentRichHtml[textareaId] || ''); } catch(e) {}
+      try { setFlightStorageItem(richContentStorageKey(textareaId), contentRichHtml[textareaId] || ''); } catch(e) {}
     }
 
     function clearRichContent(textareaId) {
       contentRichHtml[textareaId] = '';
       renderRichContent(textareaId);
-      try { localStorage.removeItem(richContentStorageKey(textareaId)); } catch(e) {}
+      try { removeFlightStorageItem(richContentStorageKey(textareaId)); } catch(e) {}
     }
 
     function restoreRichContent(payload) {
@@ -6874,12 +6918,12 @@ function renderPaxLoadTable() {
         var btn = badge.querySelector('button');
         if (btn) btn.onclick = function() { setSimpleContentLock(textareaId, badgeId, !locked); };
       }
-      try { localStorage.setItem(textContentStorageKey(textareaId) + '_locked', locked ? '1' : '0'); } catch(e) {}
+      try { setFlightStorageItem(textContentStorageKey(textareaId) + '_locked', locked ? '1' : '0'); } catch(e) {}
     }
 
     function saveSimpleContentTab(textareaId, badgeId, label) {
       var ta = document.getElementById(textareaId);
-      try { localStorage.setItem(textContentStorageKey(textareaId), ta ? ta.value : ''); } catch(e) {}
+      try { setFlightStorageItem(textContentStorageKey(textareaId), ta ? ta.value : ''); } catch(e) {}
       saveRichContent(textareaId);
       saveStandaloneContentPdf(textareaId);
       setSimpleContentLock(textareaId, badgeId, true);
@@ -6893,7 +6937,7 @@ function renderPaxLoadTable() {
       else if (textareaId === 'agent-pos-textarea') data = agentPosPdfData || '';
       else if (textareaId === 'ramp-roster-textarea') data = contentPdfImports.rampRoster.data || '';
       if (!data) return;
-      try { localStorage.setItem(textContentStorageKey(textareaId) + '_pdf', data); } catch(e) {}
+      try { setFlightStorageItem(textContentStorageKey(textareaId) + '_pdf', data); } catch(e) {}
     }
 
     function renderPastedImageGallery(id) {
@@ -6998,6 +7042,9 @@ function renderPaxLoadTable() {
       payload._agent_pos_pdf = agentPosPdfData || '';
       payload._dep_gen_dec_pdf = contentPdfImports.depGenDec.data || '';
       payload._ramp_roster_pdf = contentPdfImports.rampRoster.data || '';
+      var currentRecord = activeFlightRecord();
+      payload._pts_assets = currentRecord && currentRecord.payload && currentRecord.payload._pts_assets
+        ? cloneFlightData(currentRecord.payload._pts_assets) : {};
       payload._flightAuxStorage = captureFlightAuxStorage();
       return payload;
     }
@@ -7031,21 +7078,20 @@ function renderPaxLoadTable() {
       try {
         if (!activeFlightId) return true;
         var payload = buildLocalSavePayload();
-        localStorage.setItem(PTS_SAVE_KEY, JSON.stringify(payload));
         var record = activeFlightRecord();
         if (!record) throw new Error('The active flight is missing from the saved flight list.');
         record.payload = payload;
         record.updatedAt = payload.savedAt;
         flightWorkspace.activeFlightId = activeFlightId;
-        saveLocalWorkspace();
         if (document.querySelector('#tab-pts [data-kg-invalid="true"]')) {
-          throw new Error('Correct the invalid kilogram entry. Other changes were saved locally, but not synced.');
+          showToast('Correct the invalid kilogram entry before cloud sync.', 'red');
+          return false;
         }
         flightChangeVersion++;
+        var cloudQueued = scheduleCloudSave(workspaceCloudPayload(flightWorkspace));
+        if (!cloudQueued) throw new Error('Sign in before saving flight changes to Supabase.');
         updateLastUpdatedDisplay(payload.savedAt);
-        scheduleCloudSave(workspaceCloudPayload(flightWorkspace));
-        localSaveFailureShown = false;
-        return true;
+        return cloudQueued;
       } catch(e) {
         if (showError || !localSaveFailureShown) {
           showToast('Save failed: ' + e.message, 'red');
@@ -7067,14 +7113,17 @@ function renderPaxLoadTable() {
         return;
       }
       lockFields();
-      showToast('Save Successful', 'green', true);
+      showToast('Save queued; waiting for Supabase confirmation.', 'orange');
     }
 
-    function restoreFromLocal() {
+    function restoreFromLocal(payloadOverride) {
       try {
-        var raw = localStorage.getItem(PTS_SAVE_KEY);
-        if (!raw) return false;
-        var payload = JSON.parse(raw);
+        var payload = payloadOverride || deviceRestorePayload;
+        if (!payload && !cloudUser) {
+          var raw = localStorage.getItem(PTS_SAVE_KEY);
+          if (!raw) return false;
+          payload = JSON.parse(raw);
+        }
         if (payload.state) {
           Object.keys(payload.state).forEach(function(k) {
             if (k in state) state[k] = payload.state[k] || '';
@@ -8962,7 +9011,7 @@ function renderPaxLoadTable() {
       wireLockBadgeButtons();
       wireEditModeButtons();
       state._locked = true;
-      try { localStorage.setItem('pts_state', JSON.stringify(state)); } catch(e) {}
+      try { setFlightStorageItem('pts_state', JSON.stringify(state)); } catch(e) {}
     }
 
     function unlockFields() {
@@ -8986,7 +9035,7 @@ function renderPaxLoadTable() {
       wireLockBadgeButtons();
       wireEditModeButtons();
       state._locked = false;
-      try { localStorage.setItem('pts_state', JSON.stringify(state)); } catch(e) {}
+      try { setFlightStorageItem('pts_state', JSON.stringify(state)); } catch(e) {}
     }
 
     function wireLockBadgeButtons() {
@@ -9623,7 +9672,7 @@ function renderPaxLoadTable() {
     // ===========================
     function saveOIR() {
       var val = document.getElementById('oir-textarea').value;
-      try { localStorage.setItem('pts_oir', val); } catch(e) {}
+      try { setFlightStorageItem('pts_oir', val); } catch(e) {}
       saveRichContent('oir-textarea');
       lockOIR();
       persistCompleteFlight(false);
@@ -9640,7 +9689,7 @@ function renderPaxLoadTable() {
         var ubtn = document.getElementById('oir-unlock-btn');
         if (ubtn) ubtn.addEventListener('click', function(){ unlockOIR(); });
       }
-      try { localStorage.setItem('pts_oir_locked','1'); } catch(e) {}
+      try { setFlightStorageItem('pts_oir_locked','1'); } catch(e) {}
     }
     function unlockOIR() {
       var ta = document.getElementById('oir-textarea');
@@ -9654,7 +9703,7 @@ function renderPaxLoadTable() {
         var lbtn = document.getElementById('oir-lock-btn');
         if (lbtn) lbtn.addEventListener('click', function(){ lockOIR(); });
       }
-      try { localStorage.setItem('pts_oir_locked','0'); } catch(e) {}
+      try { setFlightStorageItem('pts_oir_locked','0'); } catch(e) {}
     }
     function clearOIR() {
       unlockOIR();
@@ -9663,9 +9712,9 @@ function renderPaxLoadTable() {
       clearRichContent('oir-textarea');
       oirOffloadChecksState = { sourceKey: getOirOffloadSourceKey(''), positions: [], timestamps: {} };
       try {
-        localStorage.removeItem(OIR_OFFLOAD_CHECKS_KEY);
-        localStorage.removeItem('pts_oir');
-        localStorage.removeItem('pts_oir_locked');
+        removeFlightStorageItem(OIR_OFFLOAD_CHECKS_KEY);
+        removeFlightStorageItem('pts_oir');
+        removeFlightStorageItem('pts_oir_locked');
       } catch(e) {
         console.error('Unable to clear arrival offload data:', e);
         showToast('Unable to clear arrival offload data: ' + e.message, 'red');
@@ -9680,7 +9729,7 @@ function renderPaxLoadTable() {
     // ===========================
     function saveCrew() {
       var val = document.getElementById('crew-textarea').value;
-      try { localStorage.setItem('pts_crew', val); } catch(e) {}
+      try { setFlightStorageItem('pts_crew', val); } catch(e) {}
       saveRichContent('crew-textarea');
       lockCrew();
       persistCompleteFlight(false);
@@ -9696,7 +9745,7 @@ function renderPaxLoadTable() {
         var ubtn = document.getElementById('crew-unlock-btn');
         if (ubtn) ubtn.addEventListener('click', function(){ unlockCrew(); });
       }
-      try { localStorage.setItem('pts_crew_locked','1'); } catch(e) {}
+      try { setFlightStorageItem('pts_crew_locked','1'); } catch(e) {}
     }
     function unlockCrew() {
       var ta = document.getElementById('crew-textarea');
@@ -9708,14 +9757,14 @@ function renderPaxLoadTable() {
         var lbtn = document.getElementById('crew-lock-btn');
         if (lbtn) lbtn.addEventListener('click', function(){ lockCrew(); });
       }
-      try { localStorage.setItem('pts_crew_locked','0'); } catch(e) {}
+      try { setFlightStorageItem('pts_crew_locked','0'); } catch(e) {}
     }
     function clearCrew() {
       unlockCrew();
       var ta = document.getElementById('crew-textarea'); if(ta) { ta.value=''; ta.style.display=''; }
       var preview = document.getElementById('crew-textarea-preview'); if(preview) preview.remove();
       clearRichContent('crew-textarea');
-      try { localStorage.removeItem('pts_crew'); localStorage.removeItem('pts_crew_locked'); } catch(e) {}
+      try { removeFlightStorageItem('pts_crew'); removeFlightStorageItem('pts_crew_locked'); } catch(e) {}
       var badge = document.getElementById('crew-lock-badge'); if(badge) badge.style.display='none';
       clearPastedImages('crew-textarea');
       if(ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
@@ -9726,7 +9775,7 @@ function renderPaxLoadTable() {
     // ===========================
     function saveDepCrew() {
       var val = document.getElementById('dep-crew-textarea').value;
-      try { localStorage.setItem('pts_dep_crew', val); } catch(e) {}
+      try { setFlightStorageItem('pts_dep_crew', val); } catch(e) {}
       saveRichContent('dep-crew-textarea');
       lockDepCrew();
       persistCompleteFlight(false);
@@ -9742,7 +9791,7 @@ function renderPaxLoadTable() {
         var ubtn = document.getElementById('dep-crew-unlock-btn');
         if (ubtn) ubtn.addEventListener('click', function(){ unlockDepCrew(); });
       }
-      try { localStorage.setItem('pts_dep_crew_locked','1'); } catch(e) {}
+      try { setFlightStorageItem('pts_dep_crew_locked','1'); } catch(e) {}
     }
     function unlockDepCrew() {
       var ta = document.getElementById('dep-crew-textarea');
@@ -9754,14 +9803,14 @@ function renderPaxLoadTable() {
         var lbtn = document.getElementById('dep-crew-lock-btn');
         if (lbtn) lbtn.addEventListener('click', function(){ lockDepCrew(); });
       }
-      try { localStorage.setItem('pts_dep_crew_locked','0'); } catch(e) {}
+      try { setFlightStorageItem('pts_dep_crew_locked','0'); } catch(e) {}
     }
     function clearDepCrew() {
       unlockDepCrew();
       var ta = document.getElementById('dep-crew-textarea'); if(ta) { ta.value=''; ta.style.display=''; }
       var preview = document.getElementById('dep-crew-textarea-preview'); if(preview) preview.remove();
       clearRichContent('dep-crew-textarea');
-      try { localStorage.removeItem('pts_dep_crew'); localStorage.removeItem('pts_dep_crew_locked'); } catch(e) {}
+      try { removeFlightStorageItem('pts_dep_crew'); removeFlightStorageItem('pts_dep_crew_locked'); } catch(e) {}
       var badge = document.getElementById('dep-crew-lock-badge'); if(badge) badge.style.display='none';
       clearPastedImages('dep-crew-textarea');
       if(ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
@@ -9772,7 +9821,7 @@ function renderPaxLoadTable() {
     // ===========================
     function saveStaffAcc() {
       var val = document.getElementById('staff-acc-textarea').value;
-      try { localStorage.setItem('pts_staff_acc', val); } catch(e) {}
+      try { setFlightStorageItem('pts_staff_acc', val); } catch(e) {}
       saveRichContent('staff-acc-textarea');
       lockStaffAcc();
       persistCompleteFlight(false);
@@ -9788,7 +9837,7 @@ function renderPaxLoadTable() {
         var ubtn = document.getElementById('staff-acc-unlock-btn');
         if (ubtn) ubtn.addEventListener('click', function(){ unlockStaffAcc(); });
       }
-      try { localStorage.setItem('pts_staff_acc_locked','1'); } catch(e) {}
+      try { setFlightStorageItem('pts_staff_acc_locked','1'); } catch(e) {}
     }
     function unlockStaffAcc() {
       var ta = document.getElementById('staff-acc-textarea');
@@ -9800,14 +9849,14 @@ function renderPaxLoadTable() {
         var lbtn = document.getElementById('staff-acc-lock-btn');
         if (lbtn) lbtn.addEventListener('click', function(){ lockStaffAcc(); });
       }
-      try { localStorage.setItem('pts_staff_acc_locked','0'); } catch(e) {}
+      try { setFlightStorageItem('pts_staff_acc_locked','0'); } catch(e) {}
     }
     function clearStaffAcc() {
       unlockStaffAcc();
       var ta = document.getElementById('staff-acc-textarea'); if(ta) { ta.value=''; ta.style.display=''; }
       var preview = document.getElementById('staff-acc-textarea-preview'); if(preview) preview.remove();
       clearRichContent('staff-acc-textarea');
-      try { localStorage.removeItem('pts_staff_acc'); localStorage.removeItem('pts_staff_acc_locked'); } catch(e) {}
+      try { removeFlightStorageItem('pts_staff_acc'); removeFlightStorageItem('pts_staff_acc_locked'); } catch(e) {}
       var badge = document.getElementById('staff-acc-lock-badge'); if(badge) badge.style.display='none';
       clearPastedImages('staff-acc-textarea');
       if(ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
@@ -9815,7 +9864,7 @@ function renderPaxLoadTable() {
 
     function setOperationalTabLock(textareaId, badgeId, storageKey, label, locked) {
       try {
-        localStorage.setItem(storageKey, locked ? '1' : '0');
+        setFlightStorageItem(storageKey, locked ? '1' : '0');
       } catch (error) {
         showToast('Could not save ' + label + ' lock state: ' + error.message, 'red');
         return false;
@@ -9869,7 +9918,7 @@ function renderPaxLoadTable() {
     // ===========================
     function saveArrPTM() {
       var val = document.getElementById('arr-ptm-textarea').value;
-      try { localStorage.setItem('pts_arr_ptm', val); } catch(e) {}
+      try { setFlightStorageItem('pts_arr_ptm', val); } catch(e) {}
       saveRichContent('arr-ptm-textarea');
       lockArrPTM();
       persistCompleteFlight(false);
@@ -9885,7 +9934,7 @@ function renderPaxLoadTable() {
         var ubtn = document.getElementById('arr-ptm-unlock-btn');
         if (ubtn) ubtn.addEventListener('click', function(){ unlockArrPTM(); });
       }
-      try { localStorage.setItem('pts_arr_ptm_locked','1'); } catch(e) {}
+      try { setFlightStorageItem('pts_arr_ptm_locked','1'); } catch(e) {}
     }
     function unlockArrPTM() {
       var ta = document.getElementById('arr-ptm-textarea');
@@ -9897,14 +9946,14 @@ function renderPaxLoadTable() {
         var lbtn = document.getElementById('arr-ptm-lock-btn');
         if (lbtn) lbtn.addEventListener('click', function(){ lockArrPTM(); });
       }
-      try { localStorage.setItem('pts_arr_ptm_locked','0'); } catch(e) {}
+      try { setFlightStorageItem('pts_arr_ptm_locked','0'); } catch(e) {}
     }
     function clearArrPTM() {
       unlockArrPTM();
       var ta = document.getElementById('arr-ptm-textarea'); if(ta) { ta.value=''; ta.style.display=''; }
       var preview = document.getElementById('arr-ptm-textarea-preview'); if(preview) preview.remove();
       clearRichContent('arr-ptm-textarea');
-      try { localStorage.removeItem('pts_arr_ptm'); localStorage.removeItem('pts_arr_ptm_locked'); } catch(e) {}
+      try { removeFlightStorageItem('pts_arr_ptm'); removeFlightStorageItem('pts_arr_ptm_locked'); } catch(e) {}
       var badge = document.getElementById('arr-ptm-lock-badge'); if(badge) badge.style.display='none';
       clearPastedImages('arr-ptm-textarea');
       if(ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
@@ -9915,7 +9964,7 @@ function renderPaxLoadTable() {
     // ===========================
     function saveArrBNL() {
       var val = document.getElementById('arr-bnl-textarea').value;
-      try { localStorage.setItem('pts_arr_bnl', val); } catch(e) {}
+      try { setFlightStorageItem('pts_arr_bnl', val); } catch(e) {}
       saveRichContent('arr-bnl-textarea');
       lockArrBNL();
       persistCompleteFlight(false);
@@ -9931,7 +9980,7 @@ function renderPaxLoadTable() {
         var unlockBtn = document.getElementById('arr-bnl-unlock-btn');
         if (unlockBtn) unlockBtn.addEventListener('click', unlockArrBNL);
       }
-      try { localStorage.setItem('pts_arr_bnl_locked','1'); } catch(e) {}
+      try { setFlightStorageItem('pts_arr_bnl_locked','1'); } catch(e) {}
     }
     function unlockArrBNL() {
       var ta = document.getElementById('arr-bnl-textarea');
@@ -9943,7 +9992,7 @@ function renderPaxLoadTable() {
         var lockBtn = document.getElementById('arr-bnl-lock-btn');
         if (lockBtn) lockBtn.addEventListener('click', lockArrBNL);
       }
-      try { localStorage.setItem('pts_arr_bnl_locked','0'); } catch(e) {}
+      try { setFlightStorageItem('pts_arr_bnl_locked','0'); } catch(e) {}
     }
     function clearArrBNL() {
       unlockArrBNL();
@@ -9951,8 +10000,8 @@ function renderPaxLoadTable() {
       var preview = document.getElementById('arr-bnl-textarea-preview'); if(preview) preview.remove();
       clearRichContent('arr-bnl-textarea');
       try {
-        localStorage.removeItem('pts_arr_bnl');
-        localStorage.removeItem('pts_arr_bnl_locked');
+        removeFlightStorageItem('pts_arr_bnl');
+        removeFlightStorageItem('pts_arr_bnl_locked');
       } catch(e) {}
       var badge = document.getElementById('arr-bnl-lock-badge'); if(badge) badge.style.display='none';
       clearPastedImages('arr-bnl-textarea');
@@ -9964,7 +10013,7 @@ function renderPaxLoadTable() {
     // ===========================
     function saveArrDisruptionPPM() {
       var val = (document.getElementById('arr-disruption-ppm-textarea')||{}).value||'';
-      try { localStorage.setItem('pts_arr_disruption_ppm', val); } catch(e) {}
+      try { setFlightStorageItem('pts_arr_disruption_ppm', val); } catch(e) {}
       saveRichContent('arr-disruption-ppm-textarea');
       lockArrDisruptionPPM();
       persistCompleteFlight(false);
@@ -9980,7 +10029,7 @@ function renderPaxLoadTable() {
         var ubtn = document.getElementById('arr-disruption-ppm-unlock-btn');
         if (ubtn) ubtn.addEventListener('click', function(){ unlockArrDisruptionPPM(); });
       }
-      try { localStorage.setItem('pts_arr_disruption_ppm_locked','1'); } catch(e) {}
+      try { setFlightStorageItem('pts_arr_disruption_ppm_locked','1'); } catch(e) {}
     }
     function unlockArrDisruptionPPM() {
       var ta = document.getElementById('arr-disruption-ppm-textarea');
@@ -9992,14 +10041,14 @@ function renderPaxLoadTable() {
         var lbtn = document.getElementById('arr-disruption-ppm-lock-btn');
         if (lbtn) lbtn.addEventListener('click', function(){ lockArrDisruptionPPM(); });
       }
-      try { localStorage.setItem('pts_arr_disruption_ppm_locked','0'); } catch(e) {}
+      try { setFlightStorageItem('pts_arr_disruption_ppm_locked','0'); } catch(e) {}
     }
     function clearArrDisruptionPPM() {
       unlockArrDisruptionPPM();
       var ta = document.getElementById('arr-disruption-ppm-textarea'); if(ta) { ta.value=''; ta.style.display=''; }
       var preview = document.getElementById('arr-disruption-ppm-textarea-preview'); if(preview) preview.remove();
       clearRichContent('arr-disruption-ppm-textarea');
-      try { localStorage.removeItem('pts_arr_disruption_ppm'); localStorage.removeItem('pts_arr_disruption_ppm_locked'); } catch(e) {}
+      try { removeFlightStorageItem('pts_arr_disruption_ppm'); removeFlightStorageItem('pts_arr_disruption_ppm_locked'); } catch(e) {}
       var badge = document.getElementById('arr-disruption-ppm-lock-badge'); if(badge) badge.style.display='none';
       clearPastedImages('arr-disruption-ppm-textarea');
       if(ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
@@ -10010,7 +10059,7 @@ function renderPaxLoadTable() {
     // ===========================
     function saveDepLIR() {
       var val = document.getElementById('dep-lir-textarea').value;
-      try { localStorage.setItem('pts_dep_lir', val); } catch(e) {}
+      try { setFlightStorageItem('pts_dep_lir', val); } catch(e) {}
       saveRichContent('dep-lir-textarea');
       lockDepLIR();
       persistCompleteFlight(false);
@@ -10027,7 +10076,7 @@ function renderPaxLoadTable() {
         var ubtn = document.getElementById('dep-lir-unlock-btn');
         if (ubtn) ubtn.addEventListener('click', function(){ unlockDepLIR(); });
       }
-      try { localStorage.setItem('pts_dep_lir_locked','1'); } catch(e) {}
+      try { setFlightStorageItem('pts_dep_lir_locked','1'); } catch(e) {}
     }
     function unlockDepLIR() {
       var ta = document.getElementById('dep-lir-textarea');
@@ -10041,7 +10090,7 @@ function renderPaxLoadTable() {
         var lbtn = document.getElementById('dep-lir-lock-btn');
         if (lbtn) lbtn.addEventListener('click', function(){ lockDepLIR(); });
       }
-      try { localStorage.setItem('pts_dep_lir_locked','0'); } catch(e) {}
+      try { setFlightStorageItem('pts_dep_lir_locked','0'); } catch(e) {}
     }
     function clearDepLIR() {
       unlockDepLIR();
@@ -10050,7 +10099,7 @@ function renderPaxLoadTable() {
       clearRichContent('dep-lir-textarea');
       var searchInput = document.getElementById('dep-lir-search-input'); if(searchInput) searchInput.value='';
       var searchResult = document.getElementById('dep-lir-search-result'); if(searchResult) { searchResult.textContent='Ready to search...'; searchResult.style.color='#1f2937'; }
-      try { localStorage.removeItem('pts_dep_lir'); localStorage.removeItem('pts_dep_lir_locked'); } catch(e) {}
+      try { removeFlightStorageItem('pts_dep_lir'); removeFlightStorageItem('pts_dep_lir_locked'); } catch(e) {}
       var badge = document.getElementById('dep-lir-lock-badge'); if(badge) badge.style.display='none';
       clearPastedImages('dep-lir-textarea');
       if(ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
@@ -10064,7 +10113,7 @@ function renderPaxLoadTable() {
       clearRichContent('itd-tag-card-textarea');
       var searchInput = document.getElementById('itd-search-input'); if(searchInput) { searchInput.value=''; }
       var searchResult = document.getElementById('itd-search-result'); if(searchResult) { searchResult.textContent='Ready to search...'; searchResult.style.color='#1f2937'; }
-      try { localStorage.removeItem('pts_itd_tag_card'); localStorage.removeItem('pts_itd_tag_card_locked'); } catch(e) {}
+      try { removeFlightStorageItem('pts_itd_tag_card'); removeFlightStorageItem('pts_itd_tag_card_locked'); } catch(e) {}
       var badge = document.getElementById('itd-tag-card-lock-badge'); if(badge) badge.style.display='none';
       clearPastedImages('itd-tag-card-textarea');
       if(ta) ta.dispatchEvent(new Event('input', { bubbles: true }));
@@ -10076,8 +10125,8 @@ function renderPaxLoadTable() {
       var ta = document.getElementById('dep-gen-dec-textarea'); if(ta) { ta.value=''; ta.style.display=''; }
       var preview = document.getElementById('dep-gen-dec-textarea-preview'); if(preview) preview.remove();
       clearRichContent('dep-gen-dec-textarea');
-      try { localStorage.removeItem('pts_dep_gen_dec'); localStorage.removeItem('pts_dep_gen_dec_locked'); } catch(e) {}
-      try { localStorage.removeItem('pts_dep_gen_dec_pdf'); } catch(e) {}
+      try { removeFlightStorageItem('pts_dep_gen_dec'); removeFlightStorageItem('pts_dep_gen_dec_locked'); } catch(e) {}
+      try { removeFlightStorageItem('pts_dep_gen_dec_pdf'); } catch(e) {}
       var badge = document.getElementById('dep-gen-dec-lock-badge'); if(badge) badge.style.display='none';
       clearPastedImages('dep-gen-dec-textarea');
       removeContentPdf('depGenDec');
@@ -10090,8 +10139,8 @@ function renderPaxLoadTable() {
       var ta = document.getElementById('agent-pos-textarea'); if(ta) { ta.value=''; ta.style.display=''; }
       var preview = document.getElementById('agent-pos-textarea-preview'); if(preview) preview.remove();
       clearRichContent('agent-pos-textarea');
-      try { localStorage.removeItem('pts_agent_pos'); localStorage.removeItem('pts_agent_pos_locked'); } catch(e) {}
-      try { localStorage.removeItem('pts_agent_pos_pdf'); } catch(e) {}
+      try { removeFlightStorageItem('pts_agent_pos'); removeFlightStorageItem('pts_agent_pos_locked'); } catch(e) {}
+      try { removeFlightStorageItem('pts_agent_pos_pdf'); } catch(e) {}
       var badge = document.getElementById('agent-pos-lock-badge'); if(badge) badge.style.display='none';
       clearPastedImages('agent-pos-textarea');
       removeAgentPosPdf();
@@ -10103,7 +10152,7 @@ function renderPaxLoadTable() {
     // ===========================
     function saveRampRoster() {
       var val = (document.getElementById('ramp-roster-textarea')||{}).value||'';
-      try { localStorage.setItem('pts_ramp_roster', val); } catch(e) {}
+      try { setFlightStorageItem('pts_ramp_roster', val); } catch(e) {}
       saveRichContent('ramp-roster-textarea');
       saveStandaloneContentPdf('ramp-roster-textarea');
       lockRampRoster();
@@ -10120,7 +10169,7 @@ function renderPaxLoadTable() {
         var unlockBtn = document.getElementById('ramp-roster-unlock-btn');
         if (unlockBtn) unlockBtn.addEventListener('click', unlockRampRoster);
       }
-      try { localStorage.setItem('pts_ramp_roster_locked','1'); } catch(e) {}
+      try { setFlightStorageItem('pts_ramp_roster_locked','1'); } catch(e) {}
     }
     function unlockRampRoster() {
       var ta = document.getElementById('ramp-roster-textarea');
@@ -10132,15 +10181,15 @@ function renderPaxLoadTable() {
         var lockBtn = document.getElementById('ramp-roster-lock-btn');
         if (lockBtn) lockBtn.addEventListener('click', lockRampRoster);
       }
-      try { localStorage.setItem('pts_ramp_roster_locked','0'); } catch(e) {}
+      try { setFlightStorageItem('pts_ramp_roster_locked','0'); } catch(e) {}
     }
     function clearRampRoster() {
       unlockRampRoster();
       var ta = document.getElementById('ramp-roster-textarea'); if(ta) { ta.value=''; ta.style.display=''; }
       var preview = document.getElementById('ramp-roster-textarea-preview'); if(preview) preview.remove();
       clearRichContent('ramp-roster-textarea');
-      try { localStorage.removeItem('pts_ramp_roster'); localStorage.removeItem('pts_ramp_roster_locked'); } catch(e) {}
-      try { localStorage.removeItem('pts_ramp_roster_pdf'); } catch(e) {}
+      try { removeFlightStorageItem('pts_ramp_roster'); removeFlightStorageItem('pts_ramp_roster_locked'); } catch(e) {}
+      try { removeFlightStorageItem('pts_ramp_roster_pdf'); } catch(e) {}
       var badge = document.getElementById('ramp-roster-lock-badge'); if(badge) badge.style.display='none';
       clearPastedImages('ramp-roster-textarea');
       removeContentPdf('rampRoster');
@@ -10286,7 +10335,7 @@ function renderPaxLoadTable() {
       setPdfContentVisibility(slot.textareaId, false);
       if (removeBtn) removeBtn.style.display = 'none';
       if (input) input.value = '';
-      try { localStorage.removeItem(textContentStorageKey(slot.textareaId) + '_pdf'); } catch(e) {}
+      try { removeFlightStorageItem(textContentStorageKey(slot.textareaId) + '_pdf'); } catch(e) {}
     }
 
     function handleContentPdfSelected(key, evt) {
@@ -10372,7 +10421,7 @@ function renderPaxLoadTable() {
       setPdfContentVisibility('agent-pos-textarea', false);
       if (removeBtn) removeBtn.style.display = 'none';
       if (input) input.value = '';
-      try { localStorage.removeItem('pts_agent_pos_pdf'); } catch(e) {}
+      try { removeFlightStorageItem('pts_agent_pos_pdf'); } catch(e) {}
     }
 
     function handleAgentPosPdfSelected(evt) {
@@ -13631,7 +13680,10 @@ function renderPaxLoadTable() {
         var normalized = String(message || '').toLowerCase();
         var label = 'Synced';
         var state = 'ok';
-        if (normalized.indexOf('unavailable') !== -1) {
+        if (normalized.indexOf('outbox failed') !== -1) {
+          label = 'Outbox Failed';
+          state = 'warning';
+        } else if (normalized.indexOf('offline') !== -1 || normalized.indexOf('unavailable') !== -1) {
           label = 'Sync Offline';
           state = 'warning';
         } else if (normalized.indexOf('failed') !== -1 || normalized.indexOf('retry required') !== -1) {
@@ -13713,6 +13765,225 @@ function renderPaxLoadTable() {
 
     function localFlightSaveKey(userId, flightId) {
       return PTS_LEGACY_SAVE_KEY + ':' + userId + ':' + (flightId || 'none');
+    }
+
+    function readLocalFlightPayloadForUser(userId, flightId) {
+      if (!flightId) return null;
+      var raw = localStorage.getItem(localFlightSaveKey(userId, flightId));
+      return raw ? JSON.parse(raw) : null;
+    }
+
+    function openDeviceWorkspaceDb() {
+      if (!window.indexedDB) return Promise.reject(new Error('IndexedDB is unavailable in this browser.'));
+      if (!deviceWorkspaceDbPromise) {
+        deviceWorkspaceDbPromise = new Promise(function(resolve, reject) {
+          var request = window.indexedDB.open(PTS_DEVICE_DB_NAME, PTS_DEVICE_DB_VERSION);
+          request.onupgradeneeded = function() {
+            var db = request.result;
+            if (!db.objectStoreNames.contains(PTS_DEVICE_STORE)) {
+              db.createObjectStore(PTS_DEVICE_STORE, { keyPath: 'userId' });
+            }
+            if (!db.objectStoreNames.contains(PTS_DEVICE_AUTH_STORE)) {
+              db.createObjectStore(PTS_DEVICE_AUTH_STORE, { keyPath: 'key' });
+            }
+          };
+          request.onsuccess = function() { resolve(request.result); };
+          request.onerror = function() {
+            deviceWorkspaceDbPromise = null;
+            reject(request.error || new Error('Could not open device storage.'));
+          };
+          request.onblocked = function() {
+            deviceWorkspaceDbPromise = null;
+            reject(new Error('Device storage is blocked by another app tab.'));
+          };
+        });
+      }
+      return deviceWorkspaceDbPromise;
+    }
+
+    function readDeviceAuthValue(key) {
+      return openDeviceWorkspaceDb().then(function(db) {
+        return new Promise(function(resolve, reject) {
+          var transaction = db.transaction(PTS_DEVICE_AUTH_STORE, 'readonly');
+          var request = transaction.objectStore(PTS_DEVICE_AUTH_STORE).get(key);
+          request.onsuccess = function() {
+            resolve(request.result && typeof request.result.value === 'string' ? request.result.value : null);
+          };
+          request.onerror = function() { reject(request.error || new Error('Could not read the saved sign-in session.')); };
+        });
+      });
+    }
+
+    function writeDeviceAuthValue(key, value) {
+      return openDeviceWorkspaceDb().then(function(db) {
+        return new Promise(function(resolve, reject) {
+          var transaction = db.transaction(PTS_DEVICE_AUTH_STORE, 'readwrite');
+          transaction.objectStore(PTS_DEVICE_AUTH_STORE).put({ key: key, value: String(value) });
+          transaction.oncomplete = function() { resolve(true); };
+          transaction.onerror = function() { reject(transaction.error || new Error('Could not save the sign-in session.')); };
+          transaction.onabort = function() { reject(transaction.error || new Error('Sign-in session storage was interrupted.')); };
+        });
+      });
+    }
+
+    function removeDeviceAuthValue(key) {
+      return openDeviceWorkspaceDb().then(function(db) {
+        return new Promise(function(resolve, reject) {
+          var transaction = db.transaction(PTS_DEVICE_AUTH_STORE, 'readwrite');
+          transaction.objectStore(PTS_DEVICE_AUTH_STORE).delete(key);
+          transaction.oncomplete = function() { resolve(true); };
+          transaction.onerror = function() { reject(transaction.error || new Error('Could not clear the saved sign-in session.')); };
+          transaction.onabort = function() { reject(transaction.error || new Error('Clearing the sign-in session was interrupted.')); };
+        });
+      });
+    }
+
+    var supabaseIndexedDbAuthStorage = {
+      getItem: readDeviceAuthValue,
+      setItem: writeDeviceAuthValue,
+      removeItem: removeDeviceAuthValue
+    };
+
+    async function migrateSupabaseAuthSession() {
+      var existingSession = null;
+      try {
+        existingSession = localStorage.getItem(PTS_SUPABASE_AUTH_STORAGE_KEY);
+      } catch (error) {
+        showToast('Could not read the previous sign-in session: ' + error.message, 'red');
+      }
+      if (existingSession) {
+        var deviceSession = await readDeviceAuthValue(PTS_SUPABASE_AUTH_STORAGE_KEY);
+        if (!deviceSession) {
+          await writeDeviceAuthValue(PTS_SUPABASE_AUTH_STORAGE_KEY, existingSession);
+        }
+        try {
+          localStorage.removeItem(PTS_SUPABASE_AUTH_STORAGE_KEY);
+        } catch (error) {
+          showToast('The sign-in session was copied to IndexedDB but could not be removed from localStorage.', 'orange');
+        }
+      }
+    }
+
+    function readLegacyDeviceWorkspace(userId) {
+      return openDeviceWorkspaceDb().then(function(db) {
+        return new Promise(function(resolve, reject) {
+          if (!db.objectStoreNames.contains(PTS_LEGACY_DEVICE_STORE)) {
+            resolve(null);
+            return;
+          }
+          var transaction = db.transaction(PTS_LEGACY_DEVICE_STORE, 'readonly');
+          var request = transaction.objectStore(PTS_LEGACY_DEVICE_STORE).get(userId);
+          request.onsuccess = function() {
+            var record = request.result;
+            resolve(record && record.workspace ? normalizeFlightWorkspace(record.workspace) : null);
+          };
+          request.onerror = function() { reject(request.error || new Error('Could not read the previous device backup.')); };
+        });
+      });
+    }
+
+    function readFlightOutbox(userId) {
+      return openDeviceWorkspaceDb().then(function(db) {
+        return new Promise(function(resolve, reject) {
+          var transaction = db.transaction(PTS_DEVICE_STORE, 'readonly');
+          var request = transaction.objectStore(PTS_DEVICE_STORE).get(userId);
+          request.onsuccess = function() {
+            resolve(request.result && request.result.changes ? request.result : { userId: userId, changes: {} });
+          };
+          request.onerror = function() { reject(request.error || new Error('Could not read the pending-save outbox.')); };
+        });
+      });
+    }
+
+    function saveFlightOutboxMutation(userId, mutation, activeId) {
+      return openDeviceWorkspaceDb().then(function(db) {
+        return new Promise(function(resolve, reject) {
+          var transaction = db.transaction(PTS_DEVICE_STORE, 'readwrite');
+          var store = transaction.objectStore(PTS_DEVICE_STORE);
+          var request = store.get(userId);
+          request.onsuccess = function() {
+            var existing = request.result || { userId: userId, changes: {} };
+            existing.changes = existing.changes || {};
+            existing.changes[mutation.flightId] = mutation;
+            existing.activeFlightId = activeId;
+            existing.updatedAt = mutation.updatedAt;
+            store.put(existing);
+          };
+          transaction.oncomplete = function() { resolve(true); };
+          transaction.onerror = function() { reject(transaction.error || new Error('Could not save the pending flight change.')); };
+          transaction.onabort = function() { reject(transaction.error || new Error('Saving the pending flight change was interrupted.')); };
+        });
+      });
+    }
+
+    function acknowledgeFlightOutbox(userId, mutations) {
+      return openDeviceWorkspaceDb().then(function(db) {
+        return new Promise(function(resolve, reject) {
+          var storeNames = [PTS_DEVICE_STORE];
+          if (db.objectStoreNames.contains(PTS_LEGACY_DEVICE_STORE)) storeNames.push(PTS_LEGACY_DEVICE_STORE);
+          var transaction = db.transaction(storeNames, 'readwrite');
+          var outboxStore = transaction.objectStore(PTS_DEVICE_STORE);
+          var request = outboxStore.get(userId);
+          request.onsuccess = function() {
+            var existing = request.result;
+            if (existing && existing.changes) {
+              mutations.forEach(function(saved) {
+                var pending = existing.changes[saved.flightId];
+                if (pending && pending.revision === saved.revision) delete existing.changes[saved.flightId];
+              });
+              if (Object.keys(existing.changes).length) outboxStore.put(existing);
+              else outboxStore.delete(userId);
+            }
+            if (storeNames.indexOf(PTS_LEGACY_DEVICE_STORE) !== -1) {
+              transaction.objectStore(PTS_LEGACY_DEVICE_STORE).delete(userId);
+            }
+          };
+          transaction.oncomplete = function() { resolve(true); };
+          transaction.onerror = function() { reject(transaction.error || new Error('Could not clear confirmed pending saves.')); };
+          transaction.onabort = function() { reject(transaction.error || new Error('Clearing confirmed pending saves was interrupted.')); };
+        });
+      });
+    }
+
+    function removeLegacyDeviceWorkspace(userId) {
+      return openDeviceWorkspaceDb().then(function(db) {
+        if (!db.objectStoreNames.contains(PTS_LEGACY_DEVICE_STORE)) return false;
+        return new Promise(function(resolve, reject) {
+          var transaction = db.transaction(PTS_LEGACY_DEVICE_STORE, 'readwrite');
+          transaction.objectStore(PTS_LEGACY_DEVICE_STORE).delete(userId);
+          transaction.oncomplete = function() { resolve(true); };
+          transaction.onerror = function() { reject(transaction.error || new Error('Could not remove the previous device backup.')); };
+        });
+      });
+    }
+
+    function queueFlightOutboxMutation(record, activeId) {
+      if (!cloudUser || !cloudUser.id) return Promise.resolve(false);
+      var userId = cloudUser.id;
+      var snapshot;
+      try {
+        snapshot = cloneFlightData(record);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+      deviceWorkspaceSaveQueue = deviceWorkspaceSaveQueue.catch(function() {}).then(function() {
+        return readFlightOutbox(userId).then(function(outbox) {
+          return prepareFlightOutboxMutation(userId, snapshot, outbox.changes[snapshot.id]);
+        }).then(function(mutation) {
+          return saveFlightOutboxMutation(userId, mutation, activeId);
+        });
+      }).then(function(saved) {
+        deviceWorkspaceSaveFailureShown = false;
+        return saved;
+      }).catch(function(error) {
+        if (!deviceWorkspaceSaveFailureShown) {
+          showToast('Could not queue the pending cloud save: ' + error.message, 'red');
+        }
+        deviceWorkspaceSaveFailureShown = true;
+        setCloudStatus('Pending-save outbox failed');
+        throw error;
+      });
+      return deviceWorkspaceSaveQueue;
     }
 
     function flightIdentity(payload) {
@@ -13818,6 +14089,269 @@ function renderPaxLoadTable() {
       return payload;
     }
 
+    function blobFromDataUrl(dataUrl) {
+      var match = /^data:([^;,]+)?(;base64)?,([\s\S]*)$/i.exec(String(dataUrl || ''));
+      if (!match) throw new Error('An attached file has an invalid data URL.');
+      var contentType = match[1] || 'application/octet-stream';
+      var binary = match[2] ? atob(match[3]) : decodeURIComponent(match[3]);
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return new Blob([bytes], { type: contentType });
+    }
+
+    async function attachmentStoragePath(userId, flightId, blob) {
+      if (!window.crypto || !window.crypto.subtle) {
+        throw new Error('Secure file hashing is unavailable; reopen the app over HTTPS.');
+      }
+      var digest = await window.crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+      var hash = Array.from(new Uint8Array(digest)).map(function(value) {
+        return value.toString(16).padStart(2, '0');
+      }).join('');
+      var extension = blob.type === 'application/pdf' ? 'pdf' :
+        (blob.type === 'image/png' ? 'png' :
+          (blob.type === 'image/jpeg' ? 'jpg' : (blob.type === 'image/webp' ? 'webp' : '')));
+      if (!extension) throw new Error('Unsupported flight attachment type: ' + (blob.type || 'unknown'));
+      var safeFlightId = String(flightId || 'flight').replace(/[^a-z0-9_-]/gi, '_');
+      return String(userId) + '/' + safeFlightId + '/' + hash + '.' + extension;
+    }
+
+    async function prepareFlightOutboxMutation(userId, record, previousMutation) {
+      var copy = cloneFlightData(record);
+      var payload = copy.payload || {};
+      if (payload._flightAuxStorage) {
+        Object.keys(payload._flightAuxStorage).forEach(function(key) {
+          if (!/_locked$/.test(key)) delete payload._flightAuxStorage[key];
+        });
+      }
+      var oldAssets = payload._pts_assets && typeof payload._pts_assets === 'object'
+        ? payload._pts_assets : {};
+      var assets = [];
+      var cloudAssets = { images: {}, richImages: {} };
+      function retainAsset(path, blob) {
+        if (!assets.some(function(asset) { return asset.path === path; })) {
+          assets.push({ path: path, blob: blob, contentType: blob.type });
+        }
+      }
+      function retainPendingAsset(path) {
+        var pendingAsset = (previousMutation && previousMutation.assets || []).find(function(asset) {
+          return asset.path === path && asset.blob;
+        });
+        if (pendingAsset) retainAsset(path, pendingAsset.blob);
+      }
+
+      var imageIds = Object.keys(payload._images || {});
+      for (var imageIdIndex = 0; imageIdIndex < imageIds.length; imageIdIndex++) {
+        var id = imageIds[imageIdIndex];
+        var imageRefs = [];
+        var images = Array.isArray(payload._images[id]) ? payload._images[id] : [];
+        for (var i = 0; i < images.length; i++) {
+          var source = images[i];
+          if (typeof source === 'string' && /^data:image\/[^;,]+[;,]/i.test(source)) {
+            var imageBlob = blobFromDataUrl(source);
+            var imagePath = await attachmentStoragePath(userId, copy.id, imageBlob);
+            var priorImage = oldAssets.images && oldAssets.images[id] && oldAssets.images[id][i];
+            imageRefs.push({ path: imagePath, contentType: imageBlob.type });
+            if (!priorImage || priorImage.path !== imagePath) retainAsset(imagePath, imageBlob);
+            else retainPendingAsset(imagePath);
+          } else if (oldAssets.images && oldAssets.images[id] && oldAssets.images[id][i]) {
+            imageRefs.push(oldAssets.images[id][i]);
+          }
+        }
+        if (imageRefs.length) cloudAssets.images[id] = imageRefs;
+      }
+
+      var richHtml = payload._rich_html && typeof payload._rich_html === 'object' ? payload._rich_html : {};
+      var richIds = Object.keys(richHtml);
+      for (var r = 0; r < richIds.length; r++) {
+        var richId = richIds[r];
+        var richDocument = new DOMParser().parseFromString(String(richHtml[richId] || ''), 'text/html');
+        var richReferences = [];
+        var richImages = Array.from(richDocument.body.querySelectorAll('img[src]'));
+        for (var ri = 0; ri < richImages.length; ri++) {
+          var richSource = richImages[ri].getAttribute('src') || '';
+          if (!/^data:image\/[^;,]+[;,]/i.test(richSource)) continue;
+          var richBlob = blobFromDataUrl(richSource);
+          var richPath = await attachmentStoragePath(userId, copy.id, richBlob);
+          var priorRich = oldAssets.richImages && oldAssets.richImages[richId] && oldAssets.richImages[richId][ri];
+          richImages[ri].setAttribute('src', 'pts-storage:' + richPath);
+          richReferences.push({ path: richPath, contentType: richBlob.type });
+          if (!priorRich || priorRich.path !== richPath) retainAsset(richPath, richBlob);
+          else retainPendingAsset(richPath);
+        }
+        if (richReferences.length) cloudAssets.richImages[richId] = richReferences;
+        payload._rich_html[richId] = richDocument.body.innerHTML;
+      }
+
+      var pdfFields = [
+        ['_agent_pos_pdf', 'agentPositionsPdf'],
+        ['_dep_gen_dec_pdf', 'departureGenDecPdf'],
+        ['_ramp_roster_pdf', 'rampRosterPdf']
+      ];
+      for (var p = 0; p < pdfFields.length; p++) {
+        var field = pdfFields[p][0];
+        var assetKey = pdfFields[p][1];
+        var pdfData = payload[field];
+        if (typeof pdfData === 'string' && /^data:application\/pdf[;,]/i.test(pdfData)) {
+          var pdfBlob = blobFromDataUrl(pdfData);
+          var pdfPath = await attachmentStoragePath(userId, copy.id, pdfBlob);
+          var priorPdf = oldAssets[assetKey];
+          cloudAssets[assetKey] = { path: pdfPath, contentType: pdfBlob.type };
+          if (!priorPdf || priorPdf.path !== pdfPath) retainAsset(pdfPath, pdfBlob);
+          else retainPendingAsset(pdfPath);
+        } else if (oldAssets[assetKey] && oldAssets[assetKey].path && !pdfData) {
+          delete cloudAssets[assetKey];
+        } else if (oldAssets[assetKey] && oldAssets[assetKey].path) {
+          cloudAssets[assetKey] = oldAssets[assetKey];
+        }
+        delete payload[field];
+      }
+      delete payload._images;
+      payload._pts_assets = cloudAssets;
+      copy.payload = payload;
+      return {
+        flightId: copy.id,
+        updatedAt: copy.updatedAt || payload.savedAt || new Date().toISOString(),
+        revision: String(Date.now()) + '-' + Math.random().toString(36).slice(2),
+        record: copy,
+        assets: assets
+      };
+    }
+
+    function blobAsDataUrl(blob) {
+      return new Promise(function(resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function() { resolve(reader.result); };
+        reader.onerror = function() { reject(reader.error || new Error('Could not read a stored flight attachment.')); };
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function hydrateFlightWorkspaceAttachments(workspace, outbox) {
+      var hydrated = normalizeFlightWorkspace(workspace);
+      var blobsByPath = Object.create(null);
+      Object.keys(outbox && outbox.changes || {}).forEach(function(flightId) {
+        (outbox.changes[flightId].assets || []).forEach(function(asset) {
+          if (asset && asset.path && asset.blob) blobsByPath[asset.path] = asset.blob;
+        });
+      });
+      async function downloadAsset(reference) {
+        if (!reference || !reference.path) throw new Error('A saved flight attachment is missing its Storage path.');
+        var blob = blobsByPath[reference.path];
+        if (!blob) {
+          var result = await supabaseClient.storage.from(PTS_FLIGHT_ASSETS_BUCKET).download(reference.path);
+          if (result.error) throw result.error;
+          blob = result.data;
+        }
+        return blobAsDataUrl(blob);
+      }
+      for (var f = 0; f < hydrated.flights.length; f++) {
+        var payload = hydrated.flights[f].payload;
+        var references = payload._pts_assets || {};
+        if (references.images) {
+          payload._images = payload._images || {};
+          var imageIds = Object.keys(references.images);
+          for (var i = 0; i < imageIds.length; i++) {
+            var imageId = imageIds[i];
+            var imageRefs = references.images[imageId] || [];
+            payload._images[imageId] = [];
+            for (var j = 0; j < imageRefs.length; j++) {
+              payload._images[imageId].push(await downloadAsset(imageRefs[j]));
+            }
+          }
+        }
+        if (references.richImages) {
+          var richIds = Object.keys(references.richImages);
+          for (var r = 0; r < richIds.length; r++) {
+            var richId = richIds[r];
+            payload._rich_html = payload._rich_html || {};
+            var richDocument = new DOMParser().parseFromString(
+              String(payload._rich_html && payload._rich_html[richId] || ''), 'text/html'
+            );
+            var richImages = Array.from(richDocument.body.querySelectorAll('img[src^="pts-storage:"]'));
+            for (var ri = 0; ri < richImages.length; ri++) {
+              var path = richImages[ri].getAttribute('src').slice('pts-storage:'.length);
+              richImages[ri].setAttribute('src', await downloadAsset({ path: path }));
+            }
+            payload._rich_html[richId] = richDocument.body.innerHTML;
+          }
+        }
+        var pdfFields = [
+          ['agentPositionsPdf', '_agent_pos_pdf'],
+          ['departureGenDecPdf', '_dep_gen_dec_pdf'],
+          ['rampRosterPdf', '_ramp_roster_pdf']
+        ];
+        for (var p = 0; p < pdfFields.length; p++) {
+          var reference = references[pdfFields[p][0]];
+          if (reference) payload[pdfFields[p][1]] = await downloadAsset(reference);
+        }
+      }
+      return hydrated;
+    }
+
+    function collectFlightAssetPaths(workspace) {
+      var paths = Object.create(null);
+      normalizeFlightWorkspace(workspace).flights.forEach(function(record) {
+        var references = record.payload && record.payload._pts_assets || {};
+        Object.keys(references.images || {}).forEach(function(id) {
+          (references.images[id] || []).forEach(function(image) {
+            if (image && image.path) paths[image.path] = true;
+          });
+        });
+        Object.keys(references.richImages || {}).forEach(function(id) {
+          (references.richImages[id] || []).forEach(function(image) {
+            if (image && image.path) paths[image.path] = true;
+          });
+        });
+        ['agentPositionsPdf', 'departureGenDecPdf', 'rampRosterPdf'].forEach(function(key) {
+          if (references[key] && references[key].path) paths[references[key].path] = true;
+        });
+      });
+      return paths;
+    }
+
+    function cloudSafeFlightWorkspace(workspace) {
+      var safe = normalizeFlightWorkspace(workspace);
+      safe.flights.forEach(function(record) {
+        var payload = record.payload;
+        var references = payload._pts_assets || {};
+        if (payload._flightAuxStorage) {
+          Object.keys(payload._flightAuxStorage).forEach(function(key) {
+            if (!/_locked$/.test(key)) delete payload._flightAuxStorage[key];
+          });
+        }
+        Object.keys(payload._images || {}).forEach(function(id) {
+          var images = Array.isArray(payload._images[id]) ? payload._images[id] : [];
+          var imageRefs = references.images && references.images[id] || [];
+          if (images.some(function(image) { return /^data:image\//i.test(String(image || '')); }) &&
+              imageRefs.length < images.filter(function(image) { return /^data:image\//i.test(String(image || '')); }).length) {
+            throw new Error('Pasted images are not ready for Supabase Storage.');
+          }
+        });
+        delete payload._images;
+        ['_agent_pos_pdf', '_dep_gen_dec_pdf', '_ramp_roster_pdf'].forEach(function(key) {
+          if (typeof payload[key] === 'string' && /^data:application\/pdf[;,]/i.test(payload[key])) {
+            throw new Error('A PDF is not ready for Supabase Storage.');
+          }
+          delete payload[key];
+        });
+        Object.keys(payload._rich_html || {}).forEach(function(id) {
+          var html = payload._rich_html[id] || '';
+          if (!/data:image\//i.test(html)) return;
+          var documentNode = new DOMParser().parseFromString(String(html), 'text/html');
+          var imageNodes = Array.from(documentNode.body.querySelectorAll('img[src^="data:image/"]'));
+          var imageRefs = references.richImages && references.richImages[id] || [];
+          if (imageNodes.length > imageRefs.length) {
+            throw new Error('A pasted rich-content image is not ready for Supabase Storage.');
+          }
+          imageNodes.forEach(function(image, index) {
+            image.setAttribute('src', 'pts-storage:' + imageRefs[index].path);
+          });
+          payload._rich_html[id] = documentNode.body.innerHTML;
+        });
+      });
+      return safe;
+    }
+
     function readLocalWorkspace(userId) {
       try {
         var raw = localStorage.getItem(localWorkspaceKey(userId));
@@ -13825,19 +14359,6 @@ function renderPaxLoadTable() {
       } catch (error) {
         throw new Error('Could not read this account’s saved flights: ' + error.message);
       }
-    }
-
-    function saveLocalWorkspace() {
-      if (!flightWorkspaceUserKey) return;
-      var selectedId = activeFlightId;
-      var raw = localStorage.getItem(flightWorkspaceUserKey);
-      if (raw) {
-        flightWorkspace = mergeFlightWorkspaces(flightWorkspace, normalizeFlightWorkspace(JSON.parse(raw)));
-      }
-      activeFlightId = flightWorkspace.flights.some(function(record) { return record.id === selectedId; })
-        ? selectedId : null;
-      flightWorkspace.activeFlightId = activeFlightId;
-      localStorage.setItem(flightWorkspaceUserKey, JSON.stringify(workspaceCloudPayload(flightWorkspace)));
     }
 
     function activeFlightRecord() {
@@ -14025,8 +14546,7 @@ function renderPaxLoadTable() {
 
     function restoreActiveFlightPayload(payload) {
       restoreFlightAuxStorage(payload && payload._flightAuxStorage);
-      localStorage.setItem(PTS_SAVE_KEY, JSON.stringify(payload));
-      var restored = restoreFromLocal();
+      var restored = restoreFromLocal(payload);
       if (!restored) throw new Error('The selected flight could not be restored.');
       applyRestoredFlight(restored);
       syncCancelFlightButton();
@@ -14040,7 +14560,7 @@ function renderPaxLoadTable() {
       if (id !== activeFlightId) {
         await flushCloudSave();
         if (cloudPendingPayload) {
-          showToast('The current flight is saved on this device; cloud sync will retry.', 'red');
+          showToast('The current flight is still awaiting Supabase confirmation; keep this tab open before switching.', 'red');
         }
         record = flightWorkspace.flights.find(function(item) { return item.id === id; });
         if (!record) return;
@@ -14050,7 +14570,6 @@ function renderPaxLoadTable() {
         PTS_SAVE_KEY = localFlightSaveKey(cloudUser.id, id);
         try {
           restoreActiveFlightPayload(record.payload);
-          saveLocalWorkspace();
           scheduleCloudSave(workspaceCloudPayload(flightWorkspace));
         } catch (error) {
           activeFlightId = flightWorkspace.activeFlightId = previousId;
@@ -14085,7 +14604,6 @@ function renderPaxLoadTable() {
       PTS_SAVE_KEY = localFlightSaveKey(cloudUser.id, record.id);
       try {
         restoreActiveFlightPayload(record.payload);
-        saveLocalWorkspace();
         if (!persistCompleteFlight(false)) throw new Error('The new flight could not be saved.');
         renderFlightSelector();
         closeFlightSelector();
@@ -14131,36 +14649,173 @@ function renderPaxLoadTable() {
       });
     }
 
+    function outboxWorkspace(outbox) {
+      var changes = Object.keys(outbox && outbox.changes || {}).map(function(flightId) {
+        return outbox.changes[flightId].record;
+      }).filter(Boolean);
+      var activeId = outbox && outbox.activeFlightId;
+      if (!changes.some(function(record) { return record.id === activeId; })) {
+        activeId = changes.length ? changes[0].id : null;
+      }
+      return { version: 1, activeFlightId: activeId, flights: changes };
+    }
+
+    function recordHasInlineAttachments(record) {
+      var payload = record && record.payload || {};
+      var hasImages = Object.keys(payload._images || {}).some(function(id) {
+        return Array.isArray(payload._images[id]) && payload._images[id].some(function(image) {
+          return typeof image === 'string' && /^data:image\/[^;,]+[;,]/i.test(image);
+        });
+      });
+      var hasRichImages = Object.keys(payload._rich_html || {}).some(function(id) {
+        return /<img\b[^>]*src\s*=\s*["']?data:image\//i.test(payload._rich_html[id] || '');
+      });
+      return hasImages || hasRichImages || ['_agent_pos_pdf', '_dep_gen_dec_pdf', '_ramp_roster_pdf'].some(function(key) {
+        return typeof payload[key] === 'string' && /^data:application\/pdf[;,]/i.test(payload[key]);
+      });
+    }
+
+    function recordHasStoredAssets(record) {
+      return Object.keys(collectFlightAssetPaths({
+        version: 1,
+        activeFlightId: record && record.id,
+        flights: record ? [record] : []
+      })).length > 0;
+    }
+
+    async function uploadFlightOutboxAssets(mutations) {
+      var storage = supabaseClient.storage.from(PTS_FLIGHT_ASSETS_BUCKET);
+      for (var i = 0; i < mutations.length; i++) {
+        var assets = mutations[i].assets || [];
+        for (var j = 0; j < assets.length; j++) {
+          var asset = assets[j];
+          var result = await storage.upload(asset.path, asset.blob, {
+            contentType: asset.contentType,
+            cacheControl: '0',
+            upsert: true
+          });
+          if (result.error) throw result.error;
+        }
+      }
+    }
+
+    function clearLegacyFlightLocalStorage(userId) {
+      try {
+        localStorage.removeItem(localWorkspaceKey(userId));
+        localStorage.removeItem(localFlightSaveKey(userId, activeFlightId));
+        var lastUser = localStorage.getItem(PTS_LAST_USER_KEY);
+        if (!lastUser || lastUser === userId) {
+          localStorage.removeItem(PTS_LEGACY_SAVE_KEY);
+          flightAuxStorageKeys().forEach(function(key) { localStorage.removeItem(key); });
+        }
+        var prefix = PTS_LEGACY_SAVE_KEY + ':' + userId + ':';
+        for (var i = localStorage.length - 1; i >= 0; i--) {
+          var key = localStorage.key(i);
+          if (key && key.indexOf(prefix) === 0) localStorage.removeItem(key);
+        }
+      } catch (error) {
+        showToast('Supabase confirmed the save, but old browser copies could not be cleared: ' + error.message, 'orange');
+      }
+    }
+
+    async function removeUnreferencedFlightAssets(oldWorkspace, newWorkspace, mutations) {
+      var oldPaths = collectFlightAssetPaths(oldWorkspace);
+      var newPaths = collectFlightAssetPaths(newWorkspace);
+      var candidates = Object.keys(oldPaths);
+      (mutations || []).forEach(function(mutation) {
+        (mutation.assets || []).forEach(function(asset) {
+          if (asset && asset.path && candidates.indexOf(asset.path) === -1) candidates.push(asset.path);
+        });
+      });
+      var obsolete = candidates.filter(function(path) { return !newPaths[path]; });
+      if (!obsolete.length) return;
+      var storage = supabaseClient.storage.from(PTS_FLIGHT_ASSETS_BUCKET);
+      for (var i = 0; i < obsolete.length; i += 100) {
+        var result = await storage.remove(obsolete.slice(i, i + 100));
+        if (result.error) throw result.error;
+      }
+    }
+
     async function writeCloudFlightPayload(payload) {
+      var userId = cloudUser.id;
+      await deviceWorkspaceSaveQueue;
       var current = await supabaseClient.from('flight_state')
-        .select('state').eq('user_id', cloudUser.id).maybeSingle();
+        .select('state').eq('user_id', userId).maybeSingle();
       if (current.error) throw current.error;
       var incomingWorkspace = mergeFlightWorkspaces(normalizeFlightWorkspace(payload), flightWorkspace);
-      var locallyStoredWorkspace = readLocalWorkspace(cloudUser.id);
-      if (locallyStoredWorkspace) incomingWorkspace = mergeFlightWorkspaces(incomingWorkspace, locallyStoredWorkspace);
       var mergedWorkspace = mergeFlightWorkspaces(incomingWorkspace, current.data && current.data.state);
-      var cloudPayload = workspaceCloudPayload(mergedWorkspace);
+      var legacyLocalWorkspace = null;
+      try {
+        legacyLocalWorkspace = readLocalWorkspace(userId);
+      } catch (error) {
+        showToast('Could not read an older browser copy for migration: ' + error.message, 'orange');
+      }
+      var legacyDeviceWorkspace = null;
+      try {
+        legacyDeviceWorkspace = await readLegacyDeviceWorkspace(userId);
+      } catch (error) {
+        showToast('Could not read an older device backup for migration: ' + error.message, 'orange');
+      }
+      if (legacyLocalWorkspace) mergedWorkspace = mergeFlightWorkspaces(legacyLocalWorkspace, mergedWorkspace);
+      if (legacyDeviceWorkspace) mergedWorkspace = mergeFlightWorkspaces(legacyDeviceWorkspace, mergedWorkspace);
+
+      var migrationQueue = [];
+      mergedWorkspace.flights.forEach(function(record) {
+        if (recordHasInlineAttachments(record) && !recordHasStoredAssets(record)) {
+          migrationQueue.push(queueFlightOutboxMutation(record, mergedWorkspace.activeFlightId));
+        }
+      });
+      if (migrationQueue.length) await Promise.all(migrationQueue);
+      await deviceWorkspaceSaveQueue;
+
+      var outbox = await readFlightOutbox(userId);
+      var outboxChanges = Object.keys(outbox.changes || {}).map(function(flightId) {
+        return outbox.changes[flightId];
+      });
+      mergedWorkspace = mergeFlightWorkspaces(outboxWorkspace(outbox), mergedWorkspace);
+      await uploadFlightOutboxAssets(outboxChanges);
+      var cloudWorkspace = cloudSafeFlightWorkspace(mergedWorkspace);
+      var cloudPayload = workspaceCloudPayload(cloudWorkspace);
       var savedAt = new Date().toISOString();
       var result = await supabaseClient.from('flight_state').upsert({
-        user_id: cloudUser.id,
+        user_id: userId,
         state: cloudPayload,
         updated_at: savedAt
       }, { onConflict: 'user_id' }).select('updated_at').single();
       if (result.error) throw result.error;
+
+      await acknowledgeFlightOutbox(userId, outboxChanges);
+      clearLegacyFlightLocalStorage(userId);
       flightWorkspace = mergeFlightWorkspaces(flightWorkspace, mergedWorkspace);
-      activeFlightId = flightWorkspace.activeFlightId;
-      saveLocalWorkspace();
+      activeFlightId = flightWorkspace.flights.some(function(record) { return record.id === activeFlightId; })
+        ? activeFlightId : flightWorkspace.activeFlightId;
+      flightWorkspace.activeFlightId = activeFlightId;
       cloudLastSavedAt = result.data && result.data.updated_at ? result.data.updated_at : savedAt;
       updateLastUpdatedDisplay(cloudLastSavedAt);
+      try {
+        await removeUnreferencedFlightAssets(current.data && current.data.state, cloudPayload, outboxChanges);
+      } catch (error) {
+        showToast('Supabase saved the flight, but old attachments could not be cleaned up: ' + error.message, 'orange');
+      }
       return cloudLastSavedAt;
     }
 
     function scheduleCloudSave(payload) {
-      if (!cloudReady || !cloudUser) return;
+      if (!cloudUser || !cloudUser.id) return false;
       cloudPendingPayload = payload;
-      setCloudStatus('Changes pending…');
+      var workspace = normalizeFlightWorkspace(payload);
+      var record = workspace.flights.find(function(item) { return item.id === workspace.activeFlightId; }) ||
+        activeFlightRecord();
+      if (!record) return false;
+      queueFlightOutboxMutation(record, workspace.activeFlightId).catch(function() {});
+      if (!cloudReady) {
+        setCloudStatus('Sync Offline — pending save queued');
+        return true;
+      }
+      setCloudStatus('Awaiting Supabase confirmation…');
       clearTimeout(cloudSaveTimer);
       cloudSaveTimer = setTimeout(flushCloudSave, 900);
+      return true;
     }
 
     function flushCloudSave() {
@@ -14179,7 +14834,7 @@ function renderPaxLoadTable() {
           var savedDate = new Date(savedAt);
           var time = isNaN(savedDate.getTime()) ? '' :
             ' ' + String(savedDate.getHours()).padStart(2, '0') + ':' + String(savedDate.getMinutes()).padStart(2, '0');
-          setCloudStatus('Synced' + time);
+          setCloudStatus('Saved to Supabase' + time);
         } catch (error) {
           if (!cloudPendingPayload) cloudPendingPayload = payload;
           failed = true;
@@ -14325,52 +14980,116 @@ function renderPaxLoadTable() {
 
     async function loadCloudFlight(user) {
       cloudUser = user;
+      flightAuxStorageMemory = Object.create(null);
       var result = await supabaseClient.from('flight_state')
         .select('state, updated_at').eq('user_id', user.id).maybeSingle();
       if (result.error) throw result.error;
       flightWorkspaceUserKey = localWorkspaceKey(user.id);
-      var lastUser = localStorage.getItem(PTS_LAST_USER_KEY);
-      var localWorkspace = readLocalWorkspace(user.id);
-      var localPayload = !localWorkspace && (!lastUser || lastUser === user.id)
-        ? readLocalFlightPayload() : null;
-      var remotePayload = result.data && result.data.state;
-      flightWorkspace = mergeFlightWorkspaces(
-        localWorkspace || { version: 1, activeFlightId: null, flights: [] },
-        remotePayload && typeof remotePayload === 'object'
-          ? normalizeFlightWorkspace(remotePayload)
-          : { version: 1, activeFlightId: null, flights: [] }
-      );
-      if (localPayload) {
-        localPayload._flightAuxStorage = captureFlightAuxStorage();
-        flightWorkspace = mergeFlightWorkspaces(flightWorkspace, normalizeFlightWorkspace(localPayload));
+      var remoteWorkspace = result.data && result.data.state
+        ? normalizeFlightWorkspace(result.data.state)
+        : { version: 1, activeFlightId: null, flights: [] };
+      var outbox = await readFlightOutbox(user.id);
+      var migrationWorkspaces = [];
+      try {
+        var legacyLocalWorkspace = readLocalWorkspace(user.id);
+        if (legacyLocalWorkspace) migrationWorkspaces.push(legacyLocalWorkspace);
+      } catch (error) {
+        showToast('Could not read an older browser copy for migration: ' + error.message, 'orange');
       }
+      try {
+        var legacyDeviceWorkspace = await readLegacyDeviceWorkspace(user.id);
+        if (legacyDeviceWorkspace) migrationWorkspaces.push(legacyDeviceWorkspace);
+      } catch (error) {
+        showToast('Could not read an older device backup for migration: ' + error.message, 'orange');
+      }
+      var lastUser = null;
+      try { lastUser = localStorage.getItem(PTS_LAST_USER_KEY); } catch (error) {}
+      if (!migrationWorkspaces.length && (!lastUser || lastUser === user.id)) {
+        try {
+          var localPayload = readLocalFlightPayload();
+          if (localPayload) migrationWorkspaces.push(normalizeFlightWorkspace(localPayload));
+        } catch (error) {
+          showToast('Could not read the previous flight save on this device: ' + error.message, 'orange');
+        }
+      }
+      flightWorkspace = remoteWorkspace;
+      migrationWorkspaces.forEach(function(workspace) {
+        flightWorkspace = mergeFlightWorkspaces(workspace, flightWorkspace);
+      });
+      flightWorkspace = mergeFlightWorkspaces(outboxWorkspace(outbox), flightWorkspace);
+      flightWorkspace = await hydrateFlightWorkspaceAttachments(flightWorkspace, outbox);
       activeFlightId = flightWorkspace.activeFlightId;
       flightWorkspace.activeFlightId = activeFlightId;
-      localStorage.setItem(PTS_LAST_USER_KEY, user.id);
+      deviceRestorePayload = activeFlightRecord() ? activeFlightRecord().payload : null;
       PTS_SAVE_KEY = localFlightSaveKey(user.id, activeFlightId);
-      if (activeFlightId) {
-        var active = activeFlightRecord();
-        localStorage.setItem(PTS_SAVE_KEY, JSON.stringify(active.payload));
-      } else {
-        localStorage.removeItem(PTS_SAVE_KEY);
-      }
-      saveLocalWorkspace();
       cloudLastSavedAt = result.data && result.data.updated_at || null;
-      if (flightWorkspace.flights.length) {
-        var mergedPayload = workspaceCloudPayload(flightWorkspace);
-        if (JSON.stringify(mergedPayload) !== JSON.stringify(remotePayload || null)) {
-          cloudLastSavedAt = await writeCloudFlightPayload(mergedPayload);
-          setCloudStatus('Saved flights synced');
-        } else {
-          updateLastUpdatedDisplay(cloudLastSavedAt);
-          setCloudStatus('Saved flights loaded');
-        }
+      var needsMigration = migrationWorkspaces.some(function(workspace) {
+        return workspaceHasNewerFlights(workspace, remoteWorkspace);
+      });
+      var needsAttachmentMigration = flightWorkspace.flights.some(function(record) {
+        return recordHasInlineAttachments(record) && !recordHasStoredAssets(record);
+      });
+      if (Object.keys(outbox.changes || {}).length || needsMigration || needsAttachmentMigration) {
+        setCloudStatus('Confirming pending saves with Supabase…');
+        cloudLastSavedAt = await writeCloudFlightPayload(workspaceCloudPayload(flightWorkspace));
       } else {
-        setCloudStatus('No saved flights');
+        if (result.data && result.data.state) clearLegacyFlightLocalStorage(user.id);
+        await removeLegacyDeviceWorkspace(user.id);
+        updateLastUpdatedDisplay(cloudLastSavedAt);
+        setCloudStatus(flightWorkspace.flights.length ? 'Saved flights loaded from Supabase' : 'No saved flights');
       }
     }
 
-    function handleCloudFlightChange(change) {
+    async function loadOfflineDeviceWorkspace(user) {
+      cloudUser = user;
+      flightAuxStorageMemory = Object.create(null);
+      flightWorkspaceUserKey = localWorkspaceKey(user.id);
+      var outbox = null;
+      var recoveryWorkspaces = [];
+      var recoveryError = null;
+      try {
+        outbox = await readFlightOutbox(user.id);
+      } catch (error) {
+        recoveryError = error;
+      }
+      try {
+        var legacyDeviceWorkspace = await readLegacyDeviceWorkspace(user.id);
+        if (legacyDeviceWorkspace) recoveryWorkspaces.push(legacyDeviceWorkspace);
+      } catch (error) {
+        if (!recoveryError) recoveryError = error;
+      }
+      try {
+        var legacyLocalWorkspace = readLocalWorkspace(user.id);
+        if (legacyLocalWorkspace) recoveryWorkspaces.push(legacyLocalWorkspace);
+      } catch (error) {
+        if (!recoveryError) recoveryError = error;
+      }
+      if (!recoveryWorkspaces.length && !Object.keys(outbox && outbox.changes || {}).length) {
+        throw new Error(recoveryError
+          ? 'Cloud is unavailable and no pending save can be read: ' + recoveryError.message
+          : 'Cloud is unavailable and this device has no unconfirmed save to restore.');
+      }
+      flightWorkspace = { version: 1, activeFlightId: null, flights: [] };
+      recoveryWorkspaces.forEach(function(workspace) {
+        flightWorkspace = mergeFlightWorkspaces(workspace, flightWorkspace);
+      });
+      flightWorkspace = mergeFlightWorkspaces(outboxWorkspace(outbox), flightWorkspace);
+      flightWorkspace = await hydrateFlightWorkspaceAttachments(flightWorkspace, outbox);
+      activeFlightId = flightWorkspace.activeFlightId;
+      flightWorkspace.activeFlightId = activeFlightId;
+      if (!activeFlightId) throw new Error('No active flight is present in the pending saves.');
+      var active = activeFlightRecord();
+      if (!active) throw new Error('The active flight is missing from the pending saves.');
+      deviceRestorePayload = active.payload;
+      PTS_SAVE_KEY = localFlightSaveKey(user.id, activeFlightId);
+      cloudLastSavedAt = null;
+      cloudReady = false;
+      cloudPendingPayload = workspaceCloudPayload(flightWorkspace);
+      await queueFlightOutboxMutation(active, activeFlightId);
+      return true;
+    }
+
+    async function handleCloudFlightChange(change) {
       var row = change && change.new;
       var payload = row && row.state;
       if (!payload || typeof payload !== 'object') return;
@@ -14379,7 +15098,14 @@ function renderPaxLoadTable() {
       var currentTime = Date.parse(cloudLastSavedAt);
       if (Number.isFinite(incomingTime) && Number.isFinite(currentTime) && incomingTime <= currentTime) return;
 
-      var incomingWorkspace = normalizeFlightWorkspace(payload);
+      var incomingWorkspace;
+      try {
+        incomingWorkspace = await hydrateFlightWorkspaceAttachments(normalizeFlightWorkspace(payload), null);
+      } catch (error) {
+        setCloudStatus('Attachment download failed');
+        showToast('Could not download an attachment from Supabase Storage: ' + error.message, 'red');
+        return;
+      }
       var remoteActive = incomingWorkspace.flights.find(function(record) { return record.id === activeFlightId; });
       if (!remoteActive && !payload._ptsFlightWorkspace && activeFlightRecord() &&
           incomingWorkspace.flights[0] &&
@@ -14419,7 +15145,6 @@ function renderPaxLoadTable() {
         activeFlightId = mergedWorkspace.flights.some(function(record) { return record.id === currentActiveId; })
           ? currentActiveId : null;
         flightWorkspace.activeFlightId = activeFlightId;
-        saveLocalWorkspace();
         if (activeChanged) restoreActiveFlightPayload(remoteActive.payload);
         cloudLastSavedAt = row.updated_at || payload.savedAt;
         updateLastUpdatedDisplay(cloudLastSavedAt);
@@ -14484,8 +15209,19 @@ function renderPaxLoadTable() {
       cloudAppStarting = true;
       showAuthGate('Retrieving flight information...', false);
       try {
-        await loadCloudFlight(user);
-        cloudReady = true;
+        var offline = false;
+        try {
+          await loadCloudFlight(user);
+          cloudReady = true;
+        } catch (cloudError) {
+          try {
+            await loadOfflineDeviceWorkspace(user);
+            offline = true;
+            showToast('Cloud is unavailable; working from pending IndexedDB saves until sync reconnects.', 'orange');
+          } catch (deviceError) {
+            throw new Error(cloudError.message + '. ' + deviceError.message);
+          }
+        }
         var gate = document.getElementById('supabase-auth-gate');
         var shell = document.getElementById('app-shell');
         if (gate) gate.style.display = 'none';
@@ -14498,13 +15234,16 @@ function renderPaxLoadTable() {
         initDoorsideAutosize();
         initFlightSelector();
         cloudAppInitialized = true;
+        if (offline) setCloudStatus('Sync Offline — pending saves in IndexedDB');
         loadReferences();
         if (activeFlightId && (oirOffloadMigrationPending || (!cloudLastSavedAt && !cloudPendingPayload))) {
           oirOffloadMigrationPending = false;
           persistCompleteFlight(false);
         }
-        subscribeToCloudFlight(user);
-        scheduleAutoRefresh(5 * 60 * 1000);
+        if (!offline) {
+          subscribeToCloudFlight(user);
+          scheduleAutoRefresh(5 * 60 * 1000);
+        }
         openFlightSelector();
       } catch (error) {
         cloudUser = user;
@@ -14515,7 +15254,7 @@ function renderPaxLoadTable() {
       }
     }
 
-    function startSupabaseAuthentication() {
+    async function startSupabaseAuthentication() {
       var form = document.getElementById('supabase-auth-card');
       var openSignIn = document.getElementById('supabase-auth-open');
       var signInDialog = document.getElementById('supabase-auth-dialog');
@@ -14532,7 +15271,21 @@ function renderPaxLoadTable() {
         showAuthGate('The sign-in service did not load. Check your internet connection and reload the page.', false);
         return;
       }
-      supabaseClient = window.supabase.createClient(PTS_SUPABASE_URL, PTS_SUPABASE_PUBLISHABLE_KEY);
+      try {
+        await migrateSupabaseAuthSession();
+      } catch (error) {
+        showAuthGate('Could not prepare IndexedDB sign-in storage: ' + error.message, true);
+        return;
+      }
+      supabaseClient = window.supabase.createClient(PTS_SUPABASE_URL, PTS_SUPABASE_PUBLISHABLE_KEY, {
+        auth: {
+          storage: supabaseIndexedDbAuthStorage,
+          storageKey: PTS_SUPABASE_AUTH_STORAGE_KEY,
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      });
       function closeAccountMenu(restoreFocus) {
         accountMenu.hidden = true;
         accountTrigger.setAttribute('aria-expanded', 'false');
@@ -14729,7 +15482,10 @@ function renderPaxLoadTable() {
       updateLastUpdatedDisplay(restored.savedAt);
       restoreFlightAuxStorage(restored._flightAuxStorage);
       var offloadText = Object.prototype.hasOwnProperty.call(restored, '_oir')
-        ? (restored._oir || '') : (localStorage.getItem('pts_oir') || '');
+        ? (restored._oir || '')
+        : (restored._flightAuxStorage && Object.prototype.hasOwnProperty.call(restored._flightAuxStorage, 'pts_oir')
+          ? restored._flightAuxStorage.pts_oir || ''
+          : (getFlightStorageItem('pts_oir') || ''));
       oirOffloadMigrationPending = restoreOirOffloadChecks(restored, offloadText);
       var textFields = OPERATIONAL_TEXT_FIELDS;
       Object.keys(textFields).forEach(function(id) {
@@ -14760,10 +15516,16 @@ function renderPaxLoadTable() {
       refreshFinalLoading();
       state._locked = true;
       setTimeout(lockFields, 100);
-      restoreFlightAuxiliaryLocks();
+      restoreFlightAuxiliaryLocks(restored._flightAuxStorage);
     }
 
-    function restoreFlightAuxiliaryLocks() {
+    function restoreFlightAuxiliaryLocks(snapshot) {
+      function readAuxValue(key) {
+        if (snapshot && Object.prototype.hasOwnProperty.call(snapshot, key)) {
+          return snapshot[key] == null ? null : String(snapshot[key]);
+        }
+        try { return getFlightStorageItem(key); } catch (error) { return null; }
+      }
       [
         ['pts_oir_locked', lockOIR, unlockOIR, 'oir-textarea'],
         ['pts_crew_locked', lockCrew, unlockCrew, 'crew-textarea'],
@@ -14775,11 +15537,11 @@ function renderPaxLoadTable() {
         ['pts_dep_lir_locked', lockDepLIR, unlockDepLIR, 'dep-lir-textarea'],
         ['pts_ramp_roster_locked', lockRampRoster, unlockRampRoster, 'ramp-roster-textarea']
       ].forEach(function(entry) {
-        if (localStorage.getItem(entry[0]) === '1' && (document.getElementById(entry[3]) || {}).value) entry[1]();
+        if (readAuxValue(entry[0]) === '1' && (document.getElementById(entry[3]) || {}).value) entry[1]();
         else entry[2]();
       });
-      setJumpSeatLock(localStorage.getItem('pts_jump_seat_locked') === '1');
-      setDepDisruptionPPMLock(localStorage.getItem('pts_dep_disruption_ppm_locked') === '1');
+      setJumpSeatLock(readAuxValue('pts_jump_seat_locked') === '1');
+      setDepDisruptionPPMLock(readAuxValue('pts_dep_disruption_ppm_locked') === '1');
       [
         ['itd-tag-card-textarea', 'itd-tag-card-lock-badge'],
         ['dep-gen-dec-textarea', 'dep-gen-dec-lock-badge'],
@@ -14788,7 +15550,7 @@ function renderPaxLoadTable() {
         var key = textContentStorageKey(entry[0]) + '_locked';
         var textarea = document.getElementById(entry[0]);
         setSimpleContentLock(entry[0], entry[1],
-          localStorage.getItem(key) === '1' && !!(textarea && textarea.value));
+          readAuxValue(key) === '1' && !!(textarea && textarea.value));
       });
     }
 
@@ -14831,8 +15593,8 @@ function renderPaxLoadTable() {
 
       // Restore OIR
       if (!hashCode) (function(){
-        var oirVal = ''; try { oirVal = localStorage.getItem('pts_oir')||''; } catch(e){}
-        var oirLocked = ''; try { oirLocked = localStorage.getItem('pts_oir_locked')||'0'; } catch(e){}
+        var oirVal = ''; try { oirVal = getFlightStorageItem('pts_oir')||''; } catch(e){}
+        var oirLocked = ''; try { oirLocked = getFlightStorageItem('pts_oir_locked')||'0'; } catch(e){}
         var ta = document.getElementById('oir-textarea');
         if(ta && oirVal && shouldRestoreStandaloneContent('_oir')) { ta.value = oirVal; renderPlainContentPreview(ta); }
         if (oirLocked === '1' && ta && ta.value) lockOIR();
@@ -14840,61 +15602,61 @@ function renderPaxLoadTable() {
 
       // Restore Crew List
       if (!hashCode) (function(){
-        var crewVal = ''; try { crewVal = localStorage.getItem('pts_crew')||''; } catch(e){}
-        var crewLocked = ''; try { crewLocked = localStorage.getItem('pts_crew_locked')||'0'; } catch(e){}
+        var crewVal = ''; try { crewVal = getFlightStorageItem('pts_crew')||''; } catch(e){}
+        var crewLocked = ''; try { crewLocked = getFlightStorageItem('pts_crew_locked')||'0'; } catch(e){}
         var ta = document.getElementById('crew-textarea'); if(ta && crewVal && shouldRestoreStandaloneContent('_crew')) ta.value = crewVal;
         if (crewLocked === '1' && ta && ta.value) lockCrew();
       })();
 
       // Restore Departure Crew List
       if (!hashCode) (function(){
-        var v=''; try{v=localStorage.getItem('pts_dep_crew')||'';}catch(e){}
-        var l='0'; try{l=localStorage.getItem('pts_dep_crew_locked')||'0';}catch(e){}
+        var v=''; try{v=getFlightStorageItem('pts_dep_crew')||'';}catch(e){}
+        var l='0'; try{l=getFlightStorageItem('pts_dep_crew_locked')||'0';}catch(e){}
         var ta=document.getElementById('dep-crew-textarea'); if(ta&&v&&shouldRestoreStandaloneContent('_dep_crew')) ta.value=v;
         if(l==='1'&&ta&&ta.value) lockDepCrew();
       })();
 
       // Restore Staff Acceptance
       if (!hashCode) (function(){
-        var v=''; try{v=localStorage.getItem('pts_staff_acc')||'';}catch(e){}
-        var l='0'; try{l=localStorage.getItem('pts_staff_acc_locked')||'0';}catch(e){}
+        var v=''; try{v=getFlightStorageItem('pts_staff_acc')||'';}catch(e){}
+        var l='0'; try{l=getFlightStorageItem('pts_staff_acc_locked')||'0';}catch(e){}
         var ta=document.getElementById('staff-acc-textarea'); if(ta&&v&&shouldRestoreStandaloneContent('_staff_acc')) ta.value=v;
         if(l==='1'&&ta&&ta.value) lockStaffAcc();
       })();
 
       if (!hashCode) (function() {
         var locked = '0';
-        try { locked = localStorage.getItem('pts_jump_seat_locked') || '0'; }
+        try { locked = getFlightStorageItem('pts_jump_seat_locked') || '0'; }
         catch (error) { showToast('Could not restore Jump Seat lock state: ' + error.message, 'red'); }
         if (locked === '1') setJumpSeatLock(true);
       })();
 
       if (!hashCode) (function() {
         var locked = '0';
-        try { locked = localStorage.getItem('pts_dep_disruption_ppm_locked') || '0'; }
+        try { locked = getFlightStorageItem('pts_dep_disruption_ppm_locked') || '0'; }
         catch (error) { showToast('Could not restore Departure Disruption PPM lock state: ' + error.message, 'red'); }
         if (locked === '1') setDepDisruptionPPMLock(true);
       })();
       // Restore Arrival PTM
       if (!hashCode) (function(){
-        var v=''; try{v=localStorage.getItem('pts_arr_ptm')||'';}catch(e){}
-        var l='0'; try{l=localStorage.getItem('pts_arr_ptm_locked')||'0';}catch(e){}
+        var v=''; try{v=getFlightStorageItem('pts_arr_ptm')||'';}catch(e){}
+        var l='0'; try{l=getFlightStorageItem('pts_arr_ptm_locked')||'0';}catch(e){}
         var ta=document.getElementById('arr-ptm-textarea'); if(ta&&v&&shouldRestoreStandaloneContent('_arr_ptm')) ta.value=v;
         if(l==='1'&&ta&&ta.value) lockArrPTM();
       })();
 
       // Restore Arrival BNL
       if (!hashCode) (function(){
-        var v=''; try{v=localStorage.getItem('pts_arr_bnl')||'';}catch(e){}
-        var l='0'; try{l=localStorage.getItem('pts_arr_bnl_locked')||'0';}catch(e){}
+        var v=''; try{v=getFlightStorageItem('pts_arr_bnl')||'';}catch(e){}
+        var l='0'; try{l=getFlightStorageItem('pts_arr_bnl_locked')||'0';}catch(e){}
         var ta=document.getElementById('arr-bnl-textarea'); if(ta&&v&&shouldRestoreStandaloneContent('_arr_bnl')) ta.value=v;
         if(l==='1'&&ta&&ta.value) lockArrBNL();
       })();
 
       // Restore Arrival Disruption PPM
       if (!hashCode) (function(){
-        var v=''; try{v=localStorage.getItem('pts_arr_disruption_ppm')||'';}catch(e){}
-        var l='0'; try{l=localStorage.getItem('pts_arr_disruption_ppm_locked')||'0';}catch(e){}
+        var v=''; try{v=getFlightStorageItem('pts_arr_disruption_ppm')||'';}catch(e){}
+        var l='0'; try{l=getFlightStorageItem('pts_arr_disruption_ppm_locked')||'0';}catch(e){}
         var ta=document.getElementById('arr-disruption-ppm-textarea');
         if(ta&&v&&shouldRestoreStandaloneContent('_arr_disruption_ppm')) { ta.value=v; try { processPastedData(ta, v, true); } catch(e) {} }
         if(l==='1'&&ta&&ta.value) lockArrDisruptionPPM();
@@ -14902,8 +15664,8 @@ function renderPaxLoadTable() {
 
       // Restore DEP LIR
       if (!hashCode) (function(){
-        var v=''; try{v=localStorage.getItem('pts_dep_lir')||'';}catch(e){}
-        var l='0'; try{l=localStorage.getItem('pts_dep_lir_locked')||'0';}catch(e){}
+        var v=''; try{v=getFlightStorageItem('pts_dep_lir')||'';}catch(e){}
+        var l='0'; try{l=getFlightStorageItem('pts_dep_lir_locked')||'0';}catch(e){}
         var ta=document.getElementById('dep-lir-textarea');
         if(ta&&v&&shouldRestoreStandaloneContent('_dep_lir')) { ta.value=v; try { processPastedData(ta, v, true); } catch(e) {} }
         if(l==='1'&&ta&&ta.value) lockDepLIR();
@@ -14911,8 +15673,8 @@ function renderPaxLoadTable() {
 
       // Restore Ramp Roster
       if (!hashCode) (function(){
-        var v=''; try{v=localStorage.getItem('pts_ramp_roster')||'';}catch(e){}
-        var l='0'; try{l=localStorage.getItem('pts_ramp_roster_locked')||'0';}catch(e){}
+        var v=''; try{v=getFlightStorageItem('pts_ramp_roster')||'';}catch(e){}
+        var l='0'; try{l=getFlightStorageItem('pts_ramp_roster_locked')||'0';}catch(e){}
         var ta=document.getElementById('ramp-roster-textarea');
         if(ta&&v&&shouldRestoreStandaloneContent('_ramp_roster')) { ta.value=v; try { processPastedData(ta, v, true); } catch(e) {} }
         if(l==='1'&&ta&&ta.value) lockRampRoster();
@@ -14923,9 +15685,9 @@ function renderPaxLoadTable() {
         var standaloneAgentPosPdf = '';
         var standaloneRampPdf = '';
         try {
-          standaloneDepGenPdf = localStorage.getItem('pts_dep_gen_dec_pdf') || '';
-          standaloneAgentPosPdf = localStorage.getItem('pts_agent_pos_pdf') || '';
-          standaloneRampPdf = localStorage.getItem('pts_ramp_roster_pdf') || '';
+          standaloneDepGenPdf = getFlightStorageItem('pts_dep_gen_dec_pdf') || '';
+          standaloneAgentPosPdf = getFlightStorageItem('pts_agent_pos_pdf') || '';
+          standaloneRampPdf = getFlightStorageItem('pts_ramp_roster_pdf') || '';
         } catch(e) {}
         if (shouldRestoreStandaloneContent('_dep_gen_dec_pdf') && !contentPdfImports.depGenDec.data && standaloneDepGenPdf) showContentPdf('depGenDec', standaloneDepGenPdf);
         if (shouldRestoreStandaloneContent('_agent_pos_pdf') && !agentPosPdfData && standaloneAgentPosPdf) showAgentPosPdf(standaloneAgentPosPdf);
@@ -14940,8 +15702,8 @@ function renderPaxLoadTable() {
           var value = '';
           var locked = '0';
           try {
-            value = localStorage.getItem(textContentStorageKey(textareaId)) || '';
-            locked = localStorage.getItem(textContentStorageKey(textareaId) + '_locked') || '0';
+            value = getFlightStorageItem(textContentStorageKey(textareaId)) || '';
+            locked = getFlightStorageItem(textContentStorageKey(textareaId) + '_locked') || '0';
           } catch(e) {}
           if (ta && !ta.value && value && shouldRestoreStandaloneContent(OPERATIONAL_TEXT_FIELDS[textareaId])) {
             ta.value = value;
@@ -14952,7 +15714,7 @@ function renderPaxLoadTable() {
         PASTE_IMAGE_IDS.forEach(function(textareaId) {
           if (!shouldRestoreStandaloneContent('_rich_html') || contentRichHtml[textareaId]) return;
           var html = '';
-          try { html = localStorage.getItem(richContentStorageKey(textareaId)) || ''; } catch(e) {}
+          try { html = getFlightStorageItem(richContentStorageKey(textareaId)) || ''; } catch(e) {}
           if (html) {
             contentRichHtml[textareaId] = sanitizePastedHtml(html);
             renderRichContent(textareaId);
@@ -14969,29 +15731,8 @@ function renderPaxLoadTable() {
         persistCompleteFlight(false);
       }, 10 * 60 * 1000);
 
-      // Auto-refresh data every 10 minutes
       clearInterval(window._tenMinuteAutoRefreshTimer);
-      window._tenMinuteAutoRefreshTimer = setInterval(function() {
-        if (isFlightEditorFocused()) return;
-        // Reload flight state from storage to get any updates from other sources
-        try {
-          var raw = localStorage.getItem(PTS_SAVE_KEY);
-          if (raw) {
-            var payload = JSON.parse(raw);
-            if (payload && payload.pts_state) {
-              // Update state from storage
-              var newState = JSON.parse(payload.pts_state);
-              Object.assign(state, newState);
-              // Refresh UI to reflect updated data
-              renderActivityTable();
-              refreshSummarySpans();
-              updateLastUpdatedDisplay(payload.savedAt);
-            }
-          }
-        } catch(e) {
-          console.error('Auto-refresh failed:', e);
-        }
-      }, 10 * 60 * 1000);
+      window._tenMinuteAutoRefreshTimer = null;
     }
 
     // Mobile browsers may suspend or reload the app while it is in the background.
@@ -15007,7 +15748,15 @@ function renderPaxLoadTable() {
       persistCompleteFlight(false);
       flushCloudSave();
     });
-    window.addEventListener('online', function() { flushCloudSave(); });
+    window.addEventListener('online', function() {
+      if (cloudUser && cloudAppInitialized && !cloudReady) {
+        cloudReady = true;
+        setCloudStatus('Connection restored — syncing queued changes');
+        subscribeToCloudFlight(cloudUser);
+        scheduleAutoRefresh(5 * 60 * 1000);
+      }
+      flushCloudSave();
+    });
 
     // === VIEWPORT HEIGHT (Android Chrome address bar) ===
     function setVH(){document.documentElement.style.setProperty('--vh',(window.innerHeight*0.01)+'px');}
