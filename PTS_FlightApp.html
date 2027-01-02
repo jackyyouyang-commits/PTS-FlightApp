@@ -102,7 +102,6 @@
       .boarding-status-label {
         display: block; color: #fff; font-size: 1em; line-height: 1.2;
       }
-      .boarding-status-label.is-delayed { color: #FCA5A5; }
       .oir-unit-cargo { background-color: #bbf7d0; }
       .oir-unit-baggage { background-color: #fef08a; }
       .oir-baggage-code { background-color: #bfdbfe; }
@@ -8791,15 +8790,8 @@ function renderPaxLoadTable() {
           return;
         }
 
-        // A missed target with no actual means boarding is delayed.
-        if (dBoardSec <= 0) {
-          bl.innerHTML = '<div class="boarding-status-label is-delayed">Boarding Delayed<br><div class="boarding-time-label">Boarding: ' + (anchorMin == null ? '--:--' : fmtMin(anchorMin)) + '</div></div>';
-          bl.style.color = '#FCA5A5';
-          return;
-        }
-
-        // Within 10 min before the Boarding Signal Released target -> Boarding Soon
-        if (dBoardSec > 0 && dBoardSec <= 600) {
+        // Keep Boarding Soon visible through the missed target until the signal is released.
+        if (dBoardSec <= 600) {
           bl.innerHTML = '<div class="boarding-status-label">Boarding Soon<br><div class="boarding-time-label">Boarding: ' + (anchorMin == null ? '--:--' : fmtMin(anchorMin)) + '</div></div>';
           bl.style.color = '#fff';
           return;
