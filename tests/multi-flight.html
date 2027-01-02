@@ -9,7 +9,7 @@
   <pre id="result">Running...</pre>
   <iframe id="app" src="../PTS_FlightApp.html" hidden></iframe>
   <script>
-    document.getElementById('app').addEventListener('load', function() {
+    document.getElementById('app').addEventListener('load', async function() {
       var w = this.contentWindow;
       var result = document.getElementById('result');
       var passed = 0;
@@ -89,6 +89,229 @@
           'mobile Gate display sits beside aircraft details instead of the boarding countdown');
         w.state = originalHeaderState;
         w.refreshSummarySpans();
+        var quotaTestWorkspace = w.flightWorkspace;
+        var quotaTestActiveFlightId = w.activeFlightId;
+        var quotaTestSaveKey = w.PTS_SAVE_KEY;
+        var quotaTestWorkspaceUserKey = w.flightWorkspaceUserKey;
+        var quotaTestCloudUser = w.cloudUser;
+        var quotaTestCloudReady = w.cloudReady;
+        var quotaTestCloudPendingPayload = w.cloudPendingPayload;
+        var quotaTestLocalFailureShown = w.localSaveFailureShown;
+        var quotaTestFlightChangeVersion = w.flightChangeVersion;
+        var quotaTestPastedImages = w.pastedImages;
+        var quotaTestRichHtml = w.contentRichHtml;
+        var quotaTestAgentPdf = w.agentPosPdfData;
+        var quotaTestPdfImports = w.contentPdfImports;
+        var quotaTestDepPdf = w.contentPdfImports.depGenDec.data;
+        var quotaTestRampPdf = w.contentPdfImports.rampRoster.data;
+        var quotaTestDeviceQueue = w.deviceWorkspaceSaveQueue;
+        var quotaTestStoragePrototype = Object.getPrototypeOf(w.localStorage);
+        var quotaTestOriginalSetItem = quotaTestStoragePrototype.setItem;
+        var quotaLocalWriteAttempts = 0;
+        try {
+          w.flightWorkspace = {
+            version: 1,
+            activeFlightId: 'quota-test',
+            flights: [{ id: 'quota-test', payload: { state: w.state }, updatedAt: new Date().toISOString() }]
+          };
+          w.activeFlightId = 'quota-test';
+          w.PTS_SAVE_KEY = 'pts_quota_test';
+          w.flightWorkspaceUserKey = '';
+          w.cloudUser = { id: 'quota-test-user' };
+          w.cloudReady = false;
+          w.cloudPendingPayload = null;
+          w.pastedImages = { 'oir-textarea': ['data:image/png;base64,aGVsbG8='] };
+          w.contentRichHtml = {
+            'oir-textarea': '<p><img src="data:image/png;base64,aGVsbG8="></p>'
+          };
+          w.agentPosPdfData = 'data:application/pdf;base64,JVBERi0xLjQ=';
+          w.contentPdfImports.depGenDec.data = null;
+          w.contentPdfImports.rampRoster.data = null;
+          Object.defineProperty(quotaTestStoragePrototype, 'setItem', {
+            configurable: true,
+            value: function(key, value) {
+              if (key === 'pts_quota_test') {
+                quotaLocalWriteAttempts++;
+                throw new w.DOMException('The quota has been exceeded.', 'QuotaExceededError');
+              }
+              return quotaTestOriginalSetItem.call(this, key, value);
+            }
+          });
+          var quotaSaveAccepted = w.persistCompleteFlight(false);
+          await w.deviceWorkspaceSaveQueue;
+          var quotaOutbox = await w.readFlightOutbox('quota-test-user');
+          var quotaMutation = quotaOutbox.changes['quota-test'];
+          var quotaHydrated = await w.hydrateFlightWorkspaceAttachments({
+            version: 1,
+            activeFlightId: 'quota-test',
+            flights: [quotaMutation.record]
+          }, quotaOutbox);
+          var richOnlyReference = quotaMutation.record.payload._pts_assets.richImages['oir-textarea'][0];
+          var richOnlyAsset = quotaMutation.assets.find(function(asset) {
+            return asset.path === richOnlyReference.path;
+          });
+          var richOnlyHydrated = await w.hydrateFlightWorkspaceAttachments({
+            version: 1,
+            activeFlightId: 'quota-test',
+            flights: [{
+              id: 'quota-test',
+              payload: {
+                state: {},
+                _rich_html: { 'oir-textarea': '<p><img src="pts-storage:' + richOnlyReference.path + '"></p>' },
+                _pts_assets: { richImages: { 'oir-textarea': [richOnlyReference] } }
+              }
+            }]
+          }, { changes: { 'quota-test': { assets: [richOnlyAsset] } } });
+          await w.writeDeviceAuthValue('test-auth-key', 'test-session');
+          var storedAuthValue = await w.readDeviceAuthValue('test-auth-key');
+          await w.removeDeviceAuthValue('test-auth-key');
+          check(quotaSaveAccepted && w.cloudPendingPayload && quotaMutation &&
+            quotaMutation.record.payload.state.flight === w.state.flight,
+            'a flight save is queued in IndexedDB while Supabase is offline');
+          check(quotaLocalWriteAttempts === 0 && !quotaMutation.record.payload._images &&
+            !quotaMutation.record.payload._agent_pos_pdf && quotaMutation.assets.length === 2 &&
+            quotaHydrated.flights[0].payload._images['oir-textarea'][0] === w.pastedImages['oir-textarea'][0] &&
+            quotaHydrated.flights[0].payload._agent_pos_pdf === w.agentPosPdfData &&
+            quotaHydrated.flights[0].payload._rich_html['oir-textarea'].indexOf('data:image/png;base64,aGVsbG8=') !== -1,
+            'the outbox externalizes images and PDFs without writing flight data to localStorage');
+          check(richOnlyHydrated.flights[0].payload._rich_html['oir-textarea']
+            .indexOf('data:image/png;base64,aGVsbG8=') !== -1,
+            'rich-content images hydrate even when the flight has no separate pasted-image gallery');
+          check(storedAuthValue === 'test-session' && await w.readDeviceAuthValue('test-auth-key') === null,
+            'IndexedDB persists and removes Supabase auth sessions');
+        } finally {
+          Object.defineProperty(quotaTestStoragePrototype, 'setItem', {
+            configurable: true,
+            value: quotaTestOriginalSetItem
+          });
+          w.flightWorkspace = quotaTestWorkspace;
+          w.activeFlightId = quotaTestActiveFlightId;
+          w.PTS_SAVE_KEY = quotaTestSaveKey;
+          w.flightWorkspaceUserKey = quotaTestWorkspaceUserKey;
+          w.cloudUser = quotaTestCloudUser;
+          w.cloudReady = quotaTestCloudReady;
+          w.cloudPendingPayload = quotaTestCloudPendingPayload;
+          w.localSaveFailureShown = quotaTestLocalFailureShown;
+          w.flightChangeVersion = quotaTestFlightChangeVersion;
+          w.pastedImages = quotaTestPastedImages;
+          w.contentRichHtml = quotaTestRichHtml;
+          w.agentPosPdfData = quotaTestAgentPdf;
+          w.contentPdfImports = quotaTestPdfImports;
+          w.contentPdfImports.depGenDec.data = quotaTestDepPdf;
+          w.contentPdfImports.rampRoster.data = quotaTestRampPdf;
+          w.deviceWorkspaceSaveQueue = quotaTestDeviceQueue;
+        }
+        var offlineTestWorkspace = w.flightWorkspace;
+        var offlineTestActiveFlightId = w.activeFlightId;
+        var offlineTestSaveKey = w.PTS_SAVE_KEY;
+        var offlineTestWorkspaceUserKey = w.flightWorkspaceUserKey;
+        var offlineTestCloudUser = w.cloudUser;
+        var offlineTestCloudReady = w.cloudReady;
+        var offlineTestCloudPendingPayload = w.cloudPendingPayload;
+        var offlineTestRestorePayload = w.deviceRestorePayload;
+        try {
+          await w.loadOfflineDeviceWorkspace({ id: 'quota-test-user' });
+          check(w.activeFlightId === 'quota-test' && !w.cloudReady &&
+            w.deviceRestorePayload.state.flight === w.state.flight && w.cloudPendingPayload,
+            'offline startup restores the authenticated account from its pending-save outbox');
+        } finally {
+          w.flightWorkspace = offlineTestWorkspace;
+          w.activeFlightId = offlineTestActiveFlightId;
+          w.PTS_SAVE_KEY = offlineTestSaveKey;
+          w.flightWorkspaceUserKey = offlineTestWorkspaceUserKey;
+          w.cloudUser = offlineTestCloudUser;
+          w.cloudReady = offlineTestCloudReady;
+          w.cloudPendingPayload = offlineTestCloudPendingPayload;
+          w.deviceRestorePayload = offlineTestRestorePayload;
+        }
+        await w.deviceWorkspaceSaveQueue;
+        var offlineOutbox = await w.readFlightOutbox('quota-test-user');
+        var cloudTestWorkspace = w.flightWorkspace;
+        var cloudTestActiveFlightId = w.activeFlightId;
+        var cloudTestUser = w.cloudUser;
+        var cloudTestReady = w.cloudReady;
+        var cloudTestClient = w.supabaseClient;
+        try {
+          w.flightWorkspace = {
+            version: 1,
+            activeFlightId: 'quota-test',
+            flights: quotaHydrated.flights
+          };
+          w.activeFlightId = 'quota-test';
+          w.cloudUser = { id: 'quota-test-user' };
+          w.cloudReady = true;
+          var cloudCalls = [];
+          var committedState = null;
+          var rejectRowCommit = true;
+          w.supabaseClient = {
+            from: function() {
+              return {
+                select: function() {
+                  return {
+                    eq: function() {
+                      return { maybeSingle: async function() { return { data: null, error: null }; } };
+                    }
+                  };
+                },
+                upsert: function(row) {
+                  cloudCalls.push({ type: 'row', state: row.state });
+                  committedState = row.state;
+                  return {
+                    select: function() {
+                      return {
+                        single: async function() {
+                          if (rejectRowCommit) return { data: null, error: new Error('simulated database failure') };
+                          return { data: { updated_at: row.updated_at }, error: null };
+                        }
+                      };
+                    }
+                  };
+                }
+              };
+            },
+            storage: {
+              from: function(bucket) {
+                return {
+                  upload: async function(path) {
+                    cloudCalls.push({ type: 'file', bucket: bucket, path: path });
+                    return { data: { path: path }, error: null };
+                  },
+                  remove: async function() { return { data: [], error: null }; }
+                };
+              }
+            }
+          };
+          var cloudRejected = false;
+          try {
+            await w.writeCloudFlightPayload(w.workspaceCloudPayload(w.flightWorkspace));
+          } catch (error) {
+            cloudRejected = error.message === 'simulated database failure';
+          }
+          var retainedOutbox = await w.readFlightOutbox('quota-test-user');
+          check(cloudRejected && retainedOutbox.changes['quota-test'],
+            'a rejected Supabase commit leaves the pending flight in the IndexedDB outbox');
+          cloudCalls.length = 0;
+          rejectRowCommit = false;
+          await w.writeCloudFlightPayload(w.workspaceCloudPayload(w.flightWorkspace));
+          var committedOutbox = await w.readFlightOutbox('quota-test-user');
+          var fileCalls = cloudCalls.filter(function(call) { return call.type === 'file'; });
+          var rowCall = cloudCalls.find(function(call) { return call.type === 'row'; });
+          check(fileCalls.length === 2 && fileCalls.every(function(call) {
+            return call.bucket === 'pts-flight-attachments';
+          }) && cloudCalls.indexOf(rowCall) > cloudCalls.indexOf(fileCalls[fileCalls.length - 1]),
+          'flight assets upload to private Storage before the Supabase row is committed');
+          check(committedState && JSON.stringify(committedState).indexOf('data:image') === -1 &&
+            JSON.stringify(committedState).indexOf('data:application/pdf') === -1 &&
+            !committedState._images && !committedState._agent_pos_pdf &&
+            Object.keys(committedOutbox.changes).length === 0,
+            'Supabase stores attachment paths and a confirmed save clears the IndexedDB outbox');
+        } finally {
+          w.flightWorkspace = cloudTestWorkspace;
+          w.activeFlightId = cloudTestActiveFlightId;
+          w.cloudUser = cloudTestUser;
+          w.cloudReady = cloudTestReady;
+          w.supabaseClient = cloudTestClient;
+        }
         var overnightZonePayload = payload('CX865', '07-Mar-2026', 'HNR', first.savedAt, '17:45');
         overnightZonePayload.state._etdResetOriginal = { resetDayOffset: 1 };
         overnightZonePayload.state.dep_eta_hkg = '09:30+1';
